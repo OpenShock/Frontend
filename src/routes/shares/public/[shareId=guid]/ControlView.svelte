@@ -88,10 +88,10 @@
   });
 </script>
 
-<div class="m-5 flex h-full w-full flex-col gap-15">
-  <div class="grid grid-cols-3 grid-rows-1">
-    <div class="flex w-full flex-col">
-      <h1 class="text-2xl font-bold">Public Share: {shareLinkRoot.name}</h1>
+<div class="flex w-full min-w-0 flex-col gap-8 p-5 lg:gap-15">
+  <div class="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-center">
+    <div class="flex min-w-0 flex-col">
+      <h1 class="text-2xl font-bold break-words">Public Share: {shareLinkRoot.name}</h1>
       <p
         class={shareLinkSignalr.getState() === HubConnectionState.Connected
           ? 'text-success'
@@ -101,13 +101,13 @@
       </p>
     </div>
 
-    <div class="items-center1 flex">
+    <div class="flex min-w-0 items-center">
       {#if shareId}
         <ShareLinkInput path="s/{encodeShortGuid(shareId)}" />
       {/if}
     </div>
 
-    <div class="flex items-center justify-end gap-4">
+    <div class="flex flex-wrap items-center gap-4 lg:justify-end">
       {#if userState.self?.id === shareLinkRoot.author.id}
         <Button variant="outline" href={editUrl}><Pencil /> {m.common_edit()}</Button>
       {/if}
@@ -115,7 +115,7 @@
       <Tooltip.Root>
         <Tooltip.Trigger>
           <span
-            class="outline-muted-foreground/50 mr-10 flex flex-row items-center rounded-md px-4 py-2 outline-1"
+            class="outline-muted-foreground/50 flex flex-row items-center rounded-md px-4 py-2 outline-1"
           >
             <Avatar.Root class="h-10 w-10">
               <Avatar.Image src={shareLinkRoot.author.image} alt={m.common_user_avatar()} />
@@ -133,7 +133,7 @@
     </div>
   </div>
 
-  <div class="flex flex-row justify-center gap-5">
+  <div class="flex flex-row flex-wrap justify-center gap-5">
     {#each flatShockers as { shocker, deviceId } (shocker.id)}
       {@const liveConn = getLiveConnection(deviceId)}
       {@const liveState = liveConn?.getShockerState(shocker.id)}
