@@ -56,7 +56,9 @@
         {label(selected)}
         <ChevronDown class="size-3.5 opacity-60" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="start">
+      <!-- The default width tracks the trigger, which is only as wide as the current domain, so
+           longer domains would run into the check mark. Size to the items instead. -->
+      <DropdownMenu.Content align="start" class="w-auto min-w-(--bits-dropdown-menu-anchor-width)">
         <DropdownMenu.RadioGroup
           value={selected}
           onValueChange={(value) => (shareLinkDomain.value = value)}
