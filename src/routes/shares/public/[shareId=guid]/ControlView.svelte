@@ -19,8 +19,7 @@
   } from '#lib/state/live-control-state.svelte.js';
   import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
-  import { CopyInput } from '@openshock/svelte-core/components';
-  import { getSiteShortURL } from '#lib/utils/url.js';
+  import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import { Pencil } from '@lucide/svelte';
   import { userState } from '#lib/state/user-state.svelte.js';
@@ -59,7 +58,6 @@
   const shareId = $derived(page.params.shareId);
 
   let editUrl = $derived(resolve(`shares/public/${shareId}/edit`));
-  const shareUrl = $derived(getSiteShortURL(`s/${shareId}`));
 
   // Flatten devices+shockers while keeping the deviceId
   const flatShockers = $derived(
@@ -103,7 +101,7 @@
     </div>
 
     <div class="items-center1 flex">
-      <CopyInput value={shareUrl.href} displayValue={shareUrl.host + shareUrl.pathname} />
+      <ShareLinkInput path="s/{shareId}" />
     </div>
 
     <div class="flex items-center justify-end gap-4">

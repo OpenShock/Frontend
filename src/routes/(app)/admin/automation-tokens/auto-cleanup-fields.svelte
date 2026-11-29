@@ -32,7 +32,6 @@
   let {
     enabled = $bindable(),
     after = $bindable(),
-    // eslint-disable-next-line no-useless-assignment -- $bindable fallback, not a dead assignment
     valid = $bindable(true),
   }: Props = $props();
 

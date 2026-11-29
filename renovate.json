@@ -1,6 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>OpenShock/org-config//renovate/default", "local>OpenShock/org-config//renovate/automerge"],
+  "extends": [
+    "local>OpenShock/org-config//renovate/default",
+    "local>OpenShock/org-config//renovate/automerge"
+  ],
   "packageRules": [
     {
       "description": "The pnpm patch is keyed to an exact SignalR version, so bumps need the patch refreshed by hand",

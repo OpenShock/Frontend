@@ -110,6 +110,21 @@ function optionalUrl(label: string) {
   };
 }
 
+/**
+ * Optional comma separated list of absolute URLs, returned trimmed and joined by `,` with
+ * duplicates removed. Unset or blank becomes `''`.
+ */
+function optionalUrlList(label: string) {
+  return (value: string | undefined): string => {
+    const entries = (value ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .map((entry) => parseUrl(label, entry, false));
+    return [...new Set(entries)].join(',');
+  };
+}
+
 /** Optional absolute `https:` URL, normalized. RFC 9116 does not allow plain `http:` links. */
 function optionalHttpsUrl(label: string) {
   return (value: string | undefined): string => {
@@ -180,6 +195,16 @@ export const variables = defineEnvVars({
     static: true,
     description: 'Origin of the short-link domain used for share links.',
     schema: url('PUBLIC_SITE_SHORT_URL'),
+  },
+  PUBLIC_SHARE_LINK_URLS: {
+    public: true,
+    static: true,
+    description:
+      'Optional comma separated origins of extra domains share links can be built on. When set, ' +
+      'the share link field gets a dropdown offering PUBLIC_SITE_SHORT_URL (the default) plus ' +
+      'these. Each origin must point at this deployment: it is served the share-link redirects, ' +
+      'and any other path on it is redirected to PUBLIC_SITE_URL.',
+    schema: optionalUrlList('PUBLIC_SHARE_LINK_URLS'),
   },
   PUBLIC_GITHUB_PROJECT_URL: {
     public: true,

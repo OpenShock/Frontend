@@ -1,14 +1,37 @@
 import '#lib/i18n/preferred-locale.js';
 import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { isShortLinkOrigin } from '#lib/utils/url.js';
 import { PRIVATE_BACKEND_TLS_INSECURE } from '$app/env/private';
-import { PUBLIC_GITHUB_PROJECT_URL } from '$app/env/public';
+import { PUBLIC_GITHUB_PROJECT_URL, PUBLIC_SITE_URL } from '$app/env/public';
 import { initCoreI18n } from '@openshock/svelte-core/i18n';
+import { redirect } from '@sveltejs/kit';
 import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
 
 // svelte-core renders strings of its own (dialog buttons, pagination, validation messages) from
 // its own catalog. Point its runtime at ours so they follow the request's locale during SSR.
 initCoreI18n({ getLocale, setLocale });
+
+/**
+ * Short-link domains only serve the routes in `(redirects)` (`/s/…`, `/usc/…`, `/t`, …). Anything
+ * else requested there, including unknown paths, is sent to the same path on the main site, so
+ * the app never renders on a short domain where the session cookies do not apply. Skipped when a
+ * short-link origin is the site origin itself, which is the case on single-domain deployments.
+ */
+const shortLinkDomainHandle: Handle = ({ event, resolve }) => {
+  const { url, route } = event;
+  const site = new URL(PUBLIC_SITE_URL);
+
+  if (
+    url.origin !== site.origin &&
+    isShortLinkOrigin(url) &&
+    !route.id?.startsWith('/(redirects)/')
+  ) {
+    redirect(308, new URL(url.pathname + url.search, site.origin));
+  }
+
+  return resolve(event);
+};
 
 /**
  * Resolves the request's locale and scopes it to this request, so `getLocale()` and message
@@ -59,7 +82,7 @@ const securityHeadersHandle: Handle = async ({ event, resolve }) => {
   return response;
 };
 
-export const handle = sequence(i18nHandle, securityHeadersHandle);
+export const handle = sequence(shortLinkDomainHandle, i18nHandle, securityHeadersHandle);
 
 /**
  * Runs once when the SvelteKit server boots (Node adapter), before any request

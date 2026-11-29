@@ -9,7 +9,7 @@
   import { ExternalLink, Plus, Save, Zap } from '@lucide/svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { Container, CopyInput, EmptyState, PageHeader } from '@openshock/svelte-core/components';
+  import { Container, EmptyState, PageHeader } from '@openshock/svelte-core/components';
   import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Avatar from '@openshock/svelte-core/components/ui/avatar';
@@ -21,7 +21,7 @@
   import SharedDevice from './SharedDevice.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import DialogAddShocker from './dialog-add-shocker.svelte';
-  import { getSiteShortURL } from '#lib/utils/url.js';
+  import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
 
   let publicShareRequest = $state<Promise<PublicShareResponse>>(getPublicShare());
   let publicShareData = $state<PublicShareResponse | null>(null);
@@ -31,7 +31,6 @@
 
   const shareId = $derived(page.params.shareId);
   const publicUrl = $derived(resolve(`shares/public/${shareId}`));
-  const shareUrl = $derived(getSiteShortURL(`s/${shareId}`));
 
   registerBreadcrumbs(() => [
     { label: m.sidebar_public_shares(), href: 'shares/public' },
@@ -155,7 +154,7 @@
   </PageHeader>
 
   <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6">
-    <CopyInput value={shareUrl.href} displayValue={shareUrl.host + shareUrl.pathname} />
+    <ShareLinkInput path="s/{shareId}" />
 
     {#await publicShareRequest}
       <div class="flex h-full w-full items-center justify-center">

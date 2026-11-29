@@ -17,6 +17,7 @@ const mocks = {
   PUBLIC_ALLOW_INSECURE_LOCAL_API: false,
   PUBLIC_SITE_URL: 'https://openshock.app/',
   PUBLIC_SITE_SHORT_URL: 'https://shockl.ink/',
+  PUBLIC_SHARE_LINK_URLS: '',
 };
 
 vi.mock('$app/paths', () => ({
@@ -51,6 +52,9 @@ vi.mock('$app/env/public', () => ({
   get PUBLIC_SITE_SHORT_URL() {
     return mocks.PUBLIC_SITE_SHORT_URL;
   },
+  get PUBLIC_SHARE_LINK_URLS() {
+    return mocks.PUBLIC_SHARE_LINK_URLS;
+  },
 }));
 
 // Import after mocks are set up
@@ -61,6 +65,7 @@ const {
   getSiteAssetURL,
   getSiteShortURL,
   isShortLinkOrigin,
+  getShortLinkBases,
   isValidRedirectURL,
   isValidRedirectParam,
   isValidTokenRedirectUri,
@@ -559,6 +564,7 @@ describe('getBackendURL — additional cases', () => {
 describe('isShortLinkOrigin', () => {
   beforeEach(() => {
     mocks.PUBLIC_SITE_SHORT_URL = 'https://shockl.ink/';
+    mocks.PUBLIC_SHARE_LINK_URLS = '';
   });
 
   it('returns true when origin matches the configured short URL', () => {
@@ -575,6 +581,59 @@ describe('isShortLinkOrigin', () => {
 
   it('returns false when port differs', () => {
     expect(isShortLinkOrigin(new URL('https://shockl.ink:8443/usc/abc'))).toBe(false);
+  });
+
+  it('matches the extra share-link domains too', () => {
+    mocks.PUBLIC_SHARE_LINK_URLS = 'https://osh.sh,https://shock.link';
+    expect(isShortLinkOrigin(new URL('https://shockl.ink/s/abc'))).toBe(true);
+    expect(isShortLinkOrigin(new URL('https://osh.sh/s/abc'))).toBe(true);
+    expect(isShortLinkOrigin(new URL('https://shock.link/s/abc'))).toBe(true);
+    expect(isShortLinkOrigin(new URL('https://openshock.app/s/abc'))).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// getShortLinkBases / getSiteShortURL with extra domains
+// ---------------------------------------------------------------------------
+
+describe('getShortLinkBases', () => {
+  beforeEach(() => {
+    mocks.PUBLIC_SITE_SHORT_URL = 'https://openshock.app';
+    mocks.PUBLIC_SHARE_LINK_URLS = '';
+  });
+
+  it('returns only the default when no extra domains are set', () => {
+    expect(getShortLinkBases()).toEqual(['https://openshock.app/']);
+  });
+
+  it('puts the default first, then the extras, without duplicates or blanks', () => {
+    mocks.PUBLIC_SHARE_LINK_URLS = ' https://osh.sh ,, https://openshock.app/,https://shock.link';
+    expect(getShortLinkBases()).toEqual([
+      'https://openshock.app/',
+      'https://osh.sh/',
+      'https://shock.link/',
+    ]);
+  });
+});
+
+describe('getSiteShortURL — extra domains', () => {
+  beforeEach(() => {
+    mocks.PUBLIC_SITE_SHORT_URL = 'https://openshock.app';
+    mocks.PUBLIC_SHARE_LINK_URLS = 'https://osh.sh';
+  });
+
+  it('defaults to PUBLIC_SITE_SHORT_URL', () => {
+    expect(getSiteShortURL('s/abc' as never).href).toBe('https://openshock.app/s/abc');
+  });
+
+  it('uses the requested base', () => {
+    expect(getSiteShortURL('s/abc' as never, 'https://osh.sh/').href).toBe('https://osh.sh/s/abc');
+  });
+
+  it('falls back to the default when the requested base is not configured', () => {
+    expect(getSiteShortURL('s/abc' as never, 'https://evil.example/').href).toBe(
+      'https://openshock.app/s/abc'
+    );
   });
 });
 

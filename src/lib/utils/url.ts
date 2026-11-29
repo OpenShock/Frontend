@@ -6,6 +6,7 @@ import type { AssetPath, Path, PathnameWithSearchOrHash } from '$app/types';
 import {
   PUBLIC_ALLOW_INSECURE_LOCAL_API,
   PUBLIC_BACKEND_API_URL,
+  PUBLIC_SHARE_LINK_URLS,
   PUBLIC_SITE_SHORT_URL,
   PUBLIC_SITE_URL,
 } from '$app/env/public';
@@ -158,24 +159,39 @@ export function getSiteAssetURL(path: AssetPath): URL {
 }
 
 /**
- * Builds a short URL for sharing, using the configured
- * `PUBLIC_SITE_SHORT_URL` domain.
+ * The bases share links can be built on: `PUBLIC_SITE_SHORT_URL` first (the
+ * default), then the extra domains from `PUBLIC_SHARE_LINK_URLS`, in configured
+ * order with duplicates removed.
+ */
+export function getShortLinkBases(): string[] {
+  const bases = [PUBLIC_SITE_SHORT_URL, ...(PUBLIC_SHARE_LINK_URLS ?? '').split(',')]
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => new URL(entry).href);
+  return [...new Set(bases)];
+}
+
+/**
+ * Builds a short URL for sharing on one of the configured short-link domains.
  *
  * @param path - Internal pathname to append
+ * @param base - One of {@link getShortLinkBases}. Falls back to the first
+ *               configured base when omitted or no longer configured.
  * @returns A `URL` using the short domain
  */
-export function getSiteShortURL(path: Path): URL {
-  const url = new URL(PUBLIC_SITE_SHORT_URL);
+export function getSiteShortURL(path: Path, base?: string): URL {
+  const bases = getShortLinkBases();
+  const url = new URL(base !== undefined && bases.includes(base) ? base : bases[0]);
   url.pathname = `${url.pathname.replace(/\/+$/, '')}/${path}`;
   return url;
 }
 
 /**
- * Returns `true` when the request URL's origin matches the configured
- * short-link domain (`PUBLIC_SITE_SHORT_URL`).
+ * Returns `true` when the request URL's origin matches any of the configured
+ * share-link domains (`PUBLIC_SITE_SHORT_URL` or `PUBLIC_SHARE_LINK_URLS`).
  */
 export function isShortLinkOrigin(url: URL): boolean {
-  return url.origin === new URL(PUBLIC_SITE_SHORT_URL).origin;
+  return getShortLinkBases().some((base) => new URL(base).origin === url.origin);
 }
 
 // ---------------------------------------------------------------------------
