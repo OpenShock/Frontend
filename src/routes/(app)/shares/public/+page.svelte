@@ -28,6 +28,7 @@
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
+  import { encodeShortGuid } from '#lib/utils/short-guid.js';
   import { onMount } from 'svelte';
   import DataTableActions from './data-table-actions.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
@@ -136,7 +137,7 @@
           </div>
 
           <div role="presentation" onclick={(e) => e.stopPropagation()}>
-            <ShareLinkInput path="s/{share.id}" />
+            <ShareLinkInput path="s/{encodeShortGuid(share.id)}" />
           </div>
 
           <div

@@ -5,6 +5,7 @@
   import { CopyInput } from '@openshock/svelte-core/components';
   import * as Dialog from '@openshock/svelte-core/components/ui/dialog';
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
+  import { encodeShortGuid } from '#lib/utils/short-guid.js';
 
   interface Props {
     code: string | null;
@@ -34,7 +35,7 @@
         </CopyInput>
 
         {#if code}
-          <ShareLinkInput path="usc/{code}">
+          <ShareLinkInput path="usc/{encodeShortGuid(code)}">
             {#snippet icon()}
               <Link size="20" />
             {/snippet}

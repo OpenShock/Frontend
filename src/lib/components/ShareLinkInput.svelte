@@ -1,12 +1,19 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
-  import { shareLinkDomain } from '#lib/state/share-link-domain-state.svelte.js';
+  import {
+    shareLinkDomain,
+    shareLinkIntroDismissed,
+    shareLinkIntroOwner,
+  } from '#lib/state/share-link-domain-state.svelte.js';
   import { getShortLinkBases, getSiteShortURL } from '#lib/utils/url.js';
   import type { Path } from '$app/types';
-  import { ChevronDown, CircleCheckBig, Copy } from '@lucide/svelte';
+  import { ChevronDown, CircleCheckBig, Copy, Info, Sparkles, X } from '@lucide/svelte';
+  import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
+  import * as Popover from '@openshock/svelte-core/components/ui/popover';
+  import * as Tooltip from '@openshock/svelte-core/components/ui/tooltip';
   import { cn, useClipboard } from '@openshock/svelte-core/utils';
-  import type { Snippet } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import { scale } from 'svelte/transition';
 
   interface Props {
@@ -34,6 +41,29 @@
   const url = $derived(getSiteShortURL(path, selected));
   // The part after the domain label, e.g. `/s/{id}`.
   const suffix = $derived(url.href.slice(selected.replace(/\/+$/, '').length));
+
+  // One-time callout introducing the domain picker. Claimed on mount, so it is client-only (the
+  // dismissal lives in localStorage) and only the first field on a page shows it.
+  const introId = Symbol('share-link-intro');
+  let domainTrigger = $state<HTMLElement | null>(null);
+  const showIntro = $derived(
+    bases.length > 1 &&
+      !shareLinkIntroDismissed.value &&
+      shareLinkIntroOwner.current === introId &&
+      domainTrigger !== null
+  );
+
+  onMount(() => {
+    if (bases.length < 2 || shareLinkIntroDismissed.value) return;
+    if (shareLinkIntroOwner.current === null) shareLinkIntroOwner.current = introId;
+    return () => {
+      if (shareLinkIntroOwner.current === introId) shareLinkIntroOwner.current = null;
+    };
+  });
+
+  function dismissIntro() {
+    shareLinkIntroDismissed.value = true;
+  }
 </script>
 
 <div
@@ -47,8 +77,9 @@
   {/if}
 
   {#if bases.length > 1}
-    <DropdownMenu.Root>
+    <DropdownMenu.Root onOpenChange={(open) => open && dismissIntro()}>
       <DropdownMenu.Trigger
+        bind:ref={domainTrigger}
         class="hover:bg-accent focus-visible:ring-ring ml-2 flex shrink-0 items-center gap-1 rounded-sm px-1 font-medium focus-visible:ring-2 focus-visible:outline-none"
         title={m.share_link_domain_select()}
         aria-label={m.share_link_domain_select()}
@@ -70,12 +101,55 @@
       </DropdownMenu.Content>
     </DropdownMenu.Root>
     <input
-      class="text-muted-foreground mr-3 w-0 min-w-0 grow outline-none!"
+      class="text-muted-foreground mr-2 w-0 min-w-0 grow outline-none!"
       type="text"
       value={suffix}
       readonly
       disabled
     />
+
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        class="text-muted-foreground hover:text-foreground focus-visible:ring-ring mr-2 shrink-0 rounded-full focus-visible:ring-2 focus-visible:outline-none"
+        aria-label={m.share_link_domain_info()}
+      >
+        <Info class="size-4" />
+      </Tooltip.Trigger>
+      <Tooltip.Content class="max-w-60">{m.share_link_domain_info()}</Tooltip.Content>
+    </Tooltip.Root>
+
+    <Popover.Root open={showIntro} onOpenChange={(open) => !open && dismissIntro()}>
+      <Popover.Content
+        customAnchor={domainTrigger}
+        side="bottom"
+        align="start"
+        sideOffset={8}
+        trapFocus={false}
+        interactOutsideBehavior="ignore"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        class="w-72"
+      >
+        <div class="flex items-start gap-2">
+          <Sparkles class="text-primary mt-0.5 size-4 shrink-0" />
+          <div class="flex min-w-0 flex-col gap-1">
+            <p class="font-medium">{m.share_link_domain_intro_title()}</p>
+            <p class="text-muted-foreground text-xs">{m.share_link_domain_intro_desc()}</p>
+          </div>
+          <button
+            type="button"
+            class="text-muted-foreground hover:text-foreground -mt-0.5 -mr-0.5 shrink-0 rounded-sm p-0.5"
+            aria-label={m.share_link_domain_intro_dismiss()}
+            onclick={dismissIntro}
+          >
+            <X class="size-3.5" />
+          </button>
+        </div>
+        <Button size="sm" class="self-end" onclick={dismissIntro}>
+          {m.share_link_domain_intro_dismiss()}
+        </Button>
+      </Popover.Content>
+    </Popover.Root>
   {:else}
     <input
       class="mx-3 w-0 min-w-0 grow outline-none!"

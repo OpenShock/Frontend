@@ -20,3 +20,29 @@ class ShareLinkDomainState extends PersistedState<string> {
 }
 
 export const shareLinkDomain = new ShareLinkDomainState();
+
+/**
+ * Whether the user has dismissed the one-time "pick your link domain" callout. Set when they
+ * close it or open the domain menu themselves, which shows they have found the feature.
+ */
+class ShareLinkIntroDismissedState extends PersistedState<boolean> {
+  constructor() {
+    super('share-link-domain-intro-dismissed', false);
+  }
+
+  protected override deserialize(raw: string | null): boolean {
+    return raw === 'true';
+  }
+
+  protected override serialize(value: boolean): string {
+    return String(value);
+  }
+}
+
+export const shareLinkIntroDismissed = new ShareLinkIntroDismissedState();
+
+/**
+ * Which mounted share link field shows the callout. Pages like the public share list render one
+ * field per share; only the first one to mount claims it, so the callout appears once.
+ */
+export const shareLinkIntroOwner = $state<{ current: symbol | null }>({ current: null });

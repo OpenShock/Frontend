@@ -20,6 +20,7 @@
   import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
+  import { encodeShortGuid } from '#lib/utils/short-guid.js';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import { Pencil } from '@lucide/svelte';
   import { userState } from '#lib/state/user-state.svelte.js';
@@ -101,7 +102,9 @@
     </div>
 
     <div class="items-center1 flex">
-      <ShareLinkInput path="s/{shareId}" />
+      {#if shareId}
+        <ShareLinkInput path="s/{encodeShortGuid(shareId)}" />
+      {/if}
     </div>
 
     <div class="flex items-center justify-end gap-4">

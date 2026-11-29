@@ -22,6 +22,7 @@
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import DialogAddShocker from './dialog-add-shocker.svelte';
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
+  import { encodeShortGuid } from '#lib/utils/short-guid.js';
 
   let publicShareRequest = $state<Promise<PublicShareResponse>>(getPublicShare());
   let publicShareData = $state<PublicShareResponse | null>(null);
@@ -154,7 +155,9 @@
   </PageHeader>
 
   <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6">
-    <ShareLinkInput path="s/{shareId}" />
+    {#if shareId}
+      <ShareLinkInput path="s/{encodeShortGuid(shareId)}" />
+    {/if}
 
     {#await publicShareRequest}
       <div class="flex h-full w-full items-center justify-center">
