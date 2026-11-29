@@ -1,5 +1,5 @@
 import { defineParams } from '@sveltejs/kit/params';
-import { decodeShortGuid } from './lib/utils/short-guid';
+import { decodeShortGuid } from './lib/utils/short-guid.ts';
 
 function matchGuid(param: string) {
   return /^[\dA-F]{8}-[\dA-F]{4}-[47][\dA-F]{3}-[89AB][\dA-F]{3}-[\dA-F]{12}$/i.test(param);
