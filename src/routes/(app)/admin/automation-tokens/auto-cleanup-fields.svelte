@@ -29,11 +29,7 @@
 
   const id = $props.id();
 
-  let {
-    enabled = $bindable(),
-    after = $bindable(),
-    valid = $bindable(true),
-  }: Props = $props();
+  let { enabled = $bindable(), after = $bindable(), valid = $bindable(true) }: Props = $props();
 
   // Seeded from the token being edited, then owned here; `after` is written back
   // from these two fields, never read into them again.
