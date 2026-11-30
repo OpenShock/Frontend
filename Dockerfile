@@ -21,8 +21,10 @@ RUN pnpm fetch
 # Copy source code and all workspace package.json files.
 COPY . .
 
-# Construct node_modules from the populated store.
-RUN pnpm install --offline --frozen-lockfile --strict-peer-dependencies --prod=false
+# Construct node_modules from the populated store. --prefer-offline rather than --offline: pnpm's
+# supply-chain policy check needs registry metadata that `pnpm fetch` does not cache for every
+# platform's optional packages, so install must be allowed to fetch what is missing.
+RUN pnpm install --prefer-offline --frozen-lockfile --strict-peer-dependencies --prod=false
 
 # Make entrypoint executable (in case the host bit was lost)
 RUN chmod +x /app/docker-entrypoint.sh
