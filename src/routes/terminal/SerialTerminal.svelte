@@ -487,8 +487,9 @@
                     <span
                       class="mr-2 border-r pr-2 select-none"
                       style="color:var(--term-ts);border-color:color-mix(in srgb, var(--term-ts) 40%, transparent)"
-                      >{ts || filler[settings.timestampMode]}</span
                     >
+                      {ts || filler[settings.timestampMode]}
+                    </span>
                   {/if}
                   <span
                     class="break-all whitespace-pre-wrap"
@@ -499,8 +500,10 @@
                         <span
                           style={Object.entries(seg.style)
                             .map(([k, v]) => `${k}:${v}`)
-                            .join(';')}>{seg.text}</span
+                            .join(';')}
                         >
+                          {seg.text}
+                        </span>
                       {:else}
                         {seg.text}
                       {/if}

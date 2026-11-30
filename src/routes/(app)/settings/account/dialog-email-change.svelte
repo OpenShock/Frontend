@@ -76,9 +76,9 @@
         Icon={KeyRound}
       />
       <Dialog.Footer>
-        <Button type="button" variant="outline" onclick={() => (open = false)}
-          >{m.common_cancel()}</Button
-        >
+        <Button type="button" variant="outline" onclick={() => (open = false)}>
+          {m.common_cancel()}
+        </Button>
         <Button
           type="submit"
           disabled={!emailValid ||

@@ -87,12 +87,12 @@
                     date: token.createdOn.toLocaleString(intlLocale(), { dateStyle: 'short' }),
                   })}
                 </span>
-                <span
-                  >{lastUsed ? m.tokens_last_used({ time: lastUsed }) : m.common_never_used()}</span
-                >
-                <span
-                  >{expires ? m.common_expires({ time: expires }) : m.tokens_never_expires()}</span
-                >
+                <span>
+                  {lastUsed ? m.tokens_last_used({ time: lastUsed }) : m.common_never_used()}
+                </span>
+                <span>
+                  {expires ? m.common_expires({ time: expires }) : m.tokens_never_expires()}
+                </span>
               </div>
 
               <TokenActions {token} {onEdit} {onDeleted} />

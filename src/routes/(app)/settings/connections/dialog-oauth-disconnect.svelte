@@ -34,20 +34,20 @@
 <Dialog.Root bind:open={() => open, (o) => (open = o)}>
   <Dialog.Content>
     <Dialog.Header>
-      <Dialog.Title
-        >{displayName
+      <Dialog.Title>
+        {displayName
           ? m.connections_unlink_title({ name: displayName })
-          : m.connections_unlink_title_generic()}</Dialog.Title
-      >
+          : m.connections_unlink_title_generic()}
+      </Dialog.Title>
       <Dialog.Description>
         {m.connections_unlink_desc()}
       </Dialog.Description>
     </Dialog.Header>
 
     <Dialog.Footer>
-      <Button variant="outline" onclick={() => (open = false)} disabled={busy}
-        >{m.common_cancel()}</Button
-      >
+      <Button variant="outline" onclick={() => (open = false)} disabled={busy}>
+        {m.common_cancel()}
+      </Button>
       <Button variant="destructive" onclick={doUnlink} disabled={busy} aria-busy={busy}>
         {m.connections_unlink()}
       </Button>

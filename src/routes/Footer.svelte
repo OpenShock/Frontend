@@ -35,8 +35,9 @@
       {/snippet}
       {#snippet team({ children })}
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
-        <a target="_blank" rel="noopener" href={PUBLIC_GITHUB_PROJECT_URL}>{@render children?.()}</a
-        >
+        <a target="_blank" rel="noopener" href={PUBLIC_GITHUB_PROJECT_URL}>
+          {@render children?.()}
+        </a>
       {/snippet}
     </ParaglideMessage>
   </div>
@@ -74,16 +75,16 @@
                     <WifiOff class="text-destructive h-4 w-4" />
                     {getConnectionState()}
                   {/if}
-                </p></td
-              >
+                </p>
+              </td>
             </tr>
             <tr>
               <td>{m.footer_frontend_version()}</td>
               <td title={m.footer_frontend_commit_title({ commit: frontendCommit })}>
                 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
-                <a target="_blank" rel="noopener" href={frontendCommitUrl}
-                  >{shortCommit(frontendCommit)}</a
-                >
+                <a target="_blank" rel="noopener" href={frontendCommitUrl}>
+                  {shortCommit(frontendCommit)}
+                </a>
               </td>
             </tr>
             {#if backendMetadata.state}
@@ -91,9 +92,9 @@
                 <td>{m.footer_backend_version()}</td>
                 <td title={m.footer_backend_commit_title({ commit: backendMetadata.state.commit })}>
                   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
-                  <a target="_blank" rel="noopener" href={backendCommitUrl}
-                    >{backendMetadata.state.version}</a
-                  >
+                  <a target="_blank" rel="noopener" href={backendCommitUrl}>
+                    {backendMetadata.state.version}
+                  </a>
                 </td>
               </tr>
             {/if}

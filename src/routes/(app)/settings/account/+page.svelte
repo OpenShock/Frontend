@@ -96,8 +96,10 @@
           variant="outline"
           disabled={isOAuthOnly}
           title={isOAuthOnly ? m.account_oauth_only() : undefined}
-          onclick={() => (emailDialogOpen = true)}>{m.account_change_email()}</Button
+          onclick={() => (emailDialogOpen = true)}
         >
+          {m.account_change_email()}
+        </Button>
       </div>
 
       <div class="flex w-full items-center gap-2">
@@ -117,8 +119,10 @@
           variant="outline"
           disabled={isOAuthOnly}
           title={isOAuthOnly ? m.account_oauth_only() : undefined}
-          onclick={() => (passwordDialogOpen = true)}>{m.account_change_password()}</Button
+          onclick={() => (passwordDialogOpen = true)}
         >
+          {m.account_change_password()}
+        </Button>
       </div>
 
       {#if PUBLIC_SIGNOZ_LOGS_ENABLED}

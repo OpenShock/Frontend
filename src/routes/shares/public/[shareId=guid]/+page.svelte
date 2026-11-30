@@ -72,21 +72,23 @@
           {#if enterAsGuestClicked}
             <Input placeholder={m.public_share_view_guest_name()} bind:value={guestName} />
             <span class="flex gap-2">
-              <Button class="grow" variant="outline" onclick={() => (enterAsGuestClicked = false)}
-                ><Undo2 />{m.common_back()}</Button
-              >
+              <Button class="grow" variant="outline" onclick={() => (enterAsGuestClicked = false)}>
+                <Undo2 />{m.common_back()}
+              </Button>
 
               <Button
                 class="grow"
                 variant="outline"
                 disabled={guestName ? false : true}
-                onclick={() => (entered = true)}><LogIn />{m.public_share_view_enter()}</Button
+                onclick={() => (entered = true)}
               >
+                <LogIn />{m.public_share_view_enter()}
+              </Button>
             </span>
           {:else}
-            <Button variant="outline" onclick={() => (enterAsGuestClicked = true)}
-              ><CircleUser />{m.public_share_view_enter_guest()}</Button
-            >
+            <Button variant="outline" onclick={() => (enterAsGuestClicked = true)}>
+              <CircleUser />{m.public_share_view_enter_guest()}
+            </Button>
 
             <Button variant="outline" href={loginUrl}><LogIn />{m.public_share_login()}</Button>
           {/if}

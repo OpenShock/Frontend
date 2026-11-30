@@ -107,9 +107,9 @@
         <Button type="submit" disabled={!canSubmit}>{m.auth_reset_submit()}</Button>
       </form>
     {:else if !checking}
-      <Button class="w-full" onclick={() => goto(resolve('forgot-password'))}
-        >{m.auth_reset_request_new()}</Button
-      >
+      <Button class="w-full" onclick={() => goto(resolve('forgot-password'))}>
+        {m.auth_reset_request_new()}
+      </Button>
     {/if}
   </Card.Content>
 </Card.Root>

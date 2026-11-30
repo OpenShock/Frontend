@@ -90,9 +90,9 @@
               {#each result.shares as share (share.id)}
                 <Tooltip.Root>
                   <Tooltip.Trigger class="flex items-center">
-                    <Badge class="ml-2" variant={share.paused ? 'destructive' : 'default'}
-                      >{share.name}</Badge
-                    >
+                    <Badge class="ml-2" variant={share.paused ? 'destructive' : 'default'}>
+                      {share.name}
+                    </Badge>
                   </Tooltip.Trigger>
                   <Tooltip.Content>
                     <p>{m.share_code_shared_shockers()}</p>

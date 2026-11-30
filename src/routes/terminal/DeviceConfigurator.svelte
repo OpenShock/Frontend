@@ -714,11 +714,11 @@
           <WifiOff class="h-5 w-5" />
         </div>
         <div class="flex flex-1 flex-col gap-1">
-          <Dialog.Title class="text-left"
-            >{failedReadKey === 'JsonConfig'
+          <Dialog.Title class="text-left">
+            {failedReadKey === 'JsonConfig'
               ? m.terminal_cfg_read_failed_json_title()
-              : m.terminal_cfg_read_failed_raw_title()}</Dialog.Title
-          >
+              : m.terminal_cfg_read_failed_raw_title()}
+          </Dialog.Title>
           <Dialog.Description class="text-left">
             {m.terminal_cfg_read_failed_desc({ attempts: READ_ATTEMPTS })}
           </Dialog.Description>

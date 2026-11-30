@@ -74,9 +74,9 @@
           onValueChange={(v) => (settings.timestampMode = v as TimestampMode)}
         >
           {#each TIMESTAMP_MODES as tsMode (tsMode)}
-            <DropdownMenu.RadioItem value={tsMode}
-              >{TIMESTAMP_LABELS[tsMode]()}</DropdownMenu.RadioItem
-            >
+            <DropdownMenu.RadioItem value={tsMode}>
+              {TIMESTAMP_LABELS[tsMode]()}
+            </DropdownMenu.RadioItem>
           {/each}
         </DropdownMenu.RadioGroup>
       </DropdownMenu.SubContent>

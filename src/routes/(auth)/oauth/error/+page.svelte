@@ -28,9 +28,9 @@
     </Card.Header>
     <Card.Content>
       <p class="text-destructive text-center" role="alert">{getOAuthErrorMessage(errorCode)}</p>
-      <FieldDescription class="mt-4 text-center"
-        ><a href={resolve('login')}>{m.auth_oauth_error_back()}</a></FieldDescription
-      >
+      <FieldDescription class="mt-4 text-center">
+        <a href={resolve('login')}>{m.auth_oauth_error_back()}</a>
+      </FieldDescription>
     </Card.Content>
   </Card.Root>
 {/if}

@@ -96,9 +96,9 @@
       />
 
       <Dialog.Footer>
-        <Button type="button" variant="outline" onclick={() => (open = false)}
-          >{m.common_cancel()}</Button
-        >
+        <Button type="button" variant="outline" onclick={() => (open = false)}>
+          {m.common_cancel()}
+        </Button>
         <Button type="submit" disabled={!canSubmitPassword}>{m.account_change_password()}</Button>
       </Dialog.Footer>
     </form>

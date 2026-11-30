@@ -83,14 +83,18 @@
         variant={metric === 'count' ? 'secondary' : 'ghost'}
         size="sm"
         class="h-7 text-xs"
-        onclick={() => (metric = 'count')}>{m.shocker_stats_metric_count()}</Button
+        onclick={() => (metric = 'count')}
       >
+        {m.shocker_stats_metric_count()}
+      </Button>
       <Button
         variant={metric === 'durationMs' ? 'secondary' : 'ghost'}
         size="sm"
         class="h-7 text-xs"
-        onclick={() => (metric = 'durationMs')}>{m.control_duration()}</Button
+        onclick={() => (metric = 'durationMs')}
       >
+        {m.control_duration()}
+      </Button>
     </div>
   </Card.Header>
   <Card.Content class="px-4">

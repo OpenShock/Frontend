@@ -34,14 +34,14 @@
     {m.telemetry_toast_desc()}
   </p>
   <div class="flex flex-wrap justify-end gap-2">
-    <Button type="button" size="sm" variant="ghost" onclick={() => choose('off')}
-      >{m.telemetry_toast_no()}</Button
-    >
+    <Button type="button" size="sm" variant="ghost" onclick={() => choose('off')}>
+      {m.telemetry_toast_no()}
+    </Button>
     <Button type="button" size="sm" variant="outline" onclick={() => choose('errors')}>
       {m.telemetry_toast_errors()}
     </Button>
-    <Button type="button" size="sm" onclick={() => choose('full')}
-      >{m.telemetry_toast_full()}</Button
-    >
+    <Button type="button" size="sm" onclick={() => choose('full')}>
+      {m.telemetry_toast_full()}
+    </Button>
   </div>
 </div>

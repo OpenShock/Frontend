@@ -64,15 +64,15 @@
   <DropdownMenu.Content>
     <DropdownMenu.Label>{m.shocker_label()}</DropdownMenu.Label>
     <DropdownMenu.Group>
-      <DropdownMenu.Item class="cursor-pointer" onclick={editShocker}
-        ><Pencil class="size-4" />{m.common_edit()}</DropdownMenu.Item
-      >
-      <DropdownMenu.Item class="cursor-pointer" onclick={shareShocker}
-        ><Share2 class="size-4" />{m.common_share()}</DropdownMenu.Item
-      >
-      <DropdownMenu.Item class="cursor-pointer" onclick={viewLogs}
-        ><Logs class="size-4" />{m.shocker_menu_view_logs()}</DropdownMenu.Item
-      >
+      <DropdownMenu.Item class="cursor-pointer" onclick={editShocker}>
+        <Pencil class="size-4" />{m.common_edit()}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item class="cursor-pointer" onclick={shareShocker}>
+        <Share2 class="size-4" />{m.common_share()}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item class="cursor-pointer" onclick={viewLogs}>
+        <Logs class="size-4" />{m.shocker_menu_view_logs()}
+      </DropdownMenu.Item>
       <DropdownMenu.Separator />
       <DropdownMenu.Item class="cursor-pointer" onclick={copyId}>
         <Copy class="size-4" />

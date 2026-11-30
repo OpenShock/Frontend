@@ -88,9 +88,9 @@
 
 <Container>
   <PageHeader title={m.sidebar_public_shares()} subtitle={m.public_shares_subtitle()}>
-    <Button variant="outline" onclick={refreshPublicShares}
-      ><RotateCcw />{m.common_refresh()}</Button
-    >
+    <Button variant="outline" onclick={refreshPublicShares}>
+      <RotateCcw />{m.common_refresh()}
+    </Button>
     <Button onclick={() => (showAddShareModal = true)}><Plus />{m.public_shares_new()}</Button>
   </PageHeader>
 
@@ -101,10 +101,11 @@
       icon={Link2}
       title={m.public_shares_empty_title()}
       description={m.public_shares_empty_desc()}
-      ><Button size="lg" onclick={() => (showAddShareModal = true)}
-        ><Plus />{m.public_shares_new()}</Button
-      ></EmptyState
     >
+      <Button size="lg" onclick={() => (showAddShareModal = true)}>
+        <Plus />{m.public_shares_new()}
+      </Button>
+    </EmptyState>
   {:else}
     <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]">
       {#each sortedShares as share (share.id)}

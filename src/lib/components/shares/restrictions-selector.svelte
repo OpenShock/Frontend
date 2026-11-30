@@ -63,9 +63,9 @@
     <div class="space-y-1.5">
       <div class="flex items-center justify-between">
         <Label class="text-xs">{m.control_max_duration()}</Label>
-        <span class="text-muted-foreground font-mono text-xs"
-          >{formatDurationSeconds(limits.duration / 1000)}</span
-        >
+        <span class="text-muted-foreground font-mono text-xs">
+          {formatDurationSeconds(limits.duration / 1000)}
+        </span>
       </div>
       <Slider type="single" bind:value={limits.duration} min={300} max={30_000} step={100} />
     </div>

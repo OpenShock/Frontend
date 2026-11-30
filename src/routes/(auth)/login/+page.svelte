@@ -182,9 +182,9 @@
       {:else}
         {#if anyOAuthProviders}
           <OauthButtons {providers} />
-          <FieldSeparator class="*:data-[slot=field-separator-content]:bg-card"
-            >{m.auth_login_or_continue_with()}</FieldSeparator
-          >
+          <FieldSeparator class="*:data-[slot=field-separator-content]:bg-card">
+            {m.auth_login_or_continue_with()}
+          </FieldSeparator>
         {/if}
         <form onsubmit={handleSubmission}>
           <div>
@@ -232,9 +232,9 @@
       <a href="https://openshock.org/tos" target="_blank" rel="noopener">{@render children?.()}</a>
     {/snippet}
     {#snippet privacy({ children })}
-      <a href="https://openshock.org/privacy" target="_blank" rel="noopener"
-        >{@render children?.()}</a
-      >
+      <a href="https://openshock.org/privacy" target="_blank" rel="noopener">
+        {@render children?.()}
+      </a>
     {/snippet}
   </ParaglideMessage>
 </FieldDescription>

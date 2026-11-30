@@ -250,8 +250,9 @@
                   message={m.hub_update_firmware}
                   inputs={{ version: hub.firmwareVersion }}
                 >
-                  {#snippet mono({ children })}<span class="font-mono">{@render children?.()}</span
-                    >{/snippet}
+                  {#snippet mono({ children })}<span class="font-mono">
+                      {@render children?.()}
+                    </span>{/snippet}
                 </ParaglideMessage>
               </span>
             {/if}
@@ -275,26 +276,26 @@
               <p class="text-success font-medium">{m.hub_update_success()}</p>
               <div class="flex gap-2">
                 <Button variant="outline" size="sm" href="/hubs">{m.hub_update_back()}</Button>
-                <Button variant="outline" size="sm" onclick={resetResult}
-                  >{m.hub_update_flash_again()}</Button
-                >
+                <Button variant="outline" size="sm" onclick={resetResult}>
+                  {m.hub_update_flash_again()}
+                </Button>
               </div>
             </div>
           {:else if hub.otaResult.rolledBack}
             <TriangleAlert class="text-warning mt-0.5 size-5 shrink-0" />
             <div class="flex flex-col gap-2">
               <p class="text-warning font-medium">{m.hub_update_rolled_back()}</p>
-              <Button variant="outline" size="sm" onclick={resetResult}
-                >{m.common_try_again()}</Button
-              >
+              <Button variant="outline" size="sm" onclick={resetResult}>
+                {m.common_try_again()}
+              </Button>
             </div>
           {:else}
             <CircleX class="text-destructive mt-0.5 size-5 shrink-0" />
             <div class="flex flex-col gap-2">
               <p class="text-destructive font-medium">{hub.otaResult.message}</p>
-              <Button variant="outline" size="sm" onclick={resetResult}
-                >{m.common_try_again()}</Button
-              >
+              <Button variant="outline" size="sm" onclick={resetResult}>
+                {m.common_try_again()}
+              </Button>
             </div>
           {/if}
         </div>
@@ -340,8 +341,9 @@
           <Card.Content class="flex flex-col gap-4">
             <div class="flex flex-col gap-3">
               <div class="grid grid-cols-[5rem_1fr] items-center gap-2">
-                <span class="text-muted-foreground text-sm font-medium">{m.hub_update_total()}</span
-                >
+                <span class="text-muted-foreground text-sm font-medium">
+                  {m.hub_update_total()}
+                </span>
                 <Progress value={totalProgress} />
               </div>
               <div class="grid grid-cols-[5rem_1fr] items-center gap-2">

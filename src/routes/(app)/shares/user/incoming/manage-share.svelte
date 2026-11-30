@@ -74,8 +74,8 @@
               {userShare.name.charAt(0)}
             </Avatar.Fallback>
           </Avatar.Root>
-          <b>{userShare.name}</b></Drawer.Title
-        >
+          <b>{userShare.name}</b>
+        </Drawer.Title>
       </Drawer.Header>
       <div class="m-4 overflow-y-auto rounded-md border">
         <Table.Root>

@@ -101,9 +101,9 @@
             <p>{m.auth_signup_dialog_login_now()}</p>
           {/if}
 
-          <Button variant="default" size="sm" class="mt-4" onclick={() => goto(resolve('login'))}
-            >{m.common_continue()}</Button
-          >
+          <Button variant="default" size="sm" class="mt-4" onclick={() => goto(resolve('login'))}>
+            {m.common_continue()}
+          </Button>
         </div>
       </Dialog.Description>
     </Dialog.Header>
@@ -138,8 +138,9 @@
                 size="sm"
                 class="text-muted-foreground hover:text-foreground -mx-2 -mt-2 mb-2 w-fit gap-1"
                 onclick={() => (useEmail = false)}
-                ><ChevronLeft class="size-4" />{m.auth_signup_back()}</Button
               >
+                <ChevronLeft class="size-4" />{m.auth_signup_back()}
+              </Button>
             {/if}
 
             <UsernameInput
@@ -191,14 +192,14 @@
       {:else}
         {#if anyOAuthProviders}
           <OauthButtons mode="signup" providers={oauthProviders} />
-          <FieldSeparator class="*:data-[slot=field-separator-content]:bg-card"
-            >{m.auth_signup_or()}</FieldSeparator
-          >
+          <FieldSeparator class="*:data-[slot=field-separator-content]:bg-card">
+            {m.auth_signup_or()}
+          </FieldSeparator>
         {/if}
 
-        <Button variant="outline" class="w-full" onclick={() => (useEmail = true)}
-          ><Mail />{m.auth_signup_with_email()}</Button
-        >
+        <Button variant="outline" class="w-full" onclick={() => (useEmail = true)}>
+          <Mail />{m.auth_signup_with_email()}
+        </Button>
       {/if}
     </Field.Group>
   </Card.Content>

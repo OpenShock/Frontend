@@ -101,19 +101,19 @@
               <span class="text-muted-foreground shrink-0 text-sm">{session.ip}</span>
             </div>
             <div class="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-4 text-sm">
-              <span
-                >{lastSeen ? m.sessions_last_seen({ time: lastSeen }) : m.common_never_used()}</span
-              >
-              <span
-                >{m.sessions_signed_in({
+              <span>
+                {lastSeen ? m.sessions_last_seen({ time: lastSeen }) : m.common_never_used()}
+              </span>
+              <span>
+                {m.sessions_signed_in({
                   time: formatRelativeInstant(session.created, clock.current),
-                })}</span
-              >
-              <span
-                >{m.common_expires({
+                })}
+              </span>
+              <span>
+                {m.common_expires({
                   time: formatRelativeInstant(session.expires, clock.current),
-                })}</span
-              >
+                })}
+              </span>
             </div>
             <SessionActions {session} {onRevoked} />
           </div>

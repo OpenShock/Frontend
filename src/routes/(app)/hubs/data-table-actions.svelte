@@ -287,9 +287,12 @@
 <TableActionMenu>
   <DropdownMenu.Label>{m.hub_menu_label()}</DropdownMenu.Label>
   <DropdownMenu.Group>
-    <DropdownMenu.Item class="cursor-pointer" onclick={() => goto(resolve(`hubs/${hub.id}/update`))}
-      ><RefreshCw class="size-4" />{m.hub_menu_update()}</DropdownMenu.Item
+    <DropdownMenu.Item
+      class="cursor-pointer"
+      onclick={() => goto(resolve(`hubs/${hub.id}/update`))}
     >
+      <RefreshCw class="size-4" />{m.hub_menu_update()}
+    </DropdownMenu.Item>
 
     <DropdownMenu.Item class="cursor-pointer" onclick={rebootHub}>
       <RotateCcw class="size-4" />
