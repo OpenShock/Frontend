@@ -193,9 +193,6 @@ overrides:
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
   zod@<4.6.6: ^4.6.6
 
-patchedDependencies:
-  '@microsoft/signalr@10.0.11': 8117ca356b6ba091260c4f95dce214a6f63cb001019afa4840aea89ae0d8a010
-
 importers:
 
   .:
@@ -265,8 +262,8 @@ importers:
         specifier: ^1.61.0
         version: 1.70.0(svelte@5.57.3(@typescript-eslint/types@8.72.1))
       '@microsoft/signalr':
-        specifier: ^10.0.11
-        version: 10.0.11(patch_hash=8117ca356b6ba091260c4f95dce214a6f63cb001019afa4840aea89ae0d8a010)
+        specifier: ^11.0.0
+        version: 11.0.0
       '@playwright/test':
         specifier: ^1.65.0
         version: 1.65.0
@@ -1252,8 +1249,8 @@ packages:
   '@mdn/browser-compat-data@6.1.5':
     resolution: {integrity: sha512-PzdZZzRhcXvKB0begee28n5lvwAcinGKYuLZOVxHAZm+n7y01ddEGfdS1ZXRuVcV+ndG6mSEAE8vgudom5UjYg==}
 
-  '@microsoft/signalr@10.0.11':
-    resolution: {integrity: sha512-FulOJ2EEtKvLQcswe/U7v8pzyXyk7Jua5xgWJPPwyQU/2Z9ORvKcVjyO75VvLsem+CJ1ORRexJ+7Bz1FCei2aw==}
+  '@microsoft/signalr@11.0.0':
+    resolution: {integrity: sha512-NNYwAOYFaVH8HRt3YWUFJYETZ66G8P3K/g3Ch/6Od+Rrdpe/Uafe8iZp81UI7TIM7qRzjDe5DKUAuwsnt391zg==}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     resolution: {integrity: sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ==}
@@ -5057,7 +5054,7 @@ snapshots:
 
   '@mdn/browser-compat-data@6.1.5': {}
 
-  '@microsoft/signalr@10.0.11(patch_hash=8117ca356b6ba091260c4f95dce214a6f63cb001019afa4840aea89ae0d8a010)':
+  '@microsoft/signalr@11.0.0':
     dependencies:
       abort-controller: 3.0.0
       eventsource: 2.0.2
