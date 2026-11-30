@@ -1020,6 +1020,8 @@
   "problem_login_invalid_credentials_title": "Nom d'utilisateur ou mot de passe invalide",
   "problem_login_invalid_domain_title": "La connexion depuis cette adresse n'est pas autorisée",
   "problem_o_auth_connection_already_exists_title": "Votre compte est déjà connecté à ce fournisseur",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "Ce compte externe est déjà associé à un autre utilisateur",
   "problem_o_auth_flow_anonymous_only_title": "Vous êtes déjà connecté",
   "problem_o_auth_flow_mismatch_title": "La tentative de connexion ne correspond pas",

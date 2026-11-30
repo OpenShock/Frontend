@@ -131,6 +131,10 @@ export const ProblemMessages: {
   'Login.InvalidDomain': { title: m.problem_login_invalid_domain_title },
   'OAuth.Connection.AlreadyExists': { title: m.problem_o_auth_connection_already_exists_title },
   'OAuth.Connection.AlreadyLinked': { title: m.problem_o_auth_connection_already_linked_title },
+  'OAuth.Connection.LastLoginMethod': {
+    title: m.problem_o_auth_connection_last_login_method_title,
+    description: m.problem_o_auth_connection_last_login_method_desc,
+  },
   'OAuth.Flow.AnonymousOnly': { title: m.problem_o_auth_flow_anonymous_only_title },
   'OAuth.Flow.Mismatch': {
     title: m.problem_o_auth_flow_mismatch_title,

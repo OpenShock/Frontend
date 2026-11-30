@@ -1015,6 +1015,8 @@
   "problem_login_invalid_credentials_title": "使用者名稱或密碼錯誤",
   "problem_login_invalid_domain_title": "不允許從此位址登入",
   "problem_o_auth_connection_already_exists_title": "你的帳號已連結到此服務",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "此外部帳號已連結到其他使用者",
   "problem_o_auth_flow_anonymous_only_title": "你已經登入了",
   "problem_o_auth_flow_mismatch_title": "登入嘗試不符",

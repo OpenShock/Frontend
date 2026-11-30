@@ -1020,6 +1020,8 @@
   "problem_login_invalid_credentials_title": "Vale kasutajanimi või parool",
   "problem_login_invalid_domain_title": "Sellelt aadressilt sisselogimine pole lubatud",
   "problem_o_auth_connection_already_exists_title": "Sinu konto on juba selle teenusepakkujaga ühendatud",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "See väline konto on juba seotud teise kasutajaga",
   "problem_o_auth_flow_anonymous_only_title": "Oled juba sisse logitud",
   "problem_o_auth_flow_mismatch_title": "Sisselogimiskatse ei klapi",

@@ -1015,6 +1015,8 @@
   "problem_login_invalid_credentials_title": "ユーザー名またはパスワードが正しくありません",
   "problem_login_invalid_domain_title": "このアドレスからのログインは許可されていません",
   "problem_o_auth_connection_already_exists_title": "アカウントはすでにこのプロバイダーと連携しています",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "この外部アカウントはすでに別のユーザーと連携しています",
   "problem_o_auth_flow_anonymous_only_title": "すでにログインしています",
   "problem_o_auth_flow_mismatch_title": "ログイン試行が一致しません",

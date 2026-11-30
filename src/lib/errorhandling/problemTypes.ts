@@ -144,6 +144,10 @@ export const ProblemTypes = {
   'OAuth.Connection.AlreadyLinked': {
     title: 'This external account is already linked to another user',
   },
+  'OAuth.Connection.LastLoginMethod': {
+    title: 'This is your only way to sign in',
+    description: 'Set a password before disconnecting it.',
+  },
   'OAuth.Flow.AnonymousOnly': { title: 'You are already signed in' },
   'OAuth.Flow.Mismatch': {
     title: 'Sign-in attempt does not match',

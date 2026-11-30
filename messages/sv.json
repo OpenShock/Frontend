@@ -1020,6 +1020,8 @@
   "problem_login_invalid_credentials_title": "Ogiltigt användarnamn eller lösenord",
   "problem_login_invalid_domain_title": "Inloggning från den här adressen är inte tillåten",
   "problem_o_auth_connection_already_exists_title": "Ditt konto är redan anslutet till den här leverantören",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "Det här externa kontot är redan kopplat till en annan användare",
   "problem_o_auth_flow_anonymous_only_title": "Du är redan inloggad",
   "problem_o_auth_flow_mismatch_title": "Inloggningsförsöket stämmer inte",

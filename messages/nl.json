@@ -1020,6 +1020,8 @@
   "problem_login_invalid_credentials_title": "Ongeldige gebruikersnaam of wachtwoord",
   "problem_login_invalid_domain_title": "Inloggen vanaf dit adres is niet toegestaan",
   "problem_o_auth_connection_already_exists_title": "Je account is al gekoppeld aan deze provider",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "Dit externe account is al gekoppeld aan een andere gebruiker",
   "problem_o_auth_flow_anonymous_only_title": "Je bent al ingelogd",
   "problem_o_auth_flow_mismatch_title": "Inlogpoging komt niet overeen",

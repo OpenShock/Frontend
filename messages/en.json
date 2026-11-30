@@ -1070,6 +1070,8 @@
   "problem_login_invalid_credentials_title": "Invalid username or password",
   "problem_login_invalid_domain_title": "Logging in from this address is not allowed",
   "problem_o_auth_connection_already_exists_title": "Your account is already connected to this provider",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "This external account is already linked to another user",
   "problem_o_auth_flow_anonymous_only_title": "You are already signed in",
   "problem_o_auth_flow_mismatch_title": "Sign-in attempt does not match",

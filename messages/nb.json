@@ -1020,6 +1020,8 @@
   "problem_login_invalid_credentials_title": "Feil brukernavn eller passord",
   "problem_login_invalid_domain_title": "Innlogging fra denne adressen er ikke tillatt",
   "problem_o_auth_connection_already_exists_title": "Kontoen din er allerede koblet til denne tjenesten",
+  "problem_o_auth_connection_last_login_method_title": "This is your only way to sign in",
+  "problem_o_auth_connection_last_login_method_desc": "Set a password before disconnecting it.",
   "problem_o_auth_connection_already_linked_title": "Denne eksterne kontoen er allerede koblet til en annen bruker",
   "problem_o_auth_flow_anonymous_only_title": "Du er allerede logget inn",
   "problem_o_auth_flow_mismatch_title": "Opplysningene for innloggingen stemmer ikke overens",
