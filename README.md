@@ -192,16 +192,14 @@ If you host your own instance, set `PUBLIC_SECURITY_CONTACT` and `PUBLIC_SECURIT
 A guide to selfhost can be found [on the wiki.](https://wiki.openshock.org/guides/selfhosting)
 Alternatively you can deploy it to cloudflare workers using wrangler (or forking it).
 
-## Security
-
-Found a security vulnerability? **Please do not open a public issue.** Report it privately as described in [SECURITY.md](SECURITY.md).
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Support
+## Security
 
-You can support the openshock dev team here: [Sponsor OpenShock](https://github.com/sponsors/OpenShock)
+Found a security vulnerability? **Please do not open a public issue.** Report it privately as described in the [security policy](SECURITY.md).
 
-For self hosting support consider supporting us via the link above.
+## Sponsor
+
+You can support the OpenShock dev team here: [Sponsor OpenShock](https://github.com/sponsors/OpenShock)
