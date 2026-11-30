@@ -3,10 +3,19 @@ import { GetJson, PostJson } from './base';
 import type { LoginOkResponse, OAuthFinalizeRequest, OAuthSignupData } from './models';
 import { TransformLoginOkResponse, TransformOAuthSignupData } from './transformers';
 
-export function GetOAuthAuthorizeUrl(provider: string, flow: 'LoginOrCreate' | 'Link'): string {
+/**
+ * @param activationToken Token from the activation email. Signing in with the provider linked to a not yet
+ *   activated account then activates it.
+ */
+export function GetOAuthAuthorizeUrl(
+  provider: string,
+  flow: 'LoginOrCreate' | 'Link',
+  activationToken?: string
+): string {
   const url = getBackendURL(`1/oauth/${encodeURIComponent(provider)}/authorize`);
 
   url.searchParams.set('flow', flow);
+  if (activationToken) url.searchParams.set('activationToken', activationToken);
 
   return url.href;
 }

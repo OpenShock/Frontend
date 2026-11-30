@@ -44,3 +44,87 @@ export async function ResendActivationEmail(): Promise<ResendActivationResult> {
   const body: unknown = await res.json().catch(() => undefined);
   throw new ResponseError(res, `Unexpected status ${res.status} for POST ${url}`, body);
 }
+
+export type VerifyEmailChangeResult = 'verified' | 'invalid' | 'in-use';
+
+/**
+ * Confirms a pending email change. The API only accepts the token from a signed-in session of the account
+ * that requested the change, so this is only called from the signed-in part of the app.
+ */
+export async function VerifyEmailChange(token: string): Promise<VerifyEmailChangeResult> {
+  const url = getBackendURL('1/account/email-change/verify');
+  url.searchParams.set('token', token);
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { accept: 'application/json' },
+    credentials: 'include',
+    redirect: 'error',
+  });
+
+  if (res.ok) return 'verified';
+  if (res.status === 400) return 'invalid';
+  if (res.status === 409) return 'in-use';
+
+  const body: unknown = await res.json().catch(() => undefined);
+  throw new ResponseError(res, `Unexpected status ${res.status} for POST ${url}`, body);
+}
+
+export type ActivateAccountResult =
+  | { status: 'activated' }
+  | { status: 'invalid' }
+  | {
+      /**
+       * The link is valid, but this is not the browser that signed up, so the API also wants proof the
+       * account is the visitor's: its password, or a sign-in with one of the linked providers.
+       */
+      status: 'credential-required';
+      hasPassword: boolean;
+      oauthProviders: string[];
+      passwordInvalid: boolean;
+    };
+
+/**
+ * Activates the account an emailed activation token belongs to. In the browser that signed up the token is
+ * enough (the API recognizes it by a cookie); anywhere else the API answers `credential-required` first.
+ */
+export async function ActivateAccount(
+  token: string,
+  password?: string
+): Promise<ActivateAccountResult> {
+  const url = getBackendURL('1/account/activate');
+  url.searchParams.set('token', token);
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(password ? { password } : {}),
+    credentials: 'include',
+    redirect: 'error',
+  });
+
+  if (res.ok) return { status: 'activated' };
+  if (res.status === 400) return { status: 'invalid' };
+
+  const body: unknown = await res.json().catch(() => undefined);
+  if (
+    res.status === 403 &&
+    isRecord(body) &&
+    body.type === 'Account.Activation.CredentialRequired'
+  ) {
+    return {
+      status: 'credential-required',
+      hasPassword: body.hasPassword === true,
+      oauthProviders: Array.isArray(body.oauthProviders)
+        ? body.oauthProviders.filter((p): p is string => typeof p === 'string')
+        : [],
+      passwordInvalid: body.passwordInvalid === true,
+    };
+  }
+
+  throw new ResponseError(res, `Unexpected status ${res.status} for POST ${url}`, body);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}

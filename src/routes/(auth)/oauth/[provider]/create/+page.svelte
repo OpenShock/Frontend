@@ -11,6 +11,7 @@
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { userState } from '#lib/state/user-state.svelte.js';
+  import { consumeSearchParam } from '#lib/utils/url.js';
   import { onMount } from 'svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
@@ -28,6 +29,13 @@
   let password = $state('');
 
   let canSubmit = $derived(usernameValid && emailValid);
+
+  // Set when this provider account already started a signup that was never activated. Submitting the
+  // form again then corrects that pending signup (typically a mistyped email) rather than failing.
+  let pending = $state(false);
+  consumeSearchParam('pending', () => {
+    pending = true;
+  });
 
   async function handleSubmission(e: SubmitEvent) {
     e.preventDefault();
@@ -100,6 +108,11 @@
     <Card.Description>{m.auth_oauth_create_description()}</Card.Description>
   </Card.Header>
   <Card.Content>
+    {#if pending}
+      <p class="bg-muted text-foreground mb-4 rounded-md border p-3 text-sm" role="status">
+        {m.auth_oauth_create_pending()}
+      </p>
+    {/if}
     <form class="flex flex-col gap-2" onsubmit={handleSubmission}>
       <UsernameInput
         label={m.auth_oauth_create_username_label()}

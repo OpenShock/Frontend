@@ -73,6 +73,12 @@
   "auth_activate_missing_token": "Missing activation token",
   "auth_activate_continue": "Continue to login",
   "auth_activate_toast_success": "Account activated",
+  "auth_activate_credential_required": "To finish activating this account, confirm it is yours.",
+  "auth_activate_credential_password": "Enter the password you chose when signing up.",
+  "auth_activate_credential_oauth": "Sign in with the provider you signed up with.",
+  "auth_activate_credential_not_yours": "Didn't create this account? You can ignore this email. Nothing is activated.",
+  "auth_activate_password_invalid": "That password is incorrect",
+  "auth_activate_submit": "Activate account",
 
   "auth_forgot_breadcrumb": "Forgot Password",
   "auth_forgot_title": "Forgot Password",
@@ -103,6 +109,7 @@
   "auth_oauth_create_breadcrumb": "Sign Up With {{provider}}",
   "auth_oauth_create_title": "Sign Up With <provider>{{provider}}</provider>",
   "auth_oauth_create_description": "Complete your account details",
+  "auth_oauth_create_pending": "You already signed up with this account and it is waiting for activation. We sent the activation email again. Used the wrong address? Correct it below and submit to get a new email.",
   "auth_oauth_create_username_label": "Username",
   "auth_oauth_create_username_placeholder": "Username",
   "auth_oauth_create_email_label": "Email",
@@ -162,6 +169,7 @@
   "auth_verify_missing_token": "Missing verification token",
   "auth_verify_continue": "Continue to login",
   "auth_verify_toast_success": "Email verified",
+  "auth_verify_in_use": "This email address is already in use",
 
   "common_cancel": "Cancel",
   "common_delete": "Delete",
