@@ -35,6 +35,13 @@
   },
   "upload_source_maps": true,
   /**
+   * Worker Previews
+   * `wrangler preview` (the non-production branch deploy command) refuses to run without this block.
+   * The block can be empty; assets and compatibility settings stay at the top level.
+   * https://developers.cloudflare.com/workers/previews/configuration/#wrangler-configuration-file
+   */
+  "previews": {},
+  /**
    * Smart Placement
    * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
    */
