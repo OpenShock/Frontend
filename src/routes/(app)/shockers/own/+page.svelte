@@ -227,30 +227,34 @@
               variant={moduleType === ModuleType.ClassicControlModule ? 'secondary' : 'ghost'}
               size="sm"
               onclick={() => (moduleType = ModuleType.ClassicControlModule)}
-              >{m.shockers_mode_classic()}</Button
             >
+              {m.shockers_mode_classic()}
+            </Button>
 
             <Button
               variant={moduleType === ModuleType.RichControlModule ? 'secondary' : 'ghost'}
               size="sm"
               onclick={() => (moduleType = ModuleType.RichControlModule)}
-              >{m.shockers_mode_rich()}</Button
             >
+              {m.shockers_mode_rich()}
+            </Button>
 
             <Button
               variant={moduleType === ModuleType.SimpleControlModule ? 'secondary' : 'ghost'}
               size="sm"
               onclick={() => (moduleType = ModuleType.SimpleControlModule)}
-              >{m.shockers_mode_simple()}</Button
             >
+              {m.shockers_mode_simple()}
+            </Button>
 
             {#if !PUBLIC_DISABLE_SHOCKER_MAP}
               <Button
                 variant={moduleType === ModuleType.MapControlModule ? 'secondary' : 'ghost'}
                 size="sm"
                 onclick={() => (moduleType = ModuleType.MapControlModule)}
-                >{m.shockers_mode_map()}</Button
               >
+                {m.shockers_mode_map()}
+              </Button>
             {/if}
           </Popover.Content>
         </Popover.Root>
@@ -268,8 +272,9 @@
               variant={groupByHub.value ? 'secondary' : 'ghost'}
               size="sm"
               onclick={() => (groupByHub.value = !groupByHub.value)}
-              >{m.shockers_group_by_hub()}</Button
             >
+              {m.shockers_group_by_hub()}
+            </Button>
 
             <Button variant="ghost" size="sm" disabled>
               {m.shockers_global_limits()}
@@ -282,14 +287,18 @@
           variant="ghost"
           size="sm"
           aria-label={m.shockers_logs_label()}
-          href={resolve('shockers/logs')}><LogsIcon class="size-4" /></Button
+          href={resolve('shockers/logs')}
         >
+          <LogsIcon class="size-4" />
+        </Button>
         <Button
           variant="ghost"
           size="sm"
           aria-label={m.shockers_stats_label()}
-          href={resolve('shockers/stats')}><ChartColumn class="size-4" /></Button
+          href={resolve('shockers/stats')}
         >
+          <ChartColumn class="size-4" />
+        </Button>
       </div>
     </PageHeader>
 
@@ -300,9 +309,9 @@
         description={ownHubs.size === 0 ? m.shockers_empty_no_hubs() : m.shockers_empty_has_hubs()}
       >
         {#if ownHubs.size === 0}
-          <Button size="lg" href={resolve('hubs')}
-            ><Plus class="size-4" />{m.shockers_create_hub()}</Button
-          >
+          <Button size="lg" href={resolve('hubs')}>
+            <Plus class="size-4" />{m.shockers_create_hub()}
+          </Button>
         {:else}
           <Button size="lg" onclick={openAddShockerDialog}>
             <Plus class="size-4" />

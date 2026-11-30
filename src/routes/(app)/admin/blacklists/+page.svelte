@@ -241,9 +241,9 @@
         >
           {#snippet after()}
             <Button onclick={addEmailEntry} disabled={isLoadingEmails}>Add</Button>
-            <Button onclick={addEmailsBatch} disabled={isLoadingEmails}
-              >Batch Upload From Clipboard</Button
-            >
+            <Button onclick={addEmailsBatch} disabled={isLoadingEmails}>
+              Batch Upload From Clipboard
+            </Button>
           {/snippet}
         </TextInput>
       </CardHeader>

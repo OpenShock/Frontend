@@ -125,12 +125,14 @@
     <Button
       variant="outline"
       onclick={() => (showAddShockerModal = true)}
-      disabled={isAddingShockers}><Plus />{m.public_share_add_shocker()}</Button
+      disabled={isAddingShockers}
     >
+      <Plus />{m.public_share_add_shocker()}
+    </Button>
 
-    <Button onclick={saveChanges} disabled={isSaving}
-      ><Save />{isSaving ? m.common_saving() : m.common_save()}</Button
-    >
+    <Button onclick={saveChanges} disabled={isSaving}>
+      <Save />{isSaving ? m.common_saving() : m.common_save()}
+    </Button>
 
     {#if publicShareData}
       <Tooltip.Root>

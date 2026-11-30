@@ -241,9 +241,9 @@
         </CopyInput>
       </Card.Content>
 
-      <Card.Footer class="flex justify-end"
-        ><Button href={resolve('settings/api-tokens')}>{m.common_done()}</Button></Card.Footer
-      >
+      <Card.Footer class="flex justify-end">
+        <Button href={resolve('settings/api-tokens')}>{m.common_done()}</Button>
+      </Card.Footer>
     {:else}
       <Card.Header>
         <Card.Title class="text-2xl">

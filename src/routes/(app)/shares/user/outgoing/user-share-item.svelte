@@ -37,9 +37,9 @@
         {#each userShare.shares as share (share.id)}
           <Tooltip.Root>
             <Tooltip.Trigger>
-              <Badge class="ml-2" variant={share.paused !== 0 ? 'destructive' : 'default'}
-                >{share.name}</Badge
-              >
+              <Badge class="ml-2" variant={share.paused !== 0 ? 'destructive' : 'default'}>
+                {share.name}
+              </Badge>
             </Tooltip.Trigger>
             <Tooltip.Content>
               <PermissionTooltip permAndLimits={share} />

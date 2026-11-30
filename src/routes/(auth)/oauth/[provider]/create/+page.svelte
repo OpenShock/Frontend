@@ -114,9 +114,9 @@
         bind:valid={emailValid}
       />
 
-      <Button type="submit" class="mt-3" disabled={!canSubmit}
-        >{m.auth_oauth_create_submit()}</Button
-      >
+      <Button type="submit" class="mt-3" disabled={!canSubmit}>
+        {m.auth_oauth_create_submit()}
+      </Button>
     </form>
   </Card.Content>
 </Card.Root>

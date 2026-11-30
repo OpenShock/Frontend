@@ -81,9 +81,9 @@
 
 <Container class="flex flex-col">
   <PageHeader title={m.sidebar_user_shares()} subtitle={m.user_shares_subtitle()}>
-    <Button variant="outline" onclick={() => (redeemDialogOpen = true)}
-      ><Barcode />{m.user_shares_redeem()}</Button
-    >
+    <Button variant="outline" onclick={() => (redeemDialogOpen = true)}>
+      <Barcode />{m.user_shares_redeem()}
+    </Button>
 
     <Button onclick={() => (createDialogOpen = true)}><Plus />{m.user_shares_new()}</Button>
   </PageHeader>
@@ -91,15 +91,15 @@
   <div class="flex w-full flex-none">
     <Tabs.Root value={tab} class="w-100">
       <Tabs.List>
-        <Tabs.Trigger value="shares" onclick={() => navigateTo('outgoing')}
-          >{m.user_shares_tab_shares()}</Tabs.Trigger
-        >
-        <Tabs.Trigger value="incoming" onclick={() => navigateTo('incoming')}
-          >{m.user_shares_tab_incoming()}</Tabs.Trigger
-        >
-        <Tabs.Trigger value="invites" onclick={() => navigateTo('invites')}
-          >{m.user_shares_tab_invites()}</Tabs.Trigger
-        >
+        <Tabs.Trigger value="shares" onclick={() => navigateTo('outgoing')}>
+          {m.user_shares_tab_shares()}
+        </Tabs.Trigger>
+        <Tabs.Trigger value="incoming" onclick={() => navigateTo('incoming')}>
+          {m.user_shares_tab_incoming()}
+        </Tabs.Trigger>
+        <Tabs.Trigger value="invites" onclick={() => navigateTo('invites')}>
+          {m.user_shares_tab_invites()}
+        </Tabs.Trigger>
       </Tabs.List>
     </Tabs.Root>
   </div>

@@ -42,9 +42,9 @@
   title={shocker.isPaused ? m.pause_resume_shocker() : m.pause_pause_shocker()}
   aria-busy={pauseLoading}
 >
-  <span class="sr-only"
-    >{shocker.isPaused ? m.pause_resume_shocker() : m.pause_pause_shocker()}</span
-  >
+  <span class="sr-only">
+    {shocker.isPaused ? m.pause_resume_shocker() : m.pause_pause_shocker()}
+  </span>
   {#if pauseLoading}
     <Spinner class="size-4" />
   {:else if shocker.isPaused}

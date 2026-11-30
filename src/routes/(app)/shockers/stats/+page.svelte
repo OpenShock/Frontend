@@ -213,9 +213,9 @@
           max={filters.to ?? today.toString()}
           bind:value={() => filters.from ?? '', (v) => (filters.from = v || undefined)}
         />
-        <span class="text-muted-foreground self-center text-sm"
-          >{m.shocker_stats_range_separator()}</span
-        >
+        <span class="text-muted-foreground self-center text-sm">
+          {m.shocker_stats_range_separator()}
+        </span>
         <Input
           type="date"
           class="w-40"

@@ -49,9 +49,8 @@
     </Card.Description>
   </Card.Header>
   {#if status === 'success'}
-    <Card.Content
-      ><Button class="w-full" href={resolve('login')}>{m.auth_verify_continue()}</Button
-      ></Card.Content
-    >
+    <Card.Content>
+      <Button class="w-full" href={resolve('login')}>{m.auth_verify_continue()}</Button>
+    </Card.Content>
   {/if}
 </Card.Root>

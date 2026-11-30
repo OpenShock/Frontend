@@ -265,9 +265,9 @@
         />
       </div>
       {#if selectedShockerIds.length > 0}
-        <Button variant="ghost" size="sm" onclick={() => (selectedShockerIds = [])}
-          >{m.common_clear()}</Button
-        >
+        <Button variant="ghost" size="sm" onclick={() => (selectedShockerIds = [])}>
+          {m.common_clear()}
+        </Button>
       {/if}
     </div>
     <div class="flex min-h-0 flex-1 flex-col gap-6" bind:clientHeight={tableViewportHeight}>

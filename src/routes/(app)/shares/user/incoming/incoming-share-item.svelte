@@ -75,9 +75,9 @@
         {#each share.shares as shocker (shocker.id)}
           <Tooltip.Root>
             <Tooltip.Trigger>
-              <Badge class="ml-2" variant={shocker.paused !== 0 ? 'destructive' : 'default'}
-                >{shocker.name}</Badge
-              >
+              <Badge class="ml-2" variant={shocker.paused !== 0 ? 'destructive' : 'default'}>
+                {shocker.name}
+              </Badge>
             </Tooltip.Trigger>
             <Tooltip.Content>
               <PermissionTooltip permAndLimits={shocker} pauseState={shocker.paused} />

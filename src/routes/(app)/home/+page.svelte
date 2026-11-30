@@ -138,10 +138,9 @@
           </Card.Description>
         </Card.Header>
 
-        <Card.Footer
-          ><Button href={resolve('hubs')}><Router class="size-4" />{m.home_set_up_hub()}</Button
-          ></Card.Footer
-        >
+        <Card.Footer>
+          <Button href={resolve('hubs')}><Router class="size-4" />{m.home_set_up_hub()}</Button>
+        </Card.Footer>
       </Card.Root>
     {:else if shockerCount === 0}
       <Card.Root class="border-dashed">
@@ -152,11 +151,11 @@
           </Card.Description>
         </Card.Header>
 
-        <Card.Footer
-          ><Button href={resolve('shockers/own')}
-            ><Zap class="size-4" />{m.home_go_to_shockers()}</Button
-          ></Card.Footer
-        >
+        <Card.Footer>
+          <Button href={resolve('shockers/own')}>
+            <Zap class="size-4" />{m.home_go_to_shockers()}
+          </Button>
+        </Card.Footer>
       </Card.Root>
     {/if}
   </div>

@@ -30,14 +30,16 @@
       <DropdownMenu.Item
         class="cursor-pointer"
         onclick={() => goto(resolve(`shares/public/${publicShare.id}`))}
-        ><Eye class="size-4" />{m.common_view()}</DropdownMenu.Item
       >
+        <Eye class="size-4" />{m.common_view()}
+      </DropdownMenu.Item>
 
       <DropdownMenu.Item
         class="cursor-pointer"
         onclick={() => goto(resolve(`shares/public/${publicShare.id}/edit`))}
-        ><Pencil class="size-4" />{m.common_edit()}</DropdownMenu.Item
       >
+        <Pencil class="size-4" />{m.common_edit()}
+      </DropdownMenu.Item>
 
       <DropdownMenu.Separator />
       <DropdownMenu.Item class="cursor-pointer" onclick={copyId}>
@@ -48,8 +50,9 @@
       <DropdownMenu.Item
         class="text-destructive cursor-pointer"
         onclick={() => (deleteDialogOpen = true)}
-        ><Trash2 class="size-4" />{m.common_delete()}</DropdownMenu.Item
       >
+        <Trash2 class="size-4" />{m.common_delete()}
+      </DropdownMenu.Item>
     </DropdownMenu.Group>
   </TableActionMenu>
 </span>

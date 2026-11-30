@@ -243,9 +243,9 @@
         {/if}
       {:else}
         <Table.Row>
-          <Table.Cell colspan={columns.length} class="h-24 text-center"
-            >{m.table_no_results()}</Table.Cell
-          >
+          <Table.Cell colspan={columns.length} class="h-24 text-center">
+            {m.table_no_results()}
+          </Table.Cell>
         </Table.Row>
       {/each}
     </Table.Body>
