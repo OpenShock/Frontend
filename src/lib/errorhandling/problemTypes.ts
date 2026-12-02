@@ -198,6 +198,12 @@ export const ProblemTypes = {
   'ShareLink.NotFound': { title: 'Public share not found' },
   'ShareLink.ShockerAlreadyInShareLink': { title: 'Shocker is already in this public share' },
   'ShareLink.ShockerNotInShareLink': { title: 'Shocker is not in this public share' },
+  'ShareLink.SlugInvalid': {
+    title: 'Invalid custom URL',
+    description:
+      'Use 2-32 lowercase letters, numbers and single hyphens, not starting or ending with a hyphen.',
+  },
+  'ShareLink.SlugTaken': { title: 'You already have a public share with this custom URL' },
 
   // Shockers
   'Shocker.Control.NoPermission': { title: 'You do not have permission to control this shocker' },
@@ -216,6 +222,17 @@ export const ProblemTypes = {
 
   'User.NotFound': { title: 'User not found' },
   'User.Privileged.DeleteDenied': { title: 'Privileged users cannot be deleted' },
+
+  // User profiles
+  'UserProfile.DefaultPublicShareNotFound': {
+    title: 'Default public share not found',
+    description: 'It may have expired or been deleted.',
+  },
+  'UserProfile.NotFound': { title: 'Profile not found' },
+  'UserProfile.SocialInvalid': {
+    title: 'Invalid social',
+    description: 'Websites need a full https:// URL, other socials just your username.',
+  },
 
   'Validation.Error': { title: 'Some fields are invalid' },
 

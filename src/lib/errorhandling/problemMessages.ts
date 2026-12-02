@@ -184,6 +184,11 @@ export const ProblemMessages: {
   'ShareLink.ShockerNotInShareLink': {
     title: m.problem_share_link_shocker_not_in_share_link_title,
   },
+  'ShareLink.SlugInvalid': {
+    title: m.problem_share_link_slug_invalid_title,
+    description: m.problem_share_link_slug_invalid_desc,
+  },
+  'ShareLink.SlugTaken': { title: m.problem_share_link_slug_taken_title },
   'Shocker.Control.NoPermission': { title: m.problem_shocker_control_no_permission_title },
   'Shocker.Control.NotFound': { title: m.problem_shocker_control_not_found_title },
   'Shocker.Control.Paused': { title: m.problem_shocker_control_paused_title },
@@ -196,6 +201,15 @@ export const ProblemMessages: {
   },
   'User.NotFound': { title: m.problem_user_not_found_title },
   'User.Privileged.DeleteDenied': { title: m.problem_user_privileged_delete_denied_title },
+  'UserProfile.DefaultPublicShareNotFound': {
+    title: m.problem_user_profile_default_public_share_not_found_title,
+    description: m.problem_user_profile_default_public_share_not_found_desc,
+  },
+  'UserProfile.NotFound': { title: m.problem_user_profile_not_found_title },
+  'UserProfile.SocialInvalid': {
+    title: m.problem_user_profile_social_invalid_title,
+    description: m.problem_user_profile_social_invalid_desc,
+  },
   'Validation.Error': { title: m.problem_validation_error_title },
   'Webhook.NotFound': { title: m.problem_webhook_not_found_title },
   'Webhook.Unsupported': {

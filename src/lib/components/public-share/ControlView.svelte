@@ -18,9 +18,8 @@
     registerHubShockers,
   } from '#lib/state/live-control-state.svelte.js';
   import { onMount, untrack } from 'svelte';
-  import { page } from '$app/state';
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
-  import { encodeShortGuid } from '#lib/utils/short-guid.js';
+  import { profilePath, publicSharePath } from '#lib/utils/public-share.js';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import { Pencil } from '@lucide/svelte';
   import { userState } from '#lib/state/user-state.svelte.js';
@@ -56,9 +55,10 @@
     });
   }
 
-  const shareId = $derived(page.params.shareId);
-
-  let editUrl = $derived(resolve(`shares/public/${shareId}/edit`));
+  let editUrl = $derived(resolve(`shares/public/${shareLinkRoot.id}/edit`));
+  let profileUrl = $derived(
+    shareLinkRoot.author.profile ? resolve(profilePath(shareLinkRoot.author.name)) : undefined
+  );
 
   // Flatten devices+shockers while keeping the deviceId
   const flatShockers = $derived(
@@ -91,7 +91,9 @@
 <div class="flex w-full min-w-0 flex-col gap-8 p-5 lg:gap-15">
   <div class="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-center">
     <div class="flex min-w-0 flex-col">
-      <h1 class="text-2xl font-bold break-words">Public Share: {shareLinkRoot.name}</h1>
+      <h1 class="text-2xl font-bold break-words">
+        {m.public_share_edit_title({ name: shareLinkRoot.name })}
+      </h1>
       <p
         class={shareLinkSignalr.getState() === HubConnectionState.Connected
           ? 'text-success'
@@ -102,9 +104,7 @@
     </div>
 
     <div class="flex min-w-0 items-center">
-      {#if shareId}
-        <ShareLinkInput path="s/{encodeShortGuid(shareId)}" />
-      {/if}
+      <ShareLinkInput path={publicSharePath(shareLinkRoot)} />
     </div>
 
     <div class="flex flex-wrap items-center gap-4 lg:justify-end">
@@ -114,8 +114,13 @@
 
       <Tooltip.Root>
         <Tooltip.Trigger>
-          <span
-            class="outline-muted-foreground/50 flex flex-row items-center rounded-md px-4 py-2 outline-1"
+          <svelte:element
+            this={profileUrl ? 'a' : 'span'}
+            href={profileUrl}
+            class={[
+              'outline-muted-foreground/50 flex flex-row items-center rounded-md px-4 py-2 outline-1',
+              profileUrl && 'hover:bg-accent transition-colors',
+            ]}
           >
             <Avatar.Root class="h-10 w-10">
               <Avatar.Image src={shareLinkRoot.author.image} alt={m.common_user_avatar()} />
@@ -123,8 +128,15 @@
                 {shareLinkRoot.author.name.charAt(0)}
               </Avatar.Fallback>
             </Avatar.Root>
-            <p class="ml-4">{shareLinkRoot.author.name}</p>
-          </span>
+            <span class="ml-4 flex flex-col">
+              <span>{shareLinkRoot.author.name}</span>
+              {#if shareLinkRoot.author.profile?.pronouns}
+                <span class="text-muted-foreground text-xs">
+                  {shareLinkRoot.author.profile.pronouns}
+                </span>
+              {/if}
+            </span>
+          </svelte:element>
         </Tooltip.Trigger>
         <Tooltip.Content>
           <p>{m.common_shared_by()}</p>

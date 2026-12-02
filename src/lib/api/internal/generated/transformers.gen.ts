@@ -26,9 +26,11 @@ import type {
   DevicesOtaGetOtaUpdateHistoryResponse,
   IntegrationsGetControlStatChangesResponse,
   PublicGetOnlineDevicesStatisticsResponse,
+  PublicGetPublicShareBySlugResponse,
   PublicGetPublicShareResponse,
   SessionsGetSelfSessionResponse,
   SessionsListSessionsResponse,
+  ShareLinksEditPublicShareResponse,
   ShareLinksListResponse,
   ShockerGetAllShockerLogsResponse,
   ShockerGetShockerByIdResponse,
@@ -353,6 +355,13 @@ export const shareLinksListResponseTransformer = async (
   return data;
 };
 
+export const shareLinksEditPublicShareResponseTransformer = async (
+  data: any
+): Promise<ShareLinksEditPublicShareResponse> => {
+  data = ownPublicShareResponseSchemaResponseTransformer(data);
+  return data;
+};
+
 const loginSessionResponseSchemaResponseTransformer = (data: any) => {
   data.created = Temporal.Instant.from(data.created);
   data.expires = Temporal.Instant.from(data.expires);
@@ -409,6 +418,13 @@ const legacyDataResponseOfPublicShareResponseSchemaResponseTransformer = (data: 
 export const publicGetPublicShareResponseTransformer = async (
   data: any
 ): Promise<PublicGetPublicShareResponse> => {
+  data = legacyDataResponseOfPublicShareResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const publicGetPublicShareBySlugResponseTransformer = async (
+  data: any
+): Promise<PublicGetPublicShareBySlugResponse> => {
   data = legacyDataResponseOfPublicShareResponseSchemaResponseTransformer(data);
   return data;
 };

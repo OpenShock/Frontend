@@ -26,9 +26,11 @@ import {
   devicesOtaGetOtaUpdateHistoryResponseTransformer,
   integrationsGetControlStatChangesResponseTransformer,
   publicGetOnlineDevicesStatisticsResponseTransformer,
+  publicGetPublicShareBySlugResponseTransformer,
   publicGetPublicShareResponseTransformer,
   sessionsGetSelfSessionResponseTransformer,
   sessionsListSessionsResponseTransformer,
+  shareLinksEditPublicShareResponseTransformer,
   shareLinksListResponseTransformer,
   shockerGetAllShockerLogsResponseTransformer,
   shockerGetShockerByIdResponseTransformer,
@@ -207,6 +209,8 @@ import type {
   AuthenticatedAccountDeactivateResponses,
   AuthenticatedAccountGetAuditLogData,
   AuthenticatedAccountGetAuditLogResponses,
+  AuthenticatedAccountGetProfileData,
+  AuthenticatedAccountGetProfileResponses,
   AuthenticatedAccountGetSelfData,
   AuthenticatedAccountGetSelfResponses,
   AuthenticatedAccountListOAuthConnectionsData,
@@ -214,6 +218,9 @@ import type {
   AuthenticatedAccountRemoveOAuthConnectionData,
   AuthenticatedAccountRemoveOAuthConnectionErrors,
   AuthenticatedAccountRemoveOAuthConnectionResponses,
+  AuthenticatedAccountUpdateProfileData,
+  AuthenticatedAccountUpdateProfileErrors,
+  AuthenticatedAccountUpdateProfileResponses,
   DeviceGetLiveControlGatewayV2Data,
   DeviceGetLiveControlGatewayV2Errors,
   DeviceGetLiveControlGatewayV2Responses,
@@ -255,9 +262,15 @@ import type {
   IntegrationsGetControlStatChangesResponses,
   PublicGetOnlineDevicesStatisticsData,
   PublicGetOnlineDevicesStatisticsResponses,
+  PublicGetPublicShareBySlugData,
+  PublicGetPublicShareBySlugErrors,
+  PublicGetPublicShareBySlugResponses,
   PublicGetPublicShareData,
   PublicGetPublicShareErrors,
   PublicGetPublicShareResponses,
+  PublicGetUserProfileData,
+  PublicGetUserProfileErrors,
+  PublicGetUserProfileResponses,
   SessionsDeleteSessionData,
   SessionsDeleteSessionErrors,
   SessionsDeleteSessionResponses,
@@ -274,6 +287,9 @@ import type {
   ShareLinksDeletePublicShareData,
   ShareLinksDeletePublicShareErrors,
   ShareLinksDeletePublicShareResponses,
+  ShareLinksEditPublicShareData,
+  ShareLinksEditPublicShareErrors,
+  ShareLinksEditPublicShareResponses,
   ShareLinksEditShockerData,
   ShareLinksEditShockerErrors,
   ShareLinksEditShockerResponses,
@@ -1343,6 +1359,33 @@ export const shareLinksDeletePublicShare = <ThrowOnError extends boolean = true>
   });
 
 /**
+ * Edit the name, expiry and slug of a public share
+ */
+export const shareLinksEditPublicShare = <ThrowOnError extends boolean = true>(
+  options: Options<ShareLinksEditPublicShareData, ThrowOnError>
+): RequestResult<
+  ShareLinksEditPublicShareResponses,
+  ShareLinksEditPublicShareErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    ShareLinksEditPublicShareResponses,
+    ShareLinksEditPublicShareErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: shareLinksEditPublicShareResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/shares/links/{publicShareId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Pause a shocker in a public share
  */
 export const shareLinksPauseShocker = <ThrowOnError extends boolean = true>(
@@ -1429,6 +1472,23 @@ export const publicGetOnlineDevicesStatistics = <ThrowOnError extends boolean = 
   });
 
 /**
+ * Gets a user's public profile.
+ */
+export const publicGetUserProfile = <ThrowOnError extends boolean = true>(
+  options: Options<PublicGetUserProfileData, ThrowOnError>
+): RequestResult<PublicGetUserProfileResponses, PublicGetUserProfileErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    PublicGetUserProfileResponses,
+    PublicGetUserProfileErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/public/users/{username}',
+    ...options,
+  });
+
+/**
  * Gets information about a public share.
  */
 export const publicGetPublicShare = <ThrowOnError extends boolean = true>(
@@ -1443,6 +1503,29 @@ export const publicGetPublicShare = <ThrowOnError extends boolean = true>(
     responseTransformer: publicGetPublicShareResponseTransformer,
     responseStyle: 'data',
     url: '/1/public/shares/links/{publicShareId}',
+    ...options,
+  });
+
+/**
+ * Gets information about a public share by its owner's username and custom slug.
+ */
+export const publicGetPublicShareBySlug = <ThrowOnError extends boolean = true>(
+  options: Options<PublicGetPublicShareBySlugData, ThrowOnError>
+): RequestResult<
+  PublicGetPublicShareBySlugResponses,
+  PublicGetPublicShareBySlugErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).get<
+    PublicGetPublicShareBySlugResponses,
+    PublicGetPublicShareBySlugErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: publicGetPublicShareBySlugResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/public/shares/links/by-slug/{username}/{slug}',
     ...options,
   });
 
@@ -1476,6 +1559,52 @@ export const integrationsGetControlStatChanges = <ThrowOnError extends boolean =
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Gets the best suited LCG node for the client
+ */
+export const deviceGetLiveControlGatewayV2 = <ThrowOnError extends boolean = true>(
+  options?: Options<DeviceGetLiveControlGatewayV2Data, ThrowOnError>
+): RequestResult<
+  DeviceGetLiveControlGatewayV2Responses,
+  DeviceGetLiveControlGatewayV2Errors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).get<
+    DeviceGetLiveControlGatewayV2Responses,
+    DeviceGetLiveControlGatewayV2Errors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/2/device/assignLCG',
+    ...options,
+  });
+
+/**
+ * Gets information about the authenticated device.
+ */
+export const deviceGetSelf = <ThrowOnError extends boolean = true>(
+  options?: Options<DeviceGetSelfData, ThrowOnError>
+): RequestResult<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'> =>
+  (options?.client ?? client).get<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    url: '/1/device/self',
+    ...options,
+  });
+
+/**
+ * Pair a device with a pair code.
+ */
+export const devicePair = <ThrowOnError extends boolean = true>(
+  options: Options<DevicePairData, ThrowOnError>
+): RequestResult<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    url: '/1/device/pair/{pairCode}',
+    ...options,
   });
 
 /**
@@ -1663,52 +1792,6 @@ export const devicesGetShockers = <ThrowOnError extends boolean = true>(
     responseTransformer: devicesGetShockersResponseTransformer,
     responseStyle: 'data',
     url: '/1/devices/{deviceId}/shockers',
-    ...options,
-  });
-
-/**
- * Gets the best suited LCG node for the client
- */
-export const deviceGetLiveControlGatewayV2 = <ThrowOnError extends boolean = true>(
-  options?: Options<DeviceGetLiveControlGatewayV2Data, ThrowOnError>
-): RequestResult<
-  DeviceGetLiveControlGatewayV2Responses,
-  DeviceGetLiveControlGatewayV2Errors,
-  ThrowOnError,
-  'data'
-> =>
-  (options?.client ?? client).get<
-    DeviceGetLiveControlGatewayV2Responses,
-    DeviceGetLiveControlGatewayV2Errors,
-    ThrowOnError,
-    'data'
-  >({
-    responseStyle: 'data',
-    url: '/2/device/assignLCG',
-    ...options,
-  });
-
-/**
- * Gets information about the authenticated device.
- */
-export const deviceGetSelf = <ThrowOnError extends boolean = true>(
-  options?: Options<DeviceGetSelfData, ThrowOnError>
-): RequestResult<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'> =>
-  (options?.client ?? client).get<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/1/device/self',
-    ...options,
-  });
-
-/**
- * Pair a device with a pair code.
- */
-export const devicePair = <ThrowOnError extends boolean = true>(
-  options: Options<DevicePairData, ThrowOnError>
-): RequestResult<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'> =>
-  (options.client ?? client).get<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/1/device/pair/{pairCode}',
     ...options,
   });
 
@@ -2964,4 +3047,47 @@ export const authenticatedAccountListOAuthConnections = <ThrowOnError extends bo
     responseStyle: 'data',
     url: '/1/account/connections',
     ...options,
+  });
+
+/**
+ * Get the current user's profile settings
+ */
+export const authenticatedAccountGetProfile = <ThrowOnError extends boolean = true>(
+  options?: Options<AuthenticatedAccountGetProfileData, ThrowOnError>
+): RequestResult<AuthenticatedAccountGetProfileResponses, unknown, ThrowOnError, 'data'> =>
+  (options?.client ?? client).get<
+    AuthenticatedAccountGetProfileResponses,
+    unknown,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/profile',
+    ...options,
+  });
+
+/**
+ * Update the current user's profile settings
+ */
+export const authenticatedAccountUpdateProfile = <ThrowOnError extends boolean = true>(
+  options: Options<AuthenticatedAccountUpdateProfileData, ThrowOnError>
+): RequestResult<
+  AuthenticatedAccountUpdateProfileResponses,
+  AuthenticatedAccountUpdateProfileErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    AuthenticatedAccountUpdateProfileResponses,
+    AuthenticatedAccountUpdateProfileErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/profile',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });

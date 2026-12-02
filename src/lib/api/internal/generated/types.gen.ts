@@ -84,6 +84,28 @@ export type AdminOnlineGatewayResponse = {
   connectedHubs: number;
 };
 
+export type AdminUsersView = {
+  id: string;
+  name: string;
+  email: string;
+  passwordHashType: null | PasswordHashingAlgorithm;
+  roles: Array<RoleType>;
+  createdAt: Temporal.Instant;
+  activatedAt: null | Temporal.Instant;
+  createdByAutomationTokenId: null | string;
+  deactivatedAt: null | Temporal.Instant;
+  deactivatedByUserId: null | string;
+  apiTokenCount: number;
+  passwordResetCount: number;
+  shockerUserShareCount: number;
+  shockerPublicShareCount: number;
+  emailChangeRequestCount: number;
+  nameChangeRequestCount: number;
+  deviceCount: number;
+  shockerCount: number;
+  shockerControlLogCount: number;
+};
+
 export type AdminUserView = {
   id: string;
   name: string;
@@ -164,28 +186,6 @@ export type AdminUserViewUserDeactivation = {
 export type AdminUserViewUserRef = {
   id: string;
   name: string;
-};
-
-export type AdminUsersView = {
-  id: string;
-  name: string;
-  email: string;
-  passwordHashType: null | PasswordHashingAlgorithm;
-  roles: Array<RoleType>;
-  createdAt: Temporal.Instant;
-  activatedAt: null | Temporal.Instant;
-  createdByAutomationTokenId: null | string;
-  deactivatedAt: null | Temporal.Instant;
-  deactivatedByUserId: null | string;
-  apiTokenCount: number;
-  passwordResetCount: number;
-  shockerUserShareCount: number;
-  shockerPublicShareCount: number;
-  emailChangeRequestCount: number;
-  nameChangeRequestCount: number;
-  deviceCount: number;
-  shockerCount: number;
-  shockerControlLogCount: number;
 };
 
 export const AuditAction = {
@@ -337,15 +337,15 @@ export type AuditMetadataAutomationTokenUsedMetadata = {
   flow: string;
 };
 
-export type AuditMetadataEmailChangeRequestedMetadata = {
-  t?: 'emailChangeRequested';
-  newEmail: string;
-};
-
 export type AuditMetadataEmailChangedMetadata = {
   t?: 'emailChanged';
   old: string;
   new: string;
+};
+
+export type AuditMetadataEmailChangeRequestedMetadata = {
+  t?: 'emailChangeRequested';
+  newEmail: string;
 };
 
 export type AuditMetadataLoginMetadata = {
@@ -577,6 +577,17 @@ export type ControlStatChangesResponse = {
   users: Array<UserControlStatTotals>;
 };
 
+export type ControlStatsResponse = {
+  /**
+   * Activity on shockers you own.
+   */
+  received: ReceivedControlStats;
+  /**
+   * Activity you sent to shockers, your own included.
+   */
+  given: GivenControlStats;
+};
+
 /**
  * Aggregated activity of one control type, split by whether it was live control.
  */
@@ -593,17 +604,6 @@ export type ControlStatTotals = {
    */
   averageIntensity: number;
   maxIntensity: number;
-};
-
-export type ControlStatsResponse = {
-  /**
-   * Activity on shockers you own.
-   */
-  received: ReceivedControlStats;
-  /**
-   * Activity you sent to shockers, your own included.
-   */
-  given: GivenControlStats;
 };
 
 export const ControlType = {
@@ -626,6 +626,17 @@ export type CreateAutomationTokenDto = {
   autoCleanupAfter?: null | string;
 };
 
+export type CreatedAutomationTokenDto = {
+  id: string;
+  name: string;
+  secret: string;
+  types: Array<AutomationTokenType>;
+  createdAt: Temporal.Instant;
+  lastRotatedAt?: null | Temporal.Instant;
+  autoCleanupUsers?: boolean;
+  autoCleanupAfter?: null | string;
+};
+
 export type CreateShareRequest = {
   shockers: Array<ShockerPermLimitPairWithId>;
   user?: null | string;
@@ -639,17 +650,6 @@ export type CreateTokenRequestV2 = {
    * Per-token shocker control configuration. When omitted, the permissive default is used.
    */
   shockerControl: ShockerControlSettings;
-};
-
-export type CreatedAutomationTokenDto = {
-  id: string;
-  name: string;
-  secret: string;
-  types: Array<AutomationTokenType>;
-  createdAt: Temporal.Instant;
-  lastRotatedAt?: null | Temporal.Instant;
-  autoCleanupUsers?: boolean;
-  autoCleanupAfter?: null | string;
 };
 
 export type DailyControlStats = {
@@ -876,14 +876,14 @@ export type LegacyDataResponseOfArrayOfLogEntry = {
   data: Array<LogEntry>;
 };
 
-export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
-  message: string;
-  data: Array<OwnPublicShareResponse>;
-};
-
 export type LegacyDataResponseOfArrayOfOwnerShockerResponse = {
   message: string;
   data: Array<OwnerShockerResponse>;
+};
+
+export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
+  message: string;
+  data: Array<OwnPublicShareResponse>;
 };
 
 export type LegacyDataResponseOfArrayOfShareCodeInfo = {
@@ -904,6 +904,11 @@ export type LegacyDataResponseOfArrayOfShockerResponse = {
 export type LegacyDataResponseOfBackendInfoResponse = {
   message: string;
   data: BackendInfoResponse;
+};
+
+export type LegacyDataResponseOfboolean = {
+  message: string;
+  data: boolean;
 };
 
 export type LegacyDataResponseOfDeviceSelfResponse = {
@@ -966,11 +971,6 @@ export type LegacyDataResponseOfShockerWithDevice = {
 export type LegacyDataResponseOfStatsResponse = {
   message: string;
   data: StatsResponse;
-};
-
-export type LegacyDataResponseOfboolean = {
-  message: string;
-  data: boolean;
 };
 
 export type LegacyDataResponseOfstring = {
@@ -1115,18 +1115,27 @@ export const OtaUpdateStatus = {
 
 export type OtaUpdateStatus = (typeof OtaUpdateStatus)[keyof typeof OtaUpdateStatus];
 
-export type OwnPublicShareResponse = {
-  id: string;
-  name: string;
-  createdOn: Temporal.Instant;
-  expiresOn?: null | Temporal.Instant;
-};
-
 export type OwnerShockerResponse = {
   id: string;
   name: string;
   image: string;
   devices: Array<SharedDevice>;
+};
+
+export type OwnPublicShareResponse = {
+  id: string;
+  name: string;
+  slug: null | string;
+  createdOn: Temporal.Instant;
+  expiresOn?: null | Temporal.Instant;
+};
+
+export type OwnUserProfileResponse = {
+  isPublic: boolean;
+  pronouns: null | string;
+  bio: null | string;
+  socials: Array<UserProfileSocial>;
+  defaultPublicShareId: null | string;
 };
 
 /**
@@ -1258,15 +1267,35 @@ export type ProblemDetails = {
   instance?: null | string;
 };
 
+export type PublicShareAuthor = {
+  id: string;
+  name: string;
+  image: string;
+  profile: null | PublicUserProfileDetails;
+};
+
 export type PublicShareCreate = {
   name: string;
   expiresOn?: null | Temporal.Instant;
+  /**
+   * Custom URL segment, reachable at /u/{username}/{slug}. Unique per owner.
+   */
+  slug?: null | string;
 };
 
 export type PublicShareDevice = {
   id: string;
   name: string;
   shockers: Array<PublicShareShocker>;
+};
+
+/**
+ * Replaces all editable fields of a public share, null clears the expiry or slug.
+ */
+export type PublicShareEdit = {
+  name: string;
+  expiresOn: null | Temporal.Instant;
+  slug: null | string;
 };
 
 export type PublicShareEditShocker = {
@@ -1278,9 +1307,10 @@ export type PublicShareEditShocker = {
 export type PublicShareResponse = {
   id: string;
   name: string;
+  slug: null | string;
   createdOn: Temporal.Instant;
   expiresOn?: null | Temporal.Instant;
-  author: BasicUserInfo;
+  author: PublicShareAuthor;
   devices?: Array<PublicShareDevice>;
 };
 
@@ -1302,6 +1332,24 @@ export type PublicShareShocker = {
    * For example, a value of 6 (2 | 4) indicates both 'UserShare' and 'PublicShare' reasons.
    */
   paused: number;
+};
+
+export type PublicUserProfileDetails = {
+  pronouns: null | string;
+  bio: null | string;
+  socials: Array<UserProfileSocial>;
+};
+
+export type PublicUserProfilePublicShare = {
+  id: string;
+  name: string;
+  slug: null | string;
+};
+
+export type PublicUserProfileResponse = {
+  user: BasicUserInfo;
+  profile: PublicUserProfileDetails;
+  defaultPublicShare: null | PublicUserProfilePublicShare;
 };
 
 export type ReceivedControlStats = {
@@ -1372,6 +1420,20 @@ export type ShareCodeInfo = {
   createdOn: Temporal.Instant;
 };
 
+export type SharedDevice = {
+  id: string;
+  name: string;
+  shockers: Array<SharedShocker>;
+};
+
+export type SharedShocker = {
+  id: string;
+  name: string;
+  isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
+};
+
 export type ShareInfo = {
   sharedWith: BasicUserInfo;
   createdOn: Temporal.Instant;
@@ -1386,20 +1448,6 @@ export type ShareInviteBaseDetails = {
   createdAt: Temporal.Instant;
   owner: BasicUserInfo;
   sharedWith: null | BasicUserInfo;
-};
-
-export type SharedDevice = {
-  id: string;
-  name: string;
-  shockers: Array<SharedShocker>;
-};
-
-export type SharedShocker = {
-  id: string;
-  name: string;
-  isPaused: boolean;
-  permissions: ShockerPermissions;
-  limits: ShockerLimits;
 };
 
 /**
@@ -1437,6 +1485,13 @@ export const ShockerModelType = {
 
 export type ShockerModelType = (typeof ShockerModelType)[keyof typeof ShockerModelType];
 
+export type ShockerPermissions = {
+  vibrate: boolean;
+  sound: boolean;
+  shock: boolean;
+  live?: boolean;
+};
+
 export type ShockerPermLimitPair = {
   permissions: ShockerPermissions;
   limits: ShockerLimits;
@@ -1453,13 +1508,6 @@ export type ShockerPermLimitPairWithIdAndName = {
   id?: string;
   permissions: ShockerPermissions;
   limits: ShockerLimits;
-};
-
-export type ShockerPermissions = {
-  vibrate: boolean;
-  sound: boolean;
-  shock: boolean;
-  live?: boolean;
 };
 
 export type ShockerResponse = {
@@ -1491,6 +1539,25 @@ export type SignUpV2 = {
   email: string;
   turnstileResponse: string;
 };
+
+export const SocialPlatform = {
+  Website: 'Website',
+  Discord: 'Discord',
+  X: 'X',
+  Bluesky: 'Bluesky',
+  Mastodon: 'Mastodon',
+  Twitch: 'Twitch',
+  YouTube: 'YouTube',
+  Kick: 'Kick',
+  Reddit: 'Reddit',
+  Instagram: 'Instagram',
+  TikTok: 'TikTok',
+  GitHub: 'GitHub',
+  Telegram: 'Telegram',
+  FetLife: 'FetLife',
+} as const;
+
+export type SocialPlatform = (typeof SocialPlatform)[keyof typeof SocialPlatform];
 
 /**
  * Sort direction for list endpoints.
@@ -1534,6 +1601,15 @@ export type TokenResponseV2 = {
   shockerControl: ShockerControlSettings;
 };
 
+export type UserControlStats = {
+  /**
+   * Null for guests (public shares).
+   */
+  userId: null | string;
+  user: null | BasicUserInfo;
+  stats: Array<ControlStatTotals>;
+};
+
 /**
  * Lifetime totals of one user, the same views as ControlStatsResponse without breakdowns.
  */
@@ -1549,14 +1625,13 @@ export type UserControlStatTotals = {
   given: Array<ControlStatTotals>;
 };
 
-export type UserControlStats = {
-  /**
-   * Null for guests (public shares).
-   */
-  userId: null | string;
-  user: null | BasicUserInfo;
-  stats: Array<ControlStatTotals>;
-};
+export const UsernameAvailability = {
+  Available: 'Available',
+  Taken: 'Taken',
+  Invalid: 'Invalid',
+} as const;
+
+export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
 
 export type UserNameBlacklistDto = {
   id: string;
@@ -1565,9 +1640,49 @@ export type UserNameBlacklistDto = {
   createdAt: Temporal.Instant;
 };
 
+export type UsernameCheckResponse = {
+  availability: UsernameAvailability;
+  error?: null | UsernameError;
+};
+
+export type UsernameError = {
+  message: string;
+  type: UsernameErrorType;
+};
+
+export const UsernameErrorType = {
+  TooShort: 'TooShort',
+  TooLong: 'TooLong',
+  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
+  ResembleEmail: 'ResembleEmail',
+  ObnoxiousCharacters: 'ObnoxiousCharacters',
+  Blacklisted: 'Blacklisted',
+} as const;
+
+export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
+
 export type UserPatchDto = {
   name?: null | string;
   email?: null | string;
+};
+
+export type UserProfileSocial = {
+  platform: SocialPlatform;
+  /**
+   * An absolute http(s) URL for SocialPlatform.Website, otherwise the handle on that platform.
+   */
+  value: string;
+};
+
+export type UserProfileUpdate = {
+  isPublic: boolean;
+  pronouns?: null | string;
+  bio?: null | string;
+  socials?: Array<UserProfileSocial>;
+  /**
+   * Public share shown on the profile page, must be one of your own unexpired public shares.
+   */
+  defaultPublicShareId?: null | string;
 };
 
 export type UserSelfResponse = {
@@ -1599,35 +1714,6 @@ export type UserShareInfo = {
    */
   paused: number;
 };
-
-export const UsernameAvailability = {
-  Available: 'Available',
-  Taken: 'Taken',
-  Invalid: 'Invalid',
-} as const;
-
-export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
-
-export type UsernameCheckResponse = {
-  availability: UsernameAvailability;
-  error?: null | UsernameError;
-};
-
-export type UsernameError = {
-  message: string;
-  type: UsernameErrorType;
-};
-
-export const UsernameErrorType = {
-  TooShort: 'TooShort',
-  TooLong: 'TooLong',
-  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
-  ResembleEmail: 'ResembleEmail',
-  ObnoxiousCharacters: 'ObnoxiousCharacters',
-  Blacklisted: 'Blacklisted',
-} as const;
-
-export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type V2UserShares = {
   outgoing: Array<V2UserSharesListItem>;
@@ -2846,6 +2932,10 @@ export type ShareLinksCreatePublicShareData = {
 
 export type ShareLinksCreatePublicShareErrors = {
   /**
+   * Bad Request
+   */
+  400: OpenShockProblem;
+  /**
    * You have reached the maximum number of public shares
    */
   409: OpenShockProblem;
@@ -2892,6 +2982,43 @@ export type ShareLinksDeletePublicShareResponses = {
 
 export type ShareLinksDeletePublicShareResponse =
   ShareLinksDeletePublicShareResponses[keyof ShareLinksDeletePublicShareResponses];
+
+export type ShareLinksEditPublicShareData = {
+  body: PublicShareEdit;
+  path: {
+    publicShareId: string;
+  };
+  query?: never;
+  url: '/1/shares/links/{publicShareId}';
+};
+
+export type ShareLinksEditPublicShareErrors = {
+  /**
+   * Expiry date in the past or invalid slug
+   */
+  400: OpenShockProblem;
+  /**
+   * Public share not found or does not belong to you
+   */
+  404: OpenShockProblem;
+  /**
+   * Slug is already used by another of your public shares
+   */
+  409: OpenShockProblem;
+};
+
+export type ShareLinksEditPublicShareError =
+  ShareLinksEditPublicShareErrors[keyof ShareLinksEditPublicShareErrors];
+
+export type ShareLinksEditPublicShareResponses = {
+  /**
+   * The updated public share
+   */
+  200: OwnPublicShareResponse;
+};
+
+export type ShareLinksEditPublicShareResponse =
+  ShareLinksEditPublicShareResponses[keyof ShareLinksEditPublicShareResponses];
 
 export type ShareLinksPauseShockerData = {
   body: PauseRequest;
@@ -3004,6 +3131,35 @@ export type PublicGetOnlineDevicesStatisticsResponses = {
 export type PublicGetOnlineDevicesStatisticsResponse =
   PublicGetOnlineDevicesStatisticsResponses[keyof PublicGetOnlineDevicesStatisticsResponses];
 
+export type PublicGetUserProfileData = {
+  body?: never;
+  path: {
+    username: string;
+  };
+  query?: never;
+  url: '/1/public/users/{username}';
+};
+
+export type PublicGetUserProfileErrors = {
+  /**
+   * The user does not exist or their profile is not public.
+   */
+  404: OpenShockProblem;
+};
+
+export type PublicGetUserProfileError =
+  PublicGetUserProfileErrors[keyof PublicGetUserProfileErrors];
+
+export type PublicGetUserProfileResponses = {
+  /**
+   * The profile was successfully retrieved.
+   */
+  200: PublicUserProfileResponse;
+};
+
+export type PublicGetUserProfileResponse =
+  PublicGetUserProfileResponses[keyof PublicGetUserProfileResponses];
+
 export type PublicGetPublicShareData = {
   body?: never;
   path: {
@@ -3033,6 +3189,36 @@ export type PublicGetPublicShareResponses = {
 export type PublicGetPublicShareResponse =
   PublicGetPublicShareResponses[keyof PublicGetPublicShareResponses];
 
+export type PublicGetPublicShareBySlugData = {
+  body?: never;
+  path: {
+    username: string;
+    slug: string;
+  };
+  query?: never;
+  url: '/1/public/shares/links/by-slug/{username}/{slug}';
+};
+
+export type PublicGetPublicShareBySlugErrors = {
+  /**
+   * The public share does not exist.
+   */
+  404: OpenShockProblem;
+};
+
+export type PublicGetPublicShareBySlugError =
+  PublicGetPublicShareBySlugErrors[keyof PublicGetPublicShareBySlugErrors];
+
+export type PublicGetPublicShareBySlugResponses = {
+  /**
+   * The public share information was successfully retrieved.
+   */
+  200: LegacyDataResponseOfPublicShareResponse;
+};
+
+export type PublicGetPublicShareBySlugResponse =
+  PublicGetPublicShareBySlugResponses[keyof PublicGetPublicShareBySlugResponses];
+
 export type IntegrationsGetControlStatChangesData = {
   body: ControlStatChangesRequest;
   path?: never;
@@ -3059,6 +3245,85 @@ export type IntegrationsGetControlStatChangesResponses = {
 
 export type IntegrationsGetControlStatChangesResponse =
   IntegrationsGetControlStatChangesResponses[keyof IntegrationsGetControlStatChangesResponses];
+
+export type DeviceGetLiveControlGatewayV2Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    version?: number;
+  };
+  url: '/2/device/assignLCG';
+};
+
+export type DeviceGetLiveControlGatewayV2Errors = {
+  /**
+   * Bad Request
+   */
+  400: OpenShockProblem;
+  /**
+   * Unable to find suitable LCG node
+   */
+  503: OpenShockProblem;
+};
+
+export type DeviceGetLiveControlGatewayV2Error =
+  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
+
+export type DeviceGetLiveControlGatewayV2Responses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LcgNodeResponseV2;
+};
+
+export type DeviceGetLiveControlGatewayV2Response =
+  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
+
+export type DeviceGetSelfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/device/self';
+};
+
+export type DeviceGetSelfResponses = {
+  /**
+   * The device information was successfully retrieved.
+   */
+  200: LegacyDataResponseOfDeviceSelfResponse;
+};
+
+export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
+
+export type DevicePairData = {
+  body?: never;
+  path: {
+    /**
+     * The pair code to pair with.
+     */
+    pairCode: string;
+  };
+  query?: never;
+  url: '/1/device/pair/{pairCode}';
+};
+
+export type DevicePairErrors = {
+  /**
+   * No such pair code exists
+   */
+  404: OpenShockProblem;
+};
+
+export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
+
+export type DevicePairResponses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LegacyDataResponseOfstring;
+};
+
+export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
 
 export type DevicesOtaGetOtaUpdateHistoryData = {
   body?: never;
@@ -3331,85 +3596,6 @@ export type DevicesGetShockersResponses = {
 
 export type DevicesGetShockersResponse =
   DevicesGetShockersResponses[keyof DevicesGetShockersResponses];
-
-export type DeviceGetLiveControlGatewayV2Data = {
-  body?: never;
-  path?: never;
-  query?: {
-    version?: number;
-  };
-  url: '/2/device/assignLCG';
-};
-
-export type DeviceGetLiveControlGatewayV2Errors = {
-  /**
-   * Bad Request
-   */
-  400: OpenShockProblem;
-  /**
-   * Unable to find suitable LCG node
-   */
-  503: OpenShockProblem;
-};
-
-export type DeviceGetLiveControlGatewayV2Error =
-  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
-
-export type DeviceGetLiveControlGatewayV2Responses = {
-  /**
-   * Successfully assigned LCG node
-   */
-  200: LcgNodeResponseV2;
-};
-
-export type DeviceGetLiveControlGatewayV2Response =
-  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
-
-export type DeviceGetSelfData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/1/device/self';
-};
-
-export type DeviceGetSelfResponses = {
-  /**
-   * The device information was successfully retrieved.
-   */
-  200: LegacyDataResponseOfDeviceSelfResponse;
-};
-
-export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
-
-export type DevicePairData = {
-  body?: never;
-  path: {
-    /**
-     * The pair code to pair with.
-     */
-    pairCode: string;
-  };
-  query?: never;
-  url: '/1/device/pair/{pairCode}';
-};
-
-export type DevicePairErrors = {
-  /**
-   * No such pair code exists
-   */
-  404: OpenShockProblem;
-};
-
-export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
-
-export type DevicePairResponses = {
-  /**
-   * Successfully assigned LCG node
-   */
-  200: LegacyDataResponseOfstring;
-};
-
-export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
 
 export type AdminListAutomationTokensData = {
   body?: never;
@@ -5033,3 +5219,47 @@ export type AuthenticatedAccountListOAuthConnectionsResponses = {
 
 export type AuthenticatedAccountListOAuthConnectionsResponse =
   AuthenticatedAccountListOAuthConnectionsResponses[keyof AuthenticatedAccountListOAuthConnectionsResponses];
+
+export type AuthenticatedAccountGetProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/account/profile';
+};
+
+export type AuthenticatedAccountGetProfileResponses = {
+  /**
+   * The profile settings, defaults when the profile was never set up
+   */
+  200: OwnUserProfileResponse;
+};
+
+export type AuthenticatedAccountGetProfileResponse =
+  AuthenticatedAccountGetProfileResponses[keyof AuthenticatedAccountGetProfileResponses];
+
+export type AuthenticatedAccountUpdateProfileData = {
+  body: UserProfileUpdate;
+  path?: never;
+  query?: never;
+  url: '/1/account/profile';
+};
+
+export type AuthenticatedAccountUpdateProfileErrors = {
+  /**
+   * Invalid social or default public share
+   */
+  400: OpenShockProblem;
+};
+
+export type AuthenticatedAccountUpdateProfileError =
+  AuthenticatedAccountUpdateProfileErrors[keyof AuthenticatedAccountUpdateProfileErrors];
+
+export type AuthenticatedAccountUpdateProfileResponses = {
+  /**
+   * The updated profile settings
+   */
+  200: OwnUserProfileResponse;
+};
+
+export type AuthenticatedAccountUpdateProfileResponse =
+  AuthenticatedAccountUpdateProfileResponses[keyof AuthenticatedAccountUpdateProfileResponses];
