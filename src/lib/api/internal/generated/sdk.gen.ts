@@ -80,6 +80,7 @@ import type {
   AccountSignUpV2Errors,
   AccountSignUpV2Responses,
   AdminAddEmailProviderBlacklistData,
+  AdminAddEmailProviderBlacklistErrors,
   AdminAddEmailProviderBlacklistResponses,
   AdminAddUsernameBlacklistData,
   AdminAddUsernameBlacklistResponses,
@@ -268,6 +269,7 @@ import type {
   ShareLinksAddShockerErrors,
   ShareLinksAddShockerResponses,
   ShareLinksCreatePublicShareData,
+  ShareLinksCreatePublicShareErrors,
   ShareLinksCreatePublicShareResponses,
   ShareLinksDeletePublicShareData,
   ShareLinksDeletePublicShareErrors,
@@ -319,6 +321,9 @@ import type {
   ShockerSendControlData,
   ShockerSendControlErrors,
   ShockerSendControlResponses,
+  ShockerSetShockerPermissionsData,
+  ShockerSetShockerPermissionsErrors,
+  ShockerSetShockerPermissionsResponses,
   ShockerShockerShareCodeCreateData,
   ShockerShockerShareCodeCreateErrors,
   ShockerShockerShareCodeCreateResponses,
@@ -814,6 +819,33 @@ export const shockerSendControl = <ThrowOnError extends boolean = true>(
   });
 
 /**
+ * Set the global permissions and limits of a shocker. They apply to every control of the shocker, including
+ * the owner's own, on top of any share or token restrictions. A null limit means uncapped.
+ */
+export const shockerSetShockerPermissions = <ThrowOnError extends boolean = true>(
+  options: Options<ShockerSetShockerPermissionsData, ThrowOnError>
+): RequestResult<
+  ShockerSetShockerPermissionsResponses,
+  ShockerSetShockerPermissionsErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    ShockerSetShockerPermissionsResponses,
+    ShockerSetShockerPermissionsErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/shockers/{shockerId}/permissions',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Get all user shares for a shocker
  */
 export const shockerGetUserShares = <ThrowOnError extends boolean = true>(
@@ -1267,10 +1299,15 @@ export const shareLinksList = <ThrowOnError extends boolean = true>(
  */
 export const shareLinksCreatePublicShare = <ThrowOnError extends boolean = true>(
   options: Options<ShareLinksCreatePublicShareData, ThrowOnError>
-): RequestResult<ShareLinksCreatePublicShareResponses, unknown, ThrowOnError, 'data'> =>
+): RequestResult<
+  ShareLinksCreatePublicShareResponses,
+  ShareLinksCreatePublicShareErrors,
+  ThrowOnError,
+  'data'
+> =>
   (options.client ?? client).post<
     ShareLinksCreatePublicShareResponses,
-    unknown,
+    ShareLinksCreatePublicShareErrors,
     ThrowOnError,
     'data'
   >({
@@ -2194,6 +2231,10 @@ export const adminSendTestEmail = <ThrowOnError extends boolean = true>(
     },
   });
 
+/**
+ * Lists the email provider blacklist. With match (a domain or an email address), returns only
+ * the entry that would block signups on that domain, using the same comparison signup does.
+ */
 export const adminListEmailProviderBlacklist = <ThrowOnError extends boolean = true>(
   options?: Options<AdminListEmailProviderBlacklistData, ThrowOnError>
 ): RequestResult<AdminListEmailProviderBlacklistResponses, unknown, ThrowOnError, 'data'> =>
@@ -2209,12 +2250,22 @@ export const adminListEmailProviderBlacklist = <ThrowOnError extends boolean = t
     ...options,
   });
 
+/**
+ * Adds domains to the email provider blacklist. Entries may be domains or full addresses, see
+ * bool EmailValidator.TryNormalizeDomain(ReadOnlySpan&lt;char&gt; input, out string? domain). Every entry is validated first; if any is invalid, nothing is
+ * added and the invalid entries are returned. The valid ones are then inserted in a single statement.
+ */
 export const adminAddEmailProviderBlacklist = <ThrowOnError extends boolean = true>(
   options: Options<AdminAddEmailProviderBlacklistData, ThrowOnError>
-): RequestResult<AdminAddEmailProviderBlacklistResponses, unknown, ThrowOnError, 'data'> =>
+): RequestResult<
+  AdminAddEmailProviderBlacklistResponses,
+  AdminAddEmailProviderBlacklistErrors,
+  ThrowOnError,
+  'data'
+> =>
   (options.client ?? client).post<
     AdminAddEmailProviderBlacklistResponses,
-    unknown,
+    AdminAddEmailProviderBlacklistErrors,
     ThrowOnError,
     'data'
   >({

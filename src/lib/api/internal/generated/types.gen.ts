@@ -8,7 +8,29 @@ export type ClientOptions = {
 };
 
 export type AddEmailProviderBlacklistDto = {
+  /**
+   * Domains to blacklist. Full email addresses are accepted too and contribute their domain; blank entries are
+   * ignored. Every other entry must be a valid domain, or nothing is added.
+   */
   domains: Array<string>;
+};
+
+/**
+ * Outcome of adding domains to the email provider blacklist.
+ */
+export type AddEmailProviderBlacklistResultDto = {
+  /**
+   * Distinct domains in the request, after normalising and dropping blank entries.
+   */
+  submitted: number;
+  /**
+   * Domains that were newly added.
+   */
+  added: number;
+  /**
+   * Domains that were already on the blacklist.
+   */
+  alreadyListed?: number;
 };
 
 export type AddUsernameBlacklistDto = {
@@ -791,6 +813,25 @@ export type IntensityLimitSettings = {
   mode: ControlLimitMode;
 };
 
+export type InvalidEmailProviderDomainsProblem = {
+  type?: null | string;
+  title?: null | string;
+  status?: null | number;
+  detail?: null | string;
+  instance?: null | string;
+  invalidCount?: number;
+  invalidEntries?: Array<string>;
+  /**
+   * @deprecated
+   */
+  message?: string;
+  /**
+   * @deprecated
+   */
+  traceId?: null | string;
+  requestId?: null | string;
+};
+
 export type LcgNodeResponseV2 = {
   host: string;
   port: number;
@@ -910,6 +951,11 @@ export type LegacyDataResponseOfPauseReason = {
 export type LegacyDataResponseOfPublicShareResponse = {
   message: string;
   data: PublicShareResponse;
+};
+
+export type LegacyDataResponseOfShockerPermLimitPair = {
+  message: string;
+  data: ShockerPermLimitPair;
 };
 
 export type LegacyDataResponseOfShockerWithDevice = {
@@ -1419,6 +1465,8 @@ export type ShockerPermissions = {
 export type ShockerResponse = {
   name: string;
   isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
   createdOn: Temporal.Instant;
   id: string;
   rfId: number;
@@ -1429,6 +1477,8 @@ export type ShockerWithDevice = {
   device: string;
   name: string;
   isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
   createdOn: Temporal.Instant;
   id: string;
   rfId: number;
@@ -2166,6 +2216,35 @@ export type ShockerSendControlResponses = {
 export type ShockerSendControlResponse =
   ShockerSendControlResponses[keyof ShockerSendControlResponses];
 
+export type ShockerSetShockerPermissionsData = {
+  body: ShockerPermLimitPair;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/shockers/{shockerId}/permissions';
+};
+
+export type ShockerSetShockerPermissionsErrors = {
+  /**
+   * Shocker not found or does not belong to you
+   */
+  404: OpenShockProblem;
+};
+
+export type ShockerSetShockerPermissionsError =
+  ShockerSetShockerPermissionsErrors[keyof ShockerSetShockerPermissionsErrors];
+
+export type ShockerSetShockerPermissionsResponses = {
+  /**
+   * Successfully set the permissions and limits
+   */
+  200: LegacyDataResponseOfShockerPermLimitPair;
+};
+
+export type ShockerSetShockerPermissionsResponse =
+  ShockerSetShockerPermissionsResponses[keyof ShockerSetShockerPermissionsResponses];
+
 export type ShockerGetUserSharesData = {
   body?: never;
   path: {
@@ -2388,6 +2467,10 @@ export type SharesLinkShareCodeErrors = {
    */
   404: OpenShockProblem;
   /**
+   * Conflict
+   */
+  409: OpenShockProblem;
+  /**
    * Error while linking share code to your account
    */
   500: unknown;
@@ -2553,6 +2636,10 @@ export type UserSharesRedeemInviteErrors = {
    * Not Found
    */
   404: OpenShockProblem;
+  /**
+   * Conflict
+   */
+  409: OpenShockProblem;
 };
 
 export type UserSharesRedeemInviteError =
@@ -2756,6 +2843,16 @@ export type ShareLinksCreatePublicShareData = {
   query?: never;
   url: '/1/shares/links';
 };
+
+export type ShareLinksCreatePublicShareErrors = {
+  /**
+   * You have reached the maximum number of public shares
+   */
+  409: OpenShockProblem;
+};
+
+export type ShareLinksCreatePublicShareError =
+  ShareLinksCreatePublicShareErrors[keyof ShareLinksCreatePublicShareErrors];
 
 export type ShareLinksCreatePublicShareResponses = {
   /**
@@ -3973,12 +4070,25 @@ export type AdminAddEmailProviderBlacklistData = {
   url: '/1/admin/blacklist/emailProviders';
 };
 
+export type AdminAddEmailProviderBlacklistErrors = {
+  /**
+   * Bad Request
+   */
+  400: InvalidEmailProviderDomainsProblem;
+};
+
+export type AdminAddEmailProviderBlacklistError =
+  AdminAddEmailProviderBlacklistErrors[keyof AdminAddEmailProviderBlacklistErrors];
+
 export type AdminAddEmailProviderBlacklistResponses = {
   /**
    * OK
    */
-  200: unknown;
+  200: AddEmailProviderBlacklistResultDto;
 };
+
+export type AdminAddEmailProviderBlacklistResponse =
+  AdminAddEmailProviderBlacklistResponses[keyof AdminAddEmailProviderBlacklistResponses];
 
 export type AdminRemoveEmailProviderBlacklistData = {
   body?: never;

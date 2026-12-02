@@ -169,7 +169,9 @@
     class="w-full"
   >
     {#snippet live()}
-      <LiveButton {hubId} shockerId={shocker.id} compact />
+      {#if shocker.permissions.live !== false}
+        <LiveButton {hubId} shockerId={shocker.id} compact />
+      {/if}
     {/snippet}
     {#snippet pause()}
       <ShockerPauseButton {shocker} />
@@ -180,7 +182,13 @@
     {#if isShockerLiveActive && liveState && liveConn}
       <LiveControlModule shockerId={shocker.id} {liveState} connection={liveConn} />
     {:else if moduleType === ModuleType.ClassicControlModule}
-      <ClassicControlModule id={shocker.id} isPaused={shocker.isPaused} ctrl={ownCtrl} />
+      <ClassicControlModule
+        id={shocker.id}
+        isPaused={shocker.isPaused}
+        limits={shocker.limits}
+        permissions={shocker.permissions}
+        ctrl={ownCtrl}
+      />
     {:else if moduleType === ModuleType.RichControlModule}
       <RichControlModule {shocker} />
     {:else if moduleType === ModuleType.SimpleControlModule}
@@ -274,11 +282,6 @@
               onclick={() => (groupByHub.value = !groupByHub.value)}
             >
               {m.shockers_group_by_hub()}
-            </Button>
-
-            <Button variant="ghost" size="sm" disabled>
-              {m.shockers_global_limits()}
-              <span class="text-muted-foreground ml-2 text-xs">{m.common_coming_soon()}</span>
             </Button>
           </Popover.Content>
         </Popover.Root>

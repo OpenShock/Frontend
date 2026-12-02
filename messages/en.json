@@ -301,6 +301,11 @@
   "shocker_edit_is_paused": "Shocker is paused",
   "shocker_edit_is_active": "Shocker is active",
   "shocker_edit_toast_updated": "Shocker updated",
+  "shocker_limits_desc": "Apply to every control of this shocker, including your own, on top of any share or API token restrictions.",
+  "shocker_limits_allowed_controls": "Allowed Controls",
+  "shocker_limits_cap": "Limit",
+  "shocker_limits_uncapped": "No limit",
+  "shocker_limits_toast_updated": "Permissions and limits updated",
   "shocker_edit_delete_desc": "Permanently delete this shocker. This action cannot be undone.",
 
   "common_close": "Close",
