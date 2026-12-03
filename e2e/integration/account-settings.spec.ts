@@ -53,7 +53,9 @@ test.describe('account settings', () => {
 });
 
 test.describe('profile page', () => {
-  test('profile page renders its heading and the public profile settings', async ({ authedPage }) => {
+  test('profile page renders its heading and the public profile settings', async ({
+    authedPage,
+  }) => {
     await authedPage.goto('/profile');
     await authedPage.waitForLoadState('networkidle');
     const main = authedPage.getByRole('main');
