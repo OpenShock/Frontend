@@ -65,6 +65,18 @@ test.describe('public share passwords', () => {
     await visitor.reload();
     await expect(visitor.getByRole('button', { name: 'Enter as Guest' })).toBeVisible();
 
+    // Adding a password sends a visitor who is in control back to the password prompt
+    await visitor.getByRole('button', { name: 'Enter as Guest' }).click();
+    await visitor.getByPlaceholder('Guest Name').fill('Visitor');
+    await visitor.getByRole('button', { name: 'Enter', exact: true }).click();
+    await expect(visitor.getByText('This public share is password protected.')).toBeHidden();
+
+    await passwordCard.getByLabel('Password', { exact: true }).fill('another secret');
+    await passwordCard.getByRole('button', { name: 'Set password' }).click();
+    await expect(page.getByText('Password saved')).toBeVisible();
+
+    await expect(visitor.getByText('The owner set a new password. Enter it to continue.')).toBeVisible();
+
     await anon.close();
   });
 });

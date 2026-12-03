@@ -90,9 +90,9 @@
     }
   }
 
-  /** The hub dropped us: if the password changed, go back to the password prompt. */
+  /** The hub dropped us: if a password was set or changed, go back to the password prompt. */
   async function onConnectionLost() {
-    if (!current.passwordProtected || refreshing) return;
+    if (refreshing) return;
     refreshing = true;
     try {
       await refresh();

@@ -902,7 +902,7 @@
   "public_share_password_desc": "This public share is password protected.",
   "public_share_password_placeholder": "Enter the password",
   "public_share_password_unlock": "Unlock",
-  "public_share_password_changed": "The password was changed. Enter the new one to continue.",
+  "public_share_password_changed": "The owner set a new password. Enter it to continue.",
   "public_share_settings_title": "Settings",
   "public_share_settings_desc": "Name, custom URL and expiry of this public share.",
   "public_share_toast_settings_saved": "Public share updated",
