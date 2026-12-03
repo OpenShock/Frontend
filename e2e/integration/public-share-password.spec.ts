@@ -75,7 +75,9 @@ test.describe('public share passwords', () => {
     await passwordCard.getByRole('button', { name: 'Set password' }).click();
     await expect(page.getByText('Password saved')).toBeVisible();
 
-    await expect(visitor.getByText('The owner set a new password. Enter it to continue.')).toBeVisible();
+    await expect(
+      visitor.getByText('The owner set a new password. Enter it to continue.')
+    ).toBeVisible();
 
     await anon.close();
   });
