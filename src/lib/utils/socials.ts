@@ -58,10 +58,16 @@ const handleProfileUrls: Partial<Record<SocialPlatform, (handle: string) => stri
 
 const MASTODON_HANDLE = /^@?([^@\s/]+)@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/i;
 
+/** Trims the value and strips Reddit's `u/` prefix, which the API does not accept. */
+export function normalizeSocialValue(platform: SocialPlatform, value: string): string {
+  const trimmed = value.trim();
+  return platform === SocialPlatform.Reddit ? trimmed.replace(/^\/?u\//i, '') : trimmed;
+}
+
 /** Strips a leading `@`, and Reddit's `u/` prefix. */
 function cleanHandle(platform: SocialPlatform, value: string): string {
   let handle = value.trim().replace(/^@/, '');
-  if (platform === SocialPlatform.Reddit) handle = handle.replace(/^u\//i, '');
+  if (platform === SocialPlatform.Reddit) handle = handle.replace(/^\/?u\//i, '');
   return handle;
 }
 
@@ -105,8 +111,9 @@ export function socialUrl(social: UserProfileSocial): string | null {
   return build(encodeURIComponent(handle));
 }
 
-/** Mirrors the backend's SocialValidator. */
-export function isValidSocialValue(platform: SocialPlatform, value: string): boolean {
+/** Mirrors the backend's SocialValidator, checked against the normalized value. */
+export function isValidSocialValue(platform: SocialPlatform, rawValue: string): boolean {
+  const value = normalizeSocialValue(platform, rawValue);
   if (!value || value.length > SOCIAL_VALUE_MAX_LENGTH) return false;
   if (/[\s\p{Cc}]/u.test(value)) return false;
 
@@ -118,6 +125,8 @@ export function isValidSocialValue(platform: SocialPlatform, value: string): boo
       return false;
     }
   }
+
+  if (platform === SocialPlatform.Mastodon) return MASTODON_HANDLE.test(value);
 
   return !value.includes('://') && !value.includes('/') && !value.includes('\\');
 }

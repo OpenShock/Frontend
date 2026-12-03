@@ -7,9 +7,14 @@
     SocialPlatform,
   } from '#lib/api/index.js';
   import type { OwnPublicShareResponse, UserProfileSocial } from '#lib/api/index.js';
-  import { ExternalLink, Plus, Trash2 } from '@lucide/svelte';
+  import { ExternalLink, Plus, RotateCw, Trash2, TriangleAlert } from '@lucide/svelte';
   import { resolve } from '$app/paths';
-  import { Container, PageHeader, PageLoading } from '@openshock/svelte-core/components';
+  import {
+    Container,
+    EmptyState,
+    PageHeader,
+    PageLoading,
+  } from '@openshock/svelte-core/components';
   import { TextInput } from '@openshock/svelte-core/components/input';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
@@ -28,6 +33,7 @@
   import {
     isValidSocialValue,
     MAX_SOCIALS,
+    normalizeSocialValue,
     socialPlaceholders,
     socialPlatformLabel,
     socialPlatforms,
@@ -51,6 +57,7 @@
   };
 
   let loading = $state(true);
+  let loadFailed = $state(false);
   let saving = $state(false);
   let shares = $state<OwnPublicShareResponse[]>([]);
   let saved = $state<Form | null>(null);
@@ -64,17 +71,25 @@
 
   const self = $derived(userState.self);
 
-  const socialsValid = $derived(
-    form.socials.every((s) => isValidSocialValue(s.platform, s.value.trim()))
-  );
+  const socialsValid = $derived(form.socials.every((s) => isValidSocialValue(s.platform, s.value)));
   const pronounsValid = $derived(form.pronouns.trim().length <= PRONOUNS_MAX_LENGTH);
   const bioValid = $derived(form.bio.trim().length <= BIO_MAX_LENGTH);
   const formValid = $derived(socialsValid && pronounsValid && bioValid);
   const hasChanges = $derived(saved !== null && JSON.stringify(form) !== JSON.stringify(saved));
 
+  // The API only accepts an unexpired share as the default
+  const activeShares = $derived(shares.filter(isActive));
+
   const selectedShareName = $derived(
-    shares.find((s) => s.id === form.defaultPublicShareId)?.name ?? m.profile_default_share_none()
+    activeShares.find((s) => s.id === form.defaultPublicShareId)?.name ??
+      m.profile_default_share_none()
   );
+
+  function isActive(share: OwnPublicShareResponse) {
+    return (
+      !share.expiresOn || Temporal.Instant.compare(share.expiresOn, Temporal.Now.instant()) > 0
+    );
+  }
 
   function toForm(profile: {
     isPublic: boolean;
@@ -88,7 +103,9 @@
       pronouns: profile.pronouns ?? '',
       bio: profile.bio ?? '',
       socials: profile.socials.map((s) => ({ platform: s.platform, value: s.value })),
-      defaultPublicShareId: profile.defaultPublicShareId ?? NO_DEFAULT_SHARE,
+      defaultPublicShareId:
+        shares.find((s) => s.id === profile.defaultPublicShareId && isActive(s))?.id ??
+        NO_DEFAULT_SHARE,
     };
   }
 
@@ -99,6 +116,7 @@
 
   async function load() {
     loading = true;
+    loadFailed = false;
     try {
       const [profile, ownShares] = await Promise.all([
         authenticatedAccountGetProfile(),
@@ -107,6 +125,7 @@
       shares = ownShares.data ?? [];
       applyProfile(profile);
     } catch (error) {
+      loadFailed = true;
       await handleApiError(error);
     } finally {
       loading = false;
@@ -116,18 +135,24 @@
   async function save() {
     if (saving || !formValid) return;
     saving = true;
+    const submitted = JSON.stringify(form);
     try {
       const profile = await authenticatedAccountUpdateProfile({
         body: {
           isPublic: form.isPublic,
           pronouns: form.pronouns.trim() || null,
           bio: form.bio.trim() || null,
-          socials: form.socials.map((s) => ({ platform: s.platform, value: s.value.trim() })),
+          socials: form.socials.map((s) => ({
+            platform: s.platform,
+            value: normalizeSocialValue(s.platform, s.value),
+          })),
           defaultPublicShareId:
             form.defaultPublicShareId === NO_DEFAULT_SHARE ? null : form.defaultPublicShareId,
         },
       });
-      applyProfile(profile);
+      // Keep edits made while the request was in flight
+      if (JSON.stringify(form) === submitted) applyProfile(profile);
+      else saved = toForm(profile);
       toast.success(m.profile_toast_saved());
     } catch (error) {
       await handleApiError(error);
@@ -159,6 +184,10 @@
 
   {#if loading || !self}
     <PageLoading />
+  {:else if loadFailed}
+    <EmptyState icon={TriangleAlert} title={m.profile_load_failed()}>
+      <Button variant="outline" onclick={load}><RotateCw />{m.common_retry()}</Button>
+    </EmptyState>
   {:else}
     <div class="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div class="flex min-w-0 flex-col gap-6">
@@ -232,7 +261,7 @@
           <Card.Content class="flex flex-col gap-3">
             {#each form.socials as social, i (i)}
               {@const valid =
-                social.value === '' || isValidSocialValue(social.platform, social.value.trim())}
+                social.value === '' || isValidSocialValue(social.platform, social.value)}
               <div class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
                   <Select.Root type="single" bind:value={social.platform}>
@@ -300,7 +329,7 @@
                   <Select.Item value={NO_DEFAULT_SHARE} label={m.profile_default_share_none()}>
                     {m.profile_default_share_none()}
                   </Select.Item>
-                  {#each shares as share (share.id)}
+                  {#each activeShares as share (share.id)}
                     <Select.Item value={share.id} label={share.name}>{share.name}</Select.Item>
                   {/each}
                 </Select.Group>
@@ -326,7 +355,12 @@
           profile={{
             pronouns: form.pronouns.trim() || null,
             bio: form.bio.trim() || null,
-            socials: form.socials.filter((s) => isValidSocialValue(s.platform, s.value.trim())),
+            socials: form.socials
+              .filter((s) => isValidSocialValue(s.platform, s.value))
+              .map((s) => ({
+                platform: s.platform,
+                value: normalizeSocialValue(s.platform, s.value),
+              })),
           }}
         />
       </div>

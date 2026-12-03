@@ -28,6 +28,7 @@
       shareData = (await publicGetPublicShareBySlug({ path: { username, slug } })).data;
       return shareData;
     } catch (error) {
+      shareData = null;
       if (error instanceof ResponseError && error.response.status === 404) return null;
       await handleApiError(error);
       throw error;

@@ -27,6 +27,7 @@
 
   const normalizedSlug = $derived(normalizeSlug(slug));
   const slugValid = $derived(normalizedSlug === '' || isValidSlug(normalizedSlug));
+  const expiryValid = $derived(expireOption !== 'custom' || expireInstant !== null);
 
   const hasChanges = $derived(
     name !== share.name ||
@@ -35,17 +36,19 @@
   );
 
   async function save() {
-    if (saving || !slugValid) return;
+    if (saving || !slugValid || !expiryValid) return;
     saving = true;
+    const submittedSlug = normalizedSlug;
     try {
       const updated = await shareLinksEditPublicShare({
         path: { publicShareId: share.id },
-        body: { name, slug: normalizedSlug || null, expiresOn: expireInstant },
+        body: { name, slug: submittedSlug || null, expiresOn: expireInstant },
       });
       share.name = updated.name;
       share.slug = updated.slug;
       share.expiresOn = updated.expiresOn;
-      slug = updated.slug ?? '';
+      // Keep a slug typed while the request was in flight
+      if (normalizeSlug(slug) === submittedSlug) slug = updated.slug ?? '';
       toast.success(m.public_share_toast_settings_saved());
     } catch (error) {
       await handleApiError(error);
@@ -66,7 +69,10 @@
     <ExpirationPicker bind:option={expireOption} bind:instant={expireInstant} />
   </Card.Content>
   <Card.Footer>
-    <Button disabled={saving || !hasChanges || !slugValid || !name.trim()} onclick={save}>
+    <Button
+      disabled={saving || !hasChanges || !slugValid || !expiryValid || !name.trim()}
+      onclick={save}
+    >
       {#if saving}<Spinner class="size-4" />{/if}
       {m.common_save_changes()}
     </Button>

@@ -1,6 +1,6 @@
 import { SocialPlatform } from '#lib/api/index.js';
 import { describe, expect, it } from 'vitest';
-import { isValidSocialValue, socialDisplayValue, socialUrl } from './socials';
+import { isValidSocialValue, normalizeSocialValue, socialDisplayValue, socialUrl } from './socials';
 
 describe('socialUrl', () => {
   it.each([
@@ -59,8 +59,23 @@ describe('isValidSocialValue', () => {
     [SocialPlatform.Discord, 'has space', false],
     [SocialPlatform.X, 'https://x.com/someone', false],
     [SocialPlatform.Mastodon, '@user@mastodon.social', true],
+    [SocialPlatform.Mastodon, 'justuser', false],
+    [SocialPlatform.Reddit, 'u/someone', true],
+    [SocialPlatform.Reddit, 'someone', true],
+    [SocialPlatform.X, 'a/b', false],
     [SocialPlatform.X, '', false],
   ])('%s %s -> %s', (platform, value, expected) => {
     expect(isValidSocialValue(platform, value)).toBe(expected);
+  });
+});
+
+describe('normalizeSocialValue', () => {
+  it('strips the reddit u/ prefix', () => {
+    expect(normalizeSocialValue(SocialPlatform.Reddit, ' u/someone ')).toBe('someone');
+    expect(normalizeSocialValue(SocialPlatform.Reddit, '/u/someone')).toBe('someone');
+  });
+
+  it('only trims other platforms', () => {
+    expect(normalizeSocialValue(SocialPlatform.X, ' @someone ')).toBe('@someone');
   });
 });

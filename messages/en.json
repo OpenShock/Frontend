@@ -639,6 +639,7 @@
   "profile_coming_soon": "Profile is coming soon",
   "profile_coming_soon_desc": "Your public profile is not available yet. Account details live under Settings.",
   "profile_subtitle": "Choose what people see on your profile and your public shares.",
+  "profile_load_failed": "Your profile could not be loaded.",
   "profile_view": "View profile",
   "profile_public_title": "Public profile",
   "profile_public_desc": "Your profile is private until you turn this on.",
@@ -667,6 +668,7 @@
   "public_profile_not_found_title": "Profile not found",
   "public_profile_not_found_desc": "This user does not exist or has not made their profile public.",
   "public_profile_no_default_share": "{{name}} has not picked a public share to show here yet.",
+  "public_profile_share_failed": "The public share could not be loaded.",
 
   "common_retry": "Retry",
   "common_never_used": "Never used",

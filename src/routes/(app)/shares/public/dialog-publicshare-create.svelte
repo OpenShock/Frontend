@@ -24,11 +24,12 @@
 
   const normalizedSlug = $derived(normalizeSlug(slug));
   const slugValid = $derived(normalizedSlug === '' || isValidSlug(normalizedSlug));
+  const expiryValid = $derived(expireOption !== 'custom' || expireInstant !== null);
 
   let submitting = $state(false);
 
   async function createShareLink() {
-    if (submitting || !slugValid) return;
+    if (submitting || !slugValid || !expiryValid) return;
     submitting = true;
     try {
       await shareLinksCreatePublicShare({
@@ -37,6 +38,10 @@
       onCreated();
       toast.success(m.public_share_toast_created());
       open = false;
+      name = '';
+      slug = '';
+      expireOption = 'never';
+      expireInstant = null;
     } catch (error) {
       await handleApiError(error);
     } finally {
@@ -56,7 +61,7 @@
 
     <Dialog.Footer>
       <Button variant="outline" onclick={() => (open = false)}>{m.common_cancel()}</Button>
-      <Button onclick={createShareLink} disabled={submitting || !slugValid}>
+      <Button onclick={createShareLink} disabled={submitting || !slugValid || !expiryValid}>
         {m.common_create()}
       </Button>
     </Dialog.Footer>
