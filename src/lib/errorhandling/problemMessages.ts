@@ -66,6 +66,9 @@ export const ProblemMessages: {
     description: m.problem_account_username_recently_changed_desc,
   },
   'Account.Username.Taken': { title: m.problem_account_username_taken_title },
+  'Admin.EmailProviderBlacklist.InvalidDomains': {
+    title: m.problem_admin_email_provider_blacklist_invalid_domains_title,
+  },
   'Admin.User.Deactivated': { title: m.problem_admin_user_deactivated_title },
   'Admin.User.NotActivated': { title: m.problem_admin_user_not_activated_title },
   'ApiToken.CanOnlyDeleteSelf': { title: m.problem_api_token_can_only_delete_self_title },
@@ -172,6 +175,10 @@ export const ProblemMessages: {
     description: m.problem_share_request_create_shocker_not_found_desc,
   },
   'Share.Request.NotFound': { title: m.problem_share_request_not_found_title },
+  'Share.ShockerShareLimitReached': {
+    title: m.problem_share_shocker_share_limit_reached_title,
+    description: m.problem_share_shocker_share_limit_reached_desc,
+  },
   'Share.User.NotFound': { title: m.problem_share_user_not_found_title },
   'ShareCode.AlreadyLinked': { title: m.problem_share_code_already_linked_title },
   'ShareCode.CantLinkOwnShareCode': { title: m.problem_share_code_cant_link_own_share_code_title },
@@ -189,6 +196,16 @@ export const ProblemMessages: {
     description: m.problem_share_link_slug_invalid_desc,
   },
   'ShareLink.SlugTaken': { title: m.problem_share_link_slug_taken_title },
+  'ShareLink.TooManyShareLinks': {
+    title: m.problem_share_link_too_many_share_links_title,
+    description: m.problem_share_link_too_many_share_links_desc,
+  },
+  'ShareLink.NotPasswordProtected': { title: m.problem_share_link_not_password_protected_title },
+  'ShareLink.PasswordIncorrect': { title: m.problem_share_link_password_incorrect_title },
+  'ShareLink.TooManyPasswordAttempts': {
+    title: m.problem_share_link_too_many_password_attempts_title,
+    description: m.problem_share_link_too_many_password_attempts_desc,
+  },
   'Shocker.Control.NoPermission': { title: m.problem_shocker_control_no_permission_title },
   'Shocker.Control.NotFound': { title: m.problem_shocker_control_not_found_title },
   'Shocker.Control.Paused': { title: m.problem_shocker_control_paused_title },

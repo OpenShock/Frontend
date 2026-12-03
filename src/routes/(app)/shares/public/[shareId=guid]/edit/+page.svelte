@@ -25,6 +25,7 @@
   import { encodeShortGuid } from '#lib/utils/short-guid.js';
   import { publicSharePath } from '#lib/utils/public-share.js';
   import ShareSettingsCard from './share-settings-card.svelte';
+  import SharePasswordCard from './share-password-card.svelte';
 
   let publicShareRequest = $state<Promise<PublicShareResponse>>(getPublicShare());
   let publicShareData = $state<PublicShareResponse | null>(null);
@@ -168,6 +169,7 @@
     {#if publicShareData}
       {#key publicShareData.id}
         <ShareSettingsCard bind:share={publicShareData} />
+        <SharePasswordCard bind:share={publicShareData} />
       {/key}
     {/if}
 

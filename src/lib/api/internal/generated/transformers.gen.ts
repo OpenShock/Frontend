@@ -28,10 +28,12 @@ import type {
   PublicGetOnlineDevicesStatisticsResponse,
   PublicGetPublicShareBySlugResponse,
   PublicGetPublicShareResponse,
+  PublicUnlockPublicShareResponse,
   SessionsGetSelfSessionResponse,
   SessionsListSessionsResponse,
   ShareLinksEditPublicShareResponse,
   ShareLinksListResponse,
+  ShareLinksSetPublicSharePasswordResponse,
   ShockerGetAllShockerLogsResponse,
   ShockerGetShockerByIdResponse,
   ShockerGetShockerLogsResponse,
@@ -362,6 +364,13 @@ export const shareLinksEditPublicShareResponseTransformer = async (
   return data;
 };
 
+export const shareLinksSetPublicSharePasswordResponseTransformer = async (
+  data: any
+): Promise<ShareLinksSetPublicSharePasswordResponse> => {
+  data = ownPublicShareResponseSchemaResponseTransformer(data);
+  return data;
+};
+
 const loginSessionResponseSchemaResponseTransformer = (data: any) => {
   data.created = Temporal.Instant.from(data.created);
   data.expires = Temporal.Instant.from(data.expires);
@@ -426,6 +435,18 @@ export const publicGetPublicShareBySlugResponseTransformer = async (
   data: any
 ): Promise<PublicGetPublicShareBySlugResponse> => {
   data = legacyDataResponseOfPublicShareResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const publicShareUnlockResponseSchemaResponseTransformer = (data: any) => {
+  data.expiresOn = Temporal.Instant.from(data.expiresOn);
+  return data;
+};
+
+export const publicUnlockPublicShareResponseTransformer = async (
+  data: any
+): Promise<PublicUnlockPublicShareResponse> => {
+  data = publicShareUnlockResponseSchemaResponseTransformer(data);
   return data;
 };
 

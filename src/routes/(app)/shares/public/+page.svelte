@@ -10,6 +10,7 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
   import Plus from '@lucide/svelte/icons/plus';
+  import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Link2 from '@lucide/svelte/icons/link-2';
   import Clock from '@lucide/svelte/icons/clock';
@@ -124,8 +125,17 @@
           class="border-border/60 bg-card hover:border-primary/40 hover:bg-accent/30 group mx-auto flex w-full max-w-md cursor-pointer flex-col gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:mx-0 sm:max-w-none"
         >
           <div class="flex items-start justify-between gap-2">
-            <h2 class="min-w-0 flex-1 truncate text-base font-semibold" title={share.name}>
-              {share.name}
+            <h2
+              class="flex min-w-0 flex-1 items-center gap-1.5 text-base font-semibold"
+              title={share.name}
+            >
+              {#if share.hasPassword}
+                <LockKeyhole
+                  class="text-muted-foreground size-4 shrink-0"
+                  aria-label={m.public_share_password_status_on()}
+                />
+              {/if}
+              <span class="truncate">{share.name}</span>
             </h2>
             <!-- Stop click bubbling so menu items don't trigger row navigate -->
             <div

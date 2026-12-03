@@ -28,11 +28,15 @@
   interface Props {
     shareLinkRoot: PublicShareResponse;
     guestName: string | null;
+    unlockToken?: string | null;
+    onConnectionLost?: () => void;
   }
 
-  const { shareLinkRoot, guestName }: Props = $props();
+  const { shareLinkRoot, guestName, unlockToken = null, onConnectionLost }: Props = $props();
 
-  const shareLinkSignalr = untrack(() => new ShareLinkSignalr(shareLinkRoot.id, guestName));
+  const shareLinkSignalr = untrack(
+    () => new ShareLinkSignalr(shareLinkRoot.id, guestName, unlockToken, onConnectionLost)
+  );
 
   onMount(() => {
     shareLinkSignalr.initializeSignalR();

@@ -28,10 +28,12 @@ import {
   publicGetOnlineDevicesStatisticsResponseTransformer,
   publicGetPublicShareBySlugResponseTransformer,
   publicGetPublicShareResponseTransformer,
+  publicUnlockPublicShareResponseTransformer,
   sessionsGetSelfSessionResponseTransformer,
   sessionsListSessionsResponseTransformer,
   shareLinksEditPublicShareResponseTransformer,
   shareLinksListResponseTransformer,
+  shareLinksSetPublicSharePasswordResponseTransformer,
   shockerGetAllShockerLogsResponseTransformer,
   shockerGetShockerByIdResponseTransformer,
   shockerGetShockerLogsResponseTransformer,
@@ -271,6 +273,9 @@ import type {
   PublicGetUserProfileData,
   PublicGetUserProfileErrors,
   PublicGetUserProfileResponses,
+  PublicUnlockPublicShareData,
+  PublicUnlockPublicShareErrors,
+  PublicUnlockPublicShareResponses,
   SessionsDeleteSessionData,
   SessionsDeleteSessionErrors,
   SessionsDeleteSessionResponses,
@@ -301,6 +306,9 @@ import type {
   ShareLinksRemoveShockerData,
   ShareLinksRemoveShockerErrors,
   ShareLinksRemoveShockerResponses,
+  ShareLinksSetPublicSharePasswordData,
+  ShareLinksSetPublicSharePasswordErrors,
+  ShareLinksSetPublicSharePasswordResponses,
   SharesDeleteShareCodeData,
   SharesDeleteShareCodeErrors,
   SharesDeleteShareCodeResponses,
@@ -836,7 +844,8 @@ export const shockerSendControl = <ThrowOnError extends boolean = true>(
 
 /**
  * Set the global permissions and limits of a shocker. They apply to every control of the shocker, including
- * the owner's own, on top of any share or token restrictions. A null limit means uncapped.
+ * the owner's own, on top of any share or token restrictions. A null limit means uncapped. The duration limit
+ * does not apply to live control; disallow live control to bound it.
  */
 export const shockerSetShockerPermissions = <ThrowOnError extends boolean = true>(
   options: Options<ShockerSetShockerPermissionsData, ThrowOnError>
@@ -1411,6 +1420,36 @@ export const shareLinksPauseShocker = <ThrowOnError extends boolean = true>(
     },
   });
 
+/**
+ * Set, change or remove the password of a public share
+ *
+ * Setting or changing the password disconnects everyone currently using the share; they have to enter the
+ * new one. Removing it keeps them connected.
+ */
+export const shareLinksSetPublicSharePassword = <ThrowOnError extends boolean = true>(
+  options: Options<ShareLinksSetPublicSharePasswordData, ThrowOnError>
+): RequestResult<
+  ShareLinksSetPublicSharePasswordResponses,
+  ShareLinksSetPublicSharePasswordErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    ShareLinksSetPublicSharePasswordResponses,
+    ShareLinksSetPublicSharePasswordErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: shareLinksSetPublicSharePasswordResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/shares/links/{publicShareId}/password',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
 export const sessionsDeleteSession = <ThrowOnError extends boolean = true>(
   options: Options<SessionsDeleteSessionData, ThrowOnError>
 ): RequestResult<
@@ -1527,6 +1566,33 @@ export const publicGetPublicShareBySlug = <ThrowOnError extends boolean = true>(
     responseStyle: 'data',
     url: '/1/public/shares/links/by-slug/{username}/{slug}',
     ...options,
+  });
+
+/**
+ * Unlocks a password-protected public share.
+ */
+export const publicUnlockPublicShare = <ThrowOnError extends boolean = true>(
+  options: Options<PublicUnlockPublicShareData, ThrowOnError>
+): RequestResult<
+  PublicUnlockPublicShareResponses,
+  PublicUnlockPublicShareErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).post<
+    PublicUnlockPublicShareResponses,
+    PublicUnlockPublicShareErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: publicUnlockPublicShareResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/public/shares/links/{publicShareId}/unlock',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**

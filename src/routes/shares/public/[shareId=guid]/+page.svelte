@@ -35,7 +35,9 @@
 {#await details}
   <p>{m.public_share_view_loading()}</p>
 {:then share}
-  <PublicShareView {share} />
+  {#key share.id}
+    <PublicShareView {share} />
+  {/key}
 {:catch error}
   <p class="text-destructive">{error.message}</p>
 {/await}

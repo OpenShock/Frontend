@@ -73,7 +73,9 @@
         profile={result.response.profile}
       />
       {#if result.share.status === 'loaded'}
-        <PublicShareView share={result.share.share} showAuthorProfile={false} />
+        {#key result.share.share.id}
+          <PublicShareView share={result.share.share} showAuthorProfile={false} />
+        {/key}
       {:else if result.share.status === 'failed'}
         <div class="flex flex-col items-center gap-2 p-6">
           <p class="text-destructive text-sm">{m.public_profile_share_failed()}</p>

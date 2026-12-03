@@ -1128,6 +1128,7 @@ export type OwnPublicShareResponse = {
   slug: null | string;
   createdOn: Temporal.Instant;
   expiresOn?: null | Temporal.Instant;
+  hasPassword: boolean;
 };
 
 export type OwnUserProfileResponse = {
@@ -1281,6 +1282,10 @@ export type PublicShareCreate = {
    * Custom URL segment, reachable at /u/{username}/{slug}. Unique per owner.
    */
   slug?: null | string;
+  /**
+   * Optional password visitors must enter before they can see or control the shockers.
+   */
+  password?: null | string;
 };
 
 export type PublicShareDevice = {
@@ -1304,6 +1309,13 @@ export type PublicShareEditShocker = {
   cooldown?: null | number;
 };
 
+export type PublicSharePasswordSet = {
+  /**
+   * The new password, or null to remove it. Setting or changing it disconnects everyone currently using the share.
+   */
+  password: null | string;
+};
+
 export type PublicShareResponse = {
   id: string;
   name: string;
@@ -1311,6 +1323,14 @@ export type PublicShareResponse = {
   createdOn: Temporal.Instant;
   expiresOn?: null | Temporal.Instant;
   author: PublicShareAuthor;
+  /**
+   * Visitors have to enter a password before they can see or control the shockers.
+   */
+  passwordProtected: boolean;
+  /**
+   * The share is password protected and this request did not unlock it: IList&lt;PublicShareDevice&gt; PublicShareResponse.Devices is empty.
+   */
+  passwordRequired: boolean;
   devices?: Array<PublicShareDevice>;
 };
 
@@ -1334,6 +1354,19 @@ export type PublicShareShocker = {
   paused: number;
 };
 
+export type PublicShareUnlock = {
+  password: string;
+};
+
+export type PublicShareUnlockResponse = {
+  /**
+   * Send it in the OpenShockPublicShareUnlock header when loading the share, and as the unlockToken query
+   * parameter when connecting to its hub. Invalid once the password is changed.
+   */
+  token: string;
+  expiresOn: Temporal.Instant;
+};
+
 export type PublicUserProfileDetails = {
   pronouns: null | string;
   bio: null | string;
@@ -1344,6 +1377,7 @@ export type PublicUserProfilePublicShare = {
   id: string;
   name: string;
   slug: null | string;
+  passwordProtected: boolean;
 };
 
 export type PublicUserProfileResponse = {
@@ -1473,6 +1507,9 @@ export type ShockerControlStats = {
 
 export type ShockerLimits = {
   intensity: null | number;
+  /**
+   * Maximum duration in milliseconds. Does not apply to live control, which has no fixed duration.
+   */
   duration: null | number;
 };
 
@@ -3054,6 +3091,35 @@ export type ShareLinksPauseShockerResponses = {
 export type ShareLinksPauseShockerResponse =
   ShareLinksPauseShockerResponses[keyof ShareLinksPauseShockerResponses];
 
+export type ShareLinksSetPublicSharePasswordData = {
+  body: PublicSharePasswordSet;
+  path: {
+    publicShareId: string;
+  };
+  query?: never;
+  url: '/1/shares/links/{publicShareId}/password';
+};
+
+export type ShareLinksSetPublicSharePasswordErrors = {
+  /**
+   * Public share not found or does not belong to you
+   */
+  404: OpenShockProblem;
+};
+
+export type ShareLinksSetPublicSharePasswordError =
+  ShareLinksSetPublicSharePasswordErrors[keyof ShareLinksSetPublicSharePasswordErrors];
+
+export type ShareLinksSetPublicSharePasswordResponses = {
+  /**
+   * The updated public share
+   */
+  200: OwnPublicShareResponse;
+};
+
+export type ShareLinksSetPublicSharePasswordResponse =
+  ShareLinksSetPublicSharePasswordResponses[keyof ShareLinksSetPublicSharePasswordResponses];
+
 export type SessionsDeleteSessionData = {
   body?: never;
   path: {
@@ -3162,6 +3228,12 @@ export type PublicGetUserProfileResponse =
 
 export type PublicGetPublicShareData = {
   body?: never;
+  headers?: {
+    /**
+     * The token from unlocking a password-protected share.
+     */
+    OpenShockPublicShareUnlock?: string;
+  };
   path: {
     publicShareId: string;
   };
@@ -3191,6 +3263,12 @@ export type PublicGetPublicShareResponse =
 
 export type PublicGetPublicShareBySlugData = {
   body?: never;
+  headers?: {
+    /**
+     * The token from unlocking a password-protected share.
+     */
+    OpenShockPublicShareUnlock?: string;
+  };
   path: {
     username: string;
     slug: string;
@@ -3218,6 +3296,47 @@ export type PublicGetPublicShareBySlugResponses = {
 
 export type PublicGetPublicShareBySlugResponse =
   PublicGetPublicShareBySlugResponses[keyof PublicGetPublicShareBySlugResponses];
+
+export type PublicUnlockPublicShareData = {
+  body: PublicShareUnlock;
+  path: {
+    publicShareId: string;
+  };
+  query?: never;
+  url: '/1/public/shares/links/{publicShareId}/unlock';
+};
+
+export type PublicUnlockPublicShareErrors = {
+  /**
+   * The public share has no password.
+   */
+  400: OpenShockProblem;
+  /**
+   * The password was incorrect.
+   */
+  401: OpenShockProblem;
+  /**
+   * The public share does not exist.
+   */
+  404: OpenShockProblem;
+  /**
+   * Too many incorrect passwords were entered for this public share.
+   */
+  429: OpenShockProblem;
+};
+
+export type PublicUnlockPublicShareError =
+  PublicUnlockPublicShareErrors[keyof PublicUnlockPublicShareErrors];
+
+export type PublicUnlockPublicShareResponses = {
+  /**
+   * The password was correct.
+   */
+  200: PublicShareUnlockResponse;
+};
+
+export type PublicUnlockPublicShareResponse =
+  PublicUnlockPublicShareResponses[keyof PublicUnlockPublicShareResponses];
 
 export type IntegrationsGetControlStatChangesData = {
   body: ControlStatChangesRequest;
