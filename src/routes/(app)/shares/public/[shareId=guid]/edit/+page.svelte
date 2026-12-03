@@ -23,6 +23,9 @@
   import DialogAddShocker from './dialog-add-shocker.svelte';
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
   import { encodeShortGuid } from '#lib/utils/short-guid.js';
+  import { publicSharePath } from '#lib/utils/public-share.js';
+  import ShareSettingsCard from './share-settings-card.svelte';
+  import SharePasswordCard from './share-password-card.svelte';
 
   let publicShareRequest = $state<Promise<PublicShareResponse>>(getPublicShare());
   let publicShareData = $state<PublicShareResponse | null>(null);
@@ -157,8 +160,17 @@
   </PageHeader>
 
   <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6">
-    {#if shareId}
+    {#if publicShareData}
+      <ShareLinkInput path={publicSharePath(publicShareData)} />
+    {:else if shareId}
       <ShareLinkInput path="s/{encodeShortGuid(shareId)}" />
+    {/if}
+
+    {#if publicShareData}
+      {#key publicShareData.id}
+        <ShareSettingsCard bind:share={publicShareData} />
+        <SharePasswordCard bind:share={publicShareData} />
+      {/key}
     {/if}
 
     {#await publicShareRequest}

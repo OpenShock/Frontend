@@ -60,6 +60,9 @@ export const ProblemTypes = {
   'Account.Username.Taken': { title: 'That username is already taken' },
 
   // Admin
+  'Admin.EmailProviderBlacklist.InvalidDomains': {
+    title: 'One or more entries are not valid domains, nothing was added',
+  },
   'Admin.User.Deactivated': { title: 'This user is deactivated' },
   'Admin.User.NotActivated': { title: 'This user has not been activated yet' },
 
@@ -186,6 +189,10 @@ export const ProblemTypes = {
     description: 'They may have been removed or do not belong to you.',
   },
   'Share.Request.NotFound': { title: 'Share invite not found' },
+  'Share.ShockerShareLimitReached': {
+    title: 'Shocker has too many shares',
+    description: 'A shocker can be shared with at most 100 users.',
+  },
   'Share.User.NotFound': { title: 'Share not found' },
 
   // Legacy share codes
@@ -198,6 +205,23 @@ export const ProblemTypes = {
   'ShareLink.NotFound': { title: 'Public share not found' },
   'ShareLink.ShockerAlreadyInShareLink': { title: 'Shocker is already in this public share' },
   'ShareLink.ShockerNotInShareLink': { title: 'Shocker is not in this public share' },
+  'ShareLink.SlugInvalid': {
+    title: 'Invalid custom URL',
+    description:
+      'Use 2-32 lowercase letters, numbers and single hyphens, not starting or ending with a hyphen.',
+  },
+  'ShareLink.SlugTaken': { title: 'You already have a public share with this custom URL' },
+  'ShareLink.TooManyShareLinks': {
+    title: 'You have too many public shares',
+    description: 'You have reached the maximum of 500 public shares.',
+  },
+  'ShareLink.NotPasswordProtected': { title: 'This public share has no password' },
+  'ShareLink.PasswordIncorrect': { title: 'Incorrect password' },
+  'ShareLink.TooManyPasswordAttempts': {
+    title: 'Too many incorrect passwords',
+    description:
+      'Too many incorrect passwords were entered for this public share. Try again in a few minutes.',
+  },
 
   // Shockers
   'Shocker.Control.NoPermission': { title: 'You do not have permission to control this shocker' },
@@ -216,6 +240,17 @@ export const ProblemTypes = {
 
   'User.NotFound': { title: 'User not found' },
   'User.Privileged.DeleteDenied': { title: 'Privileged users cannot be deleted' },
+
+  // User profiles
+  'UserProfile.DefaultPublicShareNotFound': {
+    title: 'Default public share not found',
+    description: 'It may have expired or been deleted.',
+  },
+  'UserProfile.NotFound': { title: 'Profile not found' },
+  'UserProfile.SocialInvalid': {
+    title: 'Invalid social',
+    description: 'Websites need a full https:// URL, other socials just your username.',
+  },
 
   'Validation.Error': { title: 'Some fields are invalid' },
 
