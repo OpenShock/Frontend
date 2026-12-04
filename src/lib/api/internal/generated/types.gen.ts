@@ -7,8 +7,37 @@ export type ClientOptions = {
     'https://api.openshock.app' | 'https://api.openshock.dev' | 'https://localhost' | (string & {});
 };
 
+export type ActivateRequest = {
+  /**
+   * The code from the activation email. Case and the dash do not matter.
+   */
+  code: string;
+};
+
 export type AddEmailProviderBlacklistDto = {
+  /**
+   * Domains to blacklist. Full email addresses are accepted too and contribute their domain; blank entries are
+   * ignored. Every other entry must be a valid domain, or nothing is added.
+   */
   domains: Array<string>;
+};
+
+/**
+ * Outcome of adding domains to the email provider blacklist.
+ */
+export type AddEmailProviderBlacklistResultDto = {
+  /**
+   * Distinct domains in the request, after normalising and dropping blank entries.
+   */
+  submitted: number;
+  /**
+   * Domains that were newly added.
+   */
+  added: number;
+  /**
+   * Domains that were already on the blacklist.
+   */
+  alreadyListed?: number;
 };
 
 export type AddUsernameBlacklistDto = {
@@ -71,7 +100,6 @@ export type AdminUserView = {
   createdAt: Temporal.Instant;
   activatedAt: null | Temporal.Instant;
   createdByAutomationTokenId: null | string;
-  activationRequest: null | AdminUserViewUserActivationRequest;
   deactivation: null | AdminUserViewUserDeactivation;
   hubs: Array<AdminUserViewHub>;
   apiTokens: Array<AdminUserViewApiToken>;
@@ -125,11 +153,6 @@ export type AdminUserViewPasswordReset = {
 export type AdminUserViewShocker = {
   id: string;
   name: string;
-  createdAt: Temporal.Instant;
-};
-
-export type AdminUserViewUserActivationRequest = {
-  emailSendAttempts: number;
   createdAt: Temporal.Instant;
 };
 
@@ -614,7 +637,7 @@ export type CreateTokenRequestV2 = {
   name: string;
   permissions: Array<PermissionType>;
   /**
-   * Per-token shocker control configuration. When omitted, the permissive default is used.
+   * Per-token shocker control configuration. Required: a request without it is rejected.
    */
   shockerControl: ShockerControlSettings;
 };
@@ -674,7 +697,7 @@ export type EditTokenRequestV2 = {
   name: string;
   permissions: Array<PermissionType>;
   /**
-   * Per-token shocker control configuration. When omitted, the permissive default is used.
+   * Per-token shocker control configuration. Required: a request without it is rejected.
    */
   shockerControl: ShockerControlSettings;
 };
@@ -789,6 +812,25 @@ export type IntensityLimitSettings = {
   min: number;
   max: number;
   mode: ControlLimitMode;
+};
+
+export type InvalidEmailProviderDomainsProblem = {
+  type?: null | string;
+  title?: null | string;
+  status?: null | number;
+  detail?: null | string;
+  instance?: null | string;
+  invalidCount?: number;
+  invalidEntries?: Array<string>;
+  /**
+   * @deprecated
+   */
+  message?: string;
+  /**
+   * @deprecated
+   */
+  traceId?: null | string;
+  requestId?: null | string;
 };
 
 export type LcgNodeResponseV2 = {
@@ -910,6 +952,11 @@ export type LegacyDataResponseOfPauseReason = {
 export type LegacyDataResponseOfPublicShareResponse = {
   message: string;
   data: PublicShareResponse;
+};
+
+export type LegacyDataResponseOfShockerPermLimitPair = {
+  message: string;
+  data: ShockerPermLimitPair;
 };
 
 export type LegacyDataResponseOfShockerWithDevice = {
@@ -1072,8 +1119,18 @@ export type OtaUpdateStatus = (typeof OtaUpdateStatus)[keyof typeof OtaUpdateSta
 export type OwnPublicShareResponse = {
   id: string;
   name: string;
+  slug: null | string;
   createdOn: Temporal.Instant;
   expiresOn?: null | Temporal.Instant;
+  hasPassword: boolean;
+};
+
+export type OwnUserProfileResponse = {
+  isPublic: boolean;
+  pronouns: null | string;
+  bio: null | string;
+  socials: Array<UserProfileSocial>;
+  defaultPublicShareId: null | string;
 };
 
 export type OwnerShockerResponse = {
@@ -1190,6 +1247,22 @@ export type PauseUserShareShockersResponse = {
   };
 };
 
+export type PendingActivationResponse = {
+  /**
+   * The address the code was mailed to.
+   */
+  email: string;
+  username: string;
+  /**
+   * When a new code can be requested. In the past when one can be requested now.
+   */
+  resendAvailableAt: Temporal.Instant;
+  /**
+   * How many more codes can be requested today. At zero a resend is refused whatever the time.
+   */
+  resendsRemaining: number;
+};
+
 export const PermissionType = {
   ShockersUse: 'shockers.use',
   ShockersEdit: 'shockers.edit',
@@ -1212,9 +1285,24 @@ export type ProblemDetails = {
   instance?: null | string;
 };
 
+export type PublicShareAuthor = {
+  id: string;
+  name: string;
+  image: string;
+  profile: null | PublicUserProfileDetails;
+};
+
 export type PublicShareCreate = {
   name: string;
   expiresOn?: null | Temporal.Instant;
+  /**
+   * Custom URL segment, reachable at /u/{username}/{slug}. Unique per owner.
+   */
+  slug?: null | string;
+  /**
+   * Optional password visitors must enter before they can see or control the shockers.
+   */
+  password?: null | string;
 };
 
 export type PublicShareDevice = {
@@ -1223,18 +1311,43 @@ export type PublicShareDevice = {
   shockers: Array<PublicShareShocker>;
 };
 
+/**
+ * Replaces all editable fields of a public share, null clears the expiry or slug.
+ */
+export type PublicShareEdit = {
+  name: string;
+  expiresOn: null | Temporal.Instant;
+  slug: null | string;
+};
+
 export type PublicShareEditShocker = {
   permissions: ShockerPermissions;
   limits: ShockerLimits;
   cooldown?: null | number;
 };
 
+export type PublicSharePasswordSet = {
+  /**
+   * The new password, or null to remove it. Setting or changing it disconnects everyone currently using the share.
+   */
+  password: null | string;
+};
+
 export type PublicShareResponse = {
   id: string;
   name: string;
+  slug: null | string;
   createdOn: Temporal.Instant;
   expiresOn?: null | Temporal.Instant;
-  author: BasicUserInfo;
+  author: PublicShareAuthor;
+  /**
+   * Visitors have to enter a password before they can see or control the shockers.
+   */
+  passwordProtected: boolean;
+  /**
+   * The share is password protected and this request did not unlock it: IList&lt;PublicShareDevice&gt; PublicShareResponse.Devices is empty.
+   */
+  passwordRequired: boolean;
   devices?: Array<PublicShareDevice>;
 };
 
@@ -1256,6 +1369,38 @@ export type PublicShareShocker = {
    * For example, a value of 6 (2 | 4) indicates both 'UserShare' and 'PublicShare' reasons.
    */
   paused: number;
+};
+
+export type PublicShareUnlock = {
+  password: string;
+};
+
+export type PublicShareUnlockResponse = {
+  /**
+   * Send it in the OpenShockPublicShareUnlock header when loading the share, and as the unlockToken query
+   * parameter when connecting to its hub. Invalid once the password is changed.
+   */
+  token: string;
+  expiresOn: Temporal.Instant;
+};
+
+export type PublicUserProfileDetails = {
+  pronouns: null | string;
+  bio: null | string;
+  socials: Array<UserProfileSocial>;
+};
+
+export type PublicUserProfilePublicShare = {
+  id: string;
+  name: string;
+  slug: null | string;
+  passwordProtected: boolean;
+};
+
+export type PublicUserProfileResponse = {
+  user: BasicUserInfo;
+  profile: PublicUserProfileDetails;
+  defaultPublicShare: null | PublicUserProfilePublicShare;
 };
 
 export type ReceivedControlStats = {
@@ -1379,6 +1524,9 @@ export type ShockerControlStats = {
 
 export type ShockerLimits = {
   intensity: null | number;
+  /**
+   * Maximum duration in milliseconds. Does not apply to live control, which has no fixed duration.
+   */
   duration: null | number;
 };
 
@@ -1419,6 +1567,8 @@ export type ShockerPermissions = {
 export type ShockerResponse = {
   name: string;
   isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
   createdOn: Temporal.Instant;
   id: string;
   rfId: number;
@@ -1429,6 +1579,8 @@ export type ShockerWithDevice = {
   device: string;
   name: string;
   isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
   createdOn: Temporal.Instant;
   id: string;
   rfId: number;
@@ -1441,6 +1593,25 @@ export type SignUpV2 = {
   email: string;
   turnstileResponse: string;
 };
+
+export const SocialPlatform = {
+  Website: 'Website',
+  Discord: 'Discord',
+  X: 'X',
+  Bluesky: 'Bluesky',
+  Mastodon: 'Mastodon',
+  Twitch: 'Twitch',
+  YouTube: 'YouTube',
+  Kick: 'Kick',
+  Reddit: 'Reddit',
+  Instagram: 'Instagram',
+  TikTok: 'TikTok',
+  GitHub: 'GitHub',
+  Telegram: 'Telegram',
+  FetLife: 'FetLife',
+} as const;
+
+export type SocialPlatform = (typeof SocialPlatform)[keyof typeof SocialPlatform];
 
 /**
  * Sort direction for list endpoints.
@@ -1518,6 +1689,25 @@ export type UserNameBlacklistDto = {
 export type UserPatchDto = {
   name?: null | string;
   email?: null | string;
+};
+
+export type UserProfileSocial = {
+  platform: SocialPlatform;
+  /**
+   * An absolute http(s) URL for SocialPlatform.Website, otherwise the handle on that platform.
+   */
+  value: string;
+};
+
+export type UserProfileUpdate = {
+  isPublic: boolean;
+  pronouns?: null | string;
+  bio?: null | string;
+  socials?: Array<UserProfileSocial>;
+  /**
+   * Public share shown on the profile page, must be one of your own unexpired public shares.
+   */
+  defaultPublicShareId?: null | string;
 };
 
 export type UserSelfResponse = {
@@ -2166,6 +2356,35 @@ export type ShockerSendControlResponses = {
 export type ShockerSendControlResponse =
   ShockerSendControlResponses[keyof ShockerSendControlResponses];
 
+export type ShockerSetShockerPermissionsData = {
+  body: ShockerPermLimitPair;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/shockers/{shockerId}/permissions';
+};
+
+export type ShockerSetShockerPermissionsErrors = {
+  /**
+   * Shocker not found or does not belong to you
+   */
+  404: OpenShockProblem;
+};
+
+export type ShockerSetShockerPermissionsError =
+  ShockerSetShockerPermissionsErrors[keyof ShockerSetShockerPermissionsErrors];
+
+export type ShockerSetShockerPermissionsResponses = {
+  /**
+   * Successfully set the permissions and limits
+   */
+  200: LegacyDataResponseOfShockerPermLimitPair;
+};
+
+export type ShockerSetShockerPermissionsResponse =
+  ShockerSetShockerPermissionsResponses[keyof ShockerSetShockerPermissionsResponses];
+
 export type ShockerGetUserSharesData = {
   body?: never;
   path: {
@@ -2388,6 +2607,10 @@ export type SharesLinkShareCodeErrors = {
    */
   404: OpenShockProblem;
   /**
+   * Conflict
+   */
+  409: OpenShockProblem;
+  /**
    * Error while linking share code to your account
    */
   500: unknown;
@@ -2553,6 +2776,10 @@ export type UserSharesRedeemInviteErrors = {
    * Not Found
    */
   404: OpenShockProblem;
+  /**
+   * Conflict
+   */
+  409: OpenShockProblem;
 };
 
 export type UserSharesRedeemInviteError =
@@ -2757,6 +2984,20 @@ export type ShareLinksCreatePublicShareData = {
   url: '/1/shares/links';
 };
 
+export type ShareLinksCreatePublicShareErrors = {
+  /**
+   * Bad Request
+   */
+  400: OpenShockProblem;
+  /**
+   * You have reached the maximum number of public shares
+   */
+  409: OpenShockProblem;
+};
+
+export type ShareLinksCreatePublicShareError =
+  ShareLinksCreatePublicShareErrors[keyof ShareLinksCreatePublicShareErrors];
+
 export type ShareLinksCreatePublicShareResponses = {
   /**
    * The created public share
@@ -2796,6 +3037,43 @@ export type ShareLinksDeletePublicShareResponses = {
 export type ShareLinksDeletePublicShareResponse =
   ShareLinksDeletePublicShareResponses[keyof ShareLinksDeletePublicShareResponses];
 
+export type ShareLinksEditPublicShareData = {
+  body: PublicShareEdit;
+  path: {
+    publicShareId: string;
+  };
+  query?: never;
+  url: '/1/shares/links/{publicShareId}';
+};
+
+export type ShareLinksEditPublicShareErrors = {
+  /**
+   * Expiry date in the past or invalid slug
+   */
+  400: OpenShockProblem;
+  /**
+   * Public share not found or does not belong to you
+   */
+  404: OpenShockProblem;
+  /**
+   * Slug is already used by another of your public shares
+   */
+  409: OpenShockProblem;
+};
+
+export type ShareLinksEditPublicShareError =
+  ShareLinksEditPublicShareErrors[keyof ShareLinksEditPublicShareErrors];
+
+export type ShareLinksEditPublicShareResponses = {
+  /**
+   * The updated public share
+   */
+  200: OwnPublicShareResponse;
+};
+
+export type ShareLinksEditPublicShareResponse =
+  ShareLinksEditPublicShareResponses[keyof ShareLinksEditPublicShareResponses];
+
 export type ShareLinksPauseShockerData = {
   body: PauseRequest;
   path: {
@@ -2829,6 +3107,35 @@ export type ShareLinksPauseShockerResponses = {
 
 export type ShareLinksPauseShockerResponse =
   ShareLinksPauseShockerResponses[keyof ShareLinksPauseShockerResponses];
+
+export type ShareLinksSetPublicSharePasswordData = {
+  body: PublicSharePasswordSet;
+  path: {
+    publicShareId: string;
+  };
+  query?: never;
+  url: '/1/shares/links/{publicShareId}/password';
+};
+
+export type ShareLinksSetPublicSharePasswordErrors = {
+  /**
+   * Public share not found or does not belong to you
+   */
+  404: OpenShockProblem;
+};
+
+export type ShareLinksSetPublicSharePasswordError =
+  ShareLinksSetPublicSharePasswordErrors[keyof ShareLinksSetPublicSharePasswordErrors];
+
+export type ShareLinksSetPublicSharePasswordResponses = {
+  /**
+   * The updated public share
+   */
+  200: OwnPublicShareResponse;
+};
+
+export type ShareLinksSetPublicSharePasswordResponse =
+  ShareLinksSetPublicSharePasswordResponses[keyof ShareLinksSetPublicSharePasswordResponses];
 
 export type SessionsDeleteSessionData = {
   body?: never;
@@ -2907,8 +3214,43 @@ export type PublicGetOnlineDevicesStatisticsResponses = {
 export type PublicGetOnlineDevicesStatisticsResponse =
   PublicGetOnlineDevicesStatisticsResponses[keyof PublicGetOnlineDevicesStatisticsResponses];
 
+export type PublicGetUserProfileData = {
+  body?: never;
+  path: {
+    username: string;
+  };
+  query?: never;
+  url: '/1/public/users/{username}';
+};
+
+export type PublicGetUserProfileErrors = {
+  /**
+   * The user does not exist or their profile is not public.
+   */
+  404: OpenShockProblem;
+};
+
+export type PublicGetUserProfileError =
+  PublicGetUserProfileErrors[keyof PublicGetUserProfileErrors];
+
+export type PublicGetUserProfileResponses = {
+  /**
+   * The profile was successfully retrieved.
+   */
+  200: PublicUserProfileResponse;
+};
+
+export type PublicGetUserProfileResponse =
+  PublicGetUserProfileResponses[keyof PublicGetUserProfileResponses];
+
 export type PublicGetPublicShareData = {
   body?: never;
+  headers?: {
+    /**
+     * The token from unlocking a password-protected share.
+     */
+    OpenShockPublicShareUnlock?: string;
+  };
   path: {
     publicShareId: string;
   };
@@ -2935,6 +3277,83 @@ export type PublicGetPublicShareResponses = {
 
 export type PublicGetPublicShareResponse =
   PublicGetPublicShareResponses[keyof PublicGetPublicShareResponses];
+
+export type PublicGetPublicShareBySlugData = {
+  body?: never;
+  headers?: {
+    /**
+     * The token from unlocking a password-protected share.
+     */
+    OpenShockPublicShareUnlock?: string;
+  };
+  path: {
+    username: string;
+    slug: string;
+  };
+  query?: never;
+  url: '/1/public/shares/links/by-slug/{username}/{slug}';
+};
+
+export type PublicGetPublicShareBySlugErrors = {
+  /**
+   * The public share does not exist.
+   */
+  404: OpenShockProblem;
+};
+
+export type PublicGetPublicShareBySlugError =
+  PublicGetPublicShareBySlugErrors[keyof PublicGetPublicShareBySlugErrors];
+
+export type PublicGetPublicShareBySlugResponses = {
+  /**
+   * The public share information was successfully retrieved.
+   */
+  200: LegacyDataResponseOfPublicShareResponse;
+};
+
+export type PublicGetPublicShareBySlugResponse =
+  PublicGetPublicShareBySlugResponses[keyof PublicGetPublicShareBySlugResponses];
+
+export type PublicUnlockPublicShareData = {
+  body: PublicShareUnlock;
+  path: {
+    publicShareId: string;
+  };
+  query?: never;
+  url: '/1/public/shares/links/{publicShareId}/unlock';
+};
+
+export type PublicUnlockPublicShareErrors = {
+  /**
+   * The public share has no password.
+   */
+  400: OpenShockProblem;
+  /**
+   * The password was incorrect.
+   */
+  401: OpenShockProblem;
+  /**
+   * The public share does not exist.
+   */
+  404: OpenShockProblem;
+  /**
+   * Too many incorrect passwords were entered for this public share.
+   */
+  429: OpenShockProblem;
+};
+
+export type PublicUnlockPublicShareError =
+  PublicUnlockPublicShareErrors[keyof PublicUnlockPublicShareErrors];
+
+export type PublicUnlockPublicShareResponses = {
+  /**
+   * The password was correct.
+   */
+  200: PublicShareUnlockResponse;
+};
+
+export type PublicUnlockPublicShareResponse =
+  PublicUnlockPublicShareResponses[keyof PublicUnlockPublicShareResponses];
 
 export type IntegrationsGetControlStatChangesData = {
   body: ControlStatChangesRequest;
@@ -3973,12 +4392,25 @@ export type AdminAddEmailProviderBlacklistData = {
   url: '/1/admin/blacklist/emailProviders';
 };
 
+export type AdminAddEmailProviderBlacklistErrors = {
+  /**
+   * Bad Request
+   */
+  400: InvalidEmailProviderDomainsProblem;
+};
+
+export type AdminAddEmailProviderBlacklistError =
+  AdminAddEmailProviderBlacklistErrors[keyof AdminAddEmailProviderBlacklistErrors];
+
 export type AdminAddEmailProviderBlacklistResponses = {
   /**
    * OK
    */
-  200: unknown;
+  200: AddEmailProviderBlacklistResultDto;
 };
+
+export type AdminAddEmailProviderBlacklistResponse =
+  AdminAddEmailProviderBlacklistResponses[keyof AdminAddEmailProviderBlacklistResponses];
 
 export type AdminRemoveEmailProviderBlacklistData = {
   body?: never;
@@ -4391,27 +4823,56 @@ export type AdminRemoveWebhookResponses = {
   200: unknown;
 };
 
-export type AccountActivateData = {
+export type AccountGetPendingActivationData = {
   body?: never;
   path?: never;
-  query?: {
-    token?: string;
-  };
+  query?: never;
+  url: '/1/account/activate';
+};
+
+export type AccountGetPendingActivationErrors = {
+  /**
+   * This browser holds no pending signup
+   */
+  400: OpenShockProblem;
+};
+
+export type AccountGetPendingActivationError =
+  AccountGetPendingActivationErrors[keyof AccountGetPendingActivationErrors];
+
+export type AccountGetPendingActivationResponses = {
+  /**
+   * This browser holds a pending signup
+   */
+  200: PendingActivationResponse;
+};
+
+export type AccountGetPendingActivationResponse =
+  AccountGetPendingActivationResponses[keyof AccountGetPendingActivationResponses];
+
+export type AccountActivateData = {
+  body: ActivateRequest;
+  path?: never;
+  query?: never;
   url: '/1/account/activate';
 };
 
 export type AccountActivateErrors = {
   /**
-   * Bad Request
+   * This browser holds no pending signup, the code is wrong, or it has expired
    */
   400: OpenShockProblem;
+  /**
+   * The email or username was taken while the signup was pending. The signup is gone: sign up again
+   */
+  409: OpenShockProblem;
 };
 
 export type AccountActivateError = AccountActivateErrors[keyof AccountActivateErrors];
 
 export type AccountActivateResponses = {
   /**
-   * OK
+   * Account created
    */
   200: unknown;
 };
@@ -4581,7 +5042,7 @@ export type AccountResendActivationData = {
 
 export type AccountResendActivationErrors = {
   /**
-   * No pending activation for this browser (missing/expired cookie, or already activated)
+   * No pending signup for this browser (missing/expired cookie, or already completed)
    */
   400: OpenShockProblem;
   /**
@@ -4620,72 +5081,17 @@ export type AccountSignUpV2Errors = {
    * Conflict
    */
   409: OpenShockProblem;
+  /**
+   * The address was mailed too many activation codes already
+   */
+  429: OpenShockProblem;
 };
 
 export type AccountSignUpV2Error = AccountSignUpV2Errors[keyof AccountSignUpV2Errors];
 
 export type AccountSignUpV2Responses = {
   /**
-   * User successfully signed up
-   */
-  200: unknown;
-};
-
-export type AccountEmailVerifyData = {
-  body?: never;
-  path?: never;
-  query?: {
-    token?: string;
-  };
-  url: '/1/account/email-change/verify';
-};
-
-export type AccountEmailVerifyErrors = {
-  /**
-   * Token is invalid, already used, or the request has expired
-   */
-  400: OpenShockProblem;
-  /**
-   * The new email address was claimed by another account before verification completed
-   */
-  409: OpenShockProblem;
-};
-
-export type AccountEmailVerifyError = AccountEmailVerifyErrors[keyof AccountEmailVerifyErrors];
-
-export type AccountEmailVerifyResponses = {
-  /**
-   * Email change verified and applied
-   */
-  200: unknown;
-};
-
-export type AccountEmailVerifyLegacyData = {
-  body?: never;
-  path?: never;
-  query?: {
-    token?: string;
-  };
-  url: '/1/account/verify-email';
-};
-
-export type AccountEmailVerifyLegacyErrors = {
-  /**
-   * Token is invalid, already used, or the request has expired
-   */
-  400: OpenShockProblem;
-  /**
-   * The new email address was claimed by another account before verification completed
-   */
-  409: OpenShockProblem;
-};
-
-export type AccountEmailVerifyLegacyError =
-  AccountEmailVerifyLegacyErrors[keyof AccountEmailVerifyLegacyErrors];
-
-export type AccountEmailVerifyLegacyResponses = {
-  /**
-   * Email change verified and applied
+   * Signup started, activation code mailed
    */
   200: unknown;
 };
@@ -4892,6 +5298,10 @@ export type AuthenticatedAccountRemoveOAuthConnectionErrors = {
    * No connection found for this provider.
    */
   404: ProblemDetails;
+  /**
+   * The connection is the account's only way to sign in.
+   */
+  409: OpenShockProblem;
 };
 
 export type AuthenticatedAccountRemoveOAuthConnectionError =
@@ -4923,3 +5333,107 @@ export type AuthenticatedAccountListOAuthConnectionsResponses = {
 
 export type AuthenticatedAccountListOAuthConnectionsResponse =
   AuthenticatedAccountListOAuthConnectionsResponses[keyof AuthenticatedAccountListOAuthConnectionsResponses];
+
+export type AuthenticatedAccountGetProfileData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/account/profile';
+};
+
+export type AuthenticatedAccountGetProfileResponses = {
+  /**
+   * The profile settings, defaults when the profile was never set up
+   */
+  200: OwnUserProfileResponse;
+};
+
+export type AuthenticatedAccountGetProfileResponse =
+  AuthenticatedAccountGetProfileResponses[keyof AuthenticatedAccountGetProfileResponses];
+
+export type AuthenticatedAccountUpdateProfileData = {
+  body: UserProfileUpdate;
+  path?: never;
+  query?: never;
+  url: '/1/account/profile';
+};
+
+export type AuthenticatedAccountUpdateProfileErrors = {
+  /**
+   * Invalid social or default public share
+   */
+  400: OpenShockProblem;
+};
+
+export type AuthenticatedAccountUpdateProfileError =
+  AuthenticatedAccountUpdateProfileErrors[keyof AuthenticatedAccountUpdateProfileErrors];
+
+export type AuthenticatedAccountUpdateProfileResponses = {
+  /**
+   * The updated profile settings
+   */
+  200: OwnUserProfileResponse;
+};
+
+export type AuthenticatedAccountUpdateProfileResponse =
+  AuthenticatedAccountUpdateProfileResponses[keyof AuthenticatedAccountUpdateProfileResponses];
+
+export type AuthenticatedAccountEmailVerifyData = {
+  body?: never;
+  path?: never;
+  query?: {
+    token?: string;
+  };
+  url: '/1/account/email-change/verify';
+};
+
+export type AuthenticatedAccountEmailVerifyErrors = {
+  /**
+   * Token is invalid, already used, expired, or belongs to another account
+   */
+  400: OpenShockProblem;
+  /**
+   * The new email address was claimed by another account before verification completed
+   */
+  409: OpenShockProblem;
+};
+
+export type AuthenticatedAccountEmailVerifyError =
+  AuthenticatedAccountEmailVerifyErrors[keyof AuthenticatedAccountEmailVerifyErrors];
+
+export type AuthenticatedAccountEmailVerifyResponses = {
+  /**
+   * Email change verified and applied
+   */
+  200: unknown;
+};
+
+export type AuthenticatedAccountEmailVerifyLegacyData = {
+  body?: never;
+  path?: never;
+  query?: {
+    token?: string;
+  };
+  url: '/1/account/verify-email';
+};
+
+export type AuthenticatedAccountEmailVerifyLegacyErrors = {
+  /**
+   * Token is invalid, already used, expired, or belongs to another account
+   */
+  400: OpenShockProblem;
+  /**
+   * The new email address was claimed by another account before verification completed
+   */
+  409: OpenShockProblem;
+};
+
+export type AuthenticatedAccountEmailVerifyLegacyError =
+  AuthenticatedAccountEmailVerifyLegacyErrors[keyof AuthenticatedAccountEmailVerifyLegacyErrors];
+
+export type AuthenticatedAccountEmailVerifyLegacyResponses = {
+  /**
+   * Email change verified and applied
+   */
+  200: unknown;
+};

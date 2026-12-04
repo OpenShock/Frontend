@@ -3,6 +3,7 @@
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
 import {
+  accountGetPendingActivationResponseTransformer,
   adminConfigurationListResponseTransformer,
   adminCreateAutomationTokenResponseTransformer,
   adminGetAdminAuditLogResponseTransformer,
@@ -26,10 +27,14 @@ import {
   devicesOtaGetOtaUpdateHistoryResponseTransformer,
   integrationsGetControlStatChangesResponseTransformer,
   publicGetOnlineDevicesStatisticsResponseTransformer,
+  publicGetPublicShareBySlugResponseTransformer,
   publicGetPublicShareResponseTransformer,
+  publicUnlockPublicShareResponseTransformer,
   sessionsGetSelfSessionResponseTransformer,
   sessionsListSessionsResponseTransformer,
+  shareLinksEditPublicShareResponseTransformer,
   shareLinksListResponseTransformer,
+  shareLinksSetPublicSharePasswordResponseTransformer,
   shockerGetAllShockerLogsResponseTransformer,
   shockerGetShockerByIdResponseTransformer,
   shockerGetShockerLogsResponseTransformer,
@@ -53,12 +58,9 @@ import type {
   AccountActivateResponses,
   AccountCheckUsernameData,
   AccountCheckUsernameResponses,
-  AccountEmailVerifyData,
-  AccountEmailVerifyErrors,
-  AccountEmailVerifyLegacyData,
-  AccountEmailVerifyLegacyErrors,
-  AccountEmailVerifyLegacyResponses,
-  AccountEmailVerifyResponses,
+  AccountGetPendingActivationData,
+  AccountGetPendingActivationErrors,
+  AccountGetPendingActivationResponses,
   AccountLoginV2Data,
   AccountLoginV2Errors,
   AccountLoginV2Responses,
@@ -80,6 +82,7 @@ import type {
   AccountSignUpV2Errors,
   AccountSignUpV2Responses,
   AdminAddEmailProviderBlacklistData,
+  AdminAddEmailProviderBlacklistErrors,
   AdminAddEmailProviderBlacklistResponses,
   AdminAddUsernameBlacklistData,
   AdminAddUsernameBlacklistResponses,
@@ -204,8 +207,16 @@ import type {
   AuthenticatedAccountDeactivateData,
   AuthenticatedAccountDeactivateErrors,
   AuthenticatedAccountDeactivateResponses,
+  AuthenticatedAccountEmailVerifyData,
+  AuthenticatedAccountEmailVerifyErrors,
+  AuthenticatedAccountEmailVerifyLegacyData,
+  AuthenticatedAccountEmailVerifyLegacyErrors,
+  AuthenticatedAccountEmailVerifyLegacyResponses,
+  AuthenticatedAccountEmailVerifyResponses,
   AuthenticatedAccountGetAuditLogData,
   AuthenticatedAccountGetAuditLogResponses,
+  AuthenticatedAccountGetProfileData,
+  AuthenticatedAccountGetProfileResponses,
   AuthenticatedAccountGetSelfData,
   AuthenticatedAccountGetSelfResponses,
   AuthenticatedAccountListOAuthConnectionsData,
@@ -213,6 +224,9 @@ import type {
   AuthenticatedAccountRemoveOAuthConnectionData,
   AuthenticatedAccountRemoveOAuthConnectionErrors,
   AuthenticatedAccountRemoveOAuthConnectionResponses,
+  AuthenticatedAccountUpdateProfileData,
+  AuthenticatedAccountUpdateProfileErrors,
+  AuthenticatedAccountUpdateProfileResponses,
   DeviceGetLiveControlGatewayV2Data,
   DeviceGetLiveControlGatewayV2Errors,
   DeviceGetLiveControlGatewayV2Responses,
@@ -254,9 +268,18 @@ import type {
   IntegrationsGetControlStatChangesResponses,
   PublicGetOnlineDevicesStatisticsData,
   PublicGetOnlineDevicesStatisticsResponses,
+  PublicGetPublicShareBySlugData,
+  PublicGetPublicShareBySlugErrors,
+  PublicGetPublicShareBySlugResponses,
   PublicGetPublicShareData,
   PublicGetPublicShareErrors,
   PublicGetPublicShareResponses,
+  PublicGetUserProfileData,
+  PublicGetUserProfileErrors,
+  PublicGetUserProfileResponses,
+  PublicUnlockPublicShareData,
+  PublicUnlockPublicShareErrors,
+  PublicUnlockPublicShareResponses,
   SessionsDeleteSessionData,
   SessionsDeleteSessionErrors,
   SessionsDeleteSessionResponses,
@@ -268,10 +291,14 @@ import type {
   ShareLinksAddShockerErrors,
   ShareLinksAddShockerResponses,
   ShareLinksCreatePublicShareData,
+  ShareLinksCreatePublicShareErrors,
   ShareLinksCreatePublicShareResponses,
   ShareLinksDeletePublicShareData,
   ShareLinksDeletePublicShareErrors,
   ShareLinksDeletePublicShareResponses,
+  ShareLinksEditPublicShareData,
+  ShareLinksEditPublicShareErrors,
+  ShareLinksEditPublicShareResponses,
   ShareLinksEditShockerData,
   ShareLinksEditShockerErrors,
   ShareLinksEditShockerResponses,
@@ -283,6 +310,9 @@ import type {
   ShareLinksRemoveShockerData,
   ShareLinksRemoveShockerErrors,
   ShareLinksRemoveShockerResponses,
+  ShareLinksSetPublicSharePasswordData,
+  ShareLinksSetPublicSharePasswordErrors,
+  ShareLinksSetPublicSharePasswordResponses,
   SharesDeleteShareCodeData,
   SharesDeleteShareCodeErrors,
   SharesDeleteShareCodeResponses,
@@ -319,6 +349,9 @@ import type {
   ShockerSendControlData,
   ShockerSendControlErrors,
   ShockerSendControlResponses,
+  ShockerSetShockerPermissionsData,
+  ShockerSetShockerPermissionsErrors,
+  ShockerSetShockerPermissionsResponses,
   ShockerShockerShareCodeCreateData,
   ShockerShockerShareCodeCreateErrors,
   ShockerShockerShareCodeCreateResponses,
@@ -814,6 +847,34 @@ export const shockerSendControl = <ThrowOnError extends boolean = true>(
   });
 
 /**
+ * Set the global permissions and limits of a shocker. They apply to every control of the shocker, including
+ * the owner's own, on top of any share or token restrictions. A null limit means uncapped. The duration limit
+ * does not apply to live control; disallow live control to bound it.
+ */
+export const shockerSetShockerPermissions = <ThrowOnError extends boolean = true>(
+  options: Options<ShockerSetShockerPermissionsData, ThrowOnError>
+): RequestResult<
+  ShockerSetShockerPermissionsResponses,
+  ShockerSetShockerPermissionsErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    ShockerSetShockerPermissionsResponses,
+    ShockerSetShockerPermissionsErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/shockers/{shockerId}/permissions',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Get all user shares for a shocker
  */
 export const shockerGetUserShares = <ThrowOnError extends boolean = true>(
@@ -1267,10 +1328,15 @@ export const shareLinksList = <ThrowOnError extends boolean = true>(
  */
 export const shareLinksCreatePublicShare = <ThrowOnError extends boolean = true>(
   options: Options<ShareLinksCreatePublicShareData, ThrowOnError>
-): RequestResult<ShareLinksCreatePublicShareResponses, unknown, ThrowOnError, 'data'> =>
+): RequestResult<
+  ShareLinksCreatePublicShareResponses,
+  ShareLinksCreatePublicShareErrors,
+  ThrowOnError,
+  'data'
+> =>
   (options.client ?? client).post<
     ShareLinksCreatePublicShareResponses,
-    unknown,
+    ShareLinksCreatePublicShareErrors,
     ThrowOnError,
     'data'
   >({
@@ -1306,6 +1372,33 @@ export const shareLinksDeletePublicShare = <ThrowOnError extends boolean = true>
   });
 
 /**
+ * Edit the name, expiry and slug of a public share
+ */
+export const shareLinksEditPublicShare = <ThrowOnError extends boolean = true>(
+  options: Options<ShareLinksEditPublicShareData, ThrowOnError>
+): RequestResult<
+  ShareLinksEditPublicShareResponses,
+  ShareLinksEditPublicShareErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    ShareLinksEditPublicShareResponses,
+    ShareLinksEditPublicShareErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: shareLinksEditPublicShareResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/shares/links/{publicShareId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Pause a shocker in a public share
  */
 export const shareLinksPauseShocker = <ThrowOnError extends boolean = true>(
@@ -1324,6 +1417,36 @@ export const shareLinksPauseShocker = <ThrowOnError extends boolean = true>(
   >({
     responseStyle: 'data',
     url: '/1/shares/links/{publicShareId}/{shockerId}/pause',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Set, change or remove the password of a public share
+ *
+ * Setting or changing the password disconnects everyone currently using the share; they have to enter the
+ * new one. Removing it keeps them connected.
+ */
+export const shareLinksSetPublicSharePassword = <ThrowOnError extends boolean = true>(
+  options: Options<ShareLinksSetPublicSharePasswordData, ThrowOnError>
+): RequestResult<
+  ShareLinksSetPublicSharePasswordResponses,
+  ShareLinksSetPublicSharePasswordErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    ShareLinksSetPublicSharePasswordResponses,
+    ShareLinksSetPublicSharePasswordErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: shareLinksSetPublicSharePasswordResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/shares/links/{publicShareId}/password',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -1392,6 +1515,23 @@ export const publicGetOnlineDevicesStatistics = <ThrowOnError extends boolean = 
   });
 
 /**
+ * Gets a user's public profile.
+ */
+export const publicGetUserProfile = <ThrowOnError extends boolean = true>(
+  options: Options<PublicGetUserProfileData, ThrowOnError>
+): RequestResult<PublicGetUserProfileResponses, PublicGetUserProfileErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    PublicGetUserProfileResponses,
+    PublicGetUserProfileErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/public/users/{username}',
+    ...options,
+  });
+
+/**
  * Gets information about a public share.
  */
 export const publicGetPublicShare = <ThrowOnError extends boolean = true>(
@@ -1407,6 +1547,56 @@ export const publicGetPublicShare = <ThrowOnError extends boolean = true>(
     responseStyle: 'data',
     url: '/1/public/shares/links/{publicShareId}',
     ...options,
+  });
+
+/**
+ * Gets information about a public share by its owner's username and custom slug.
+ */
+export const publicGetPublicShareBySlug = <ThrowOnError extends boolean = true>(
+  options: Options<PublicGetPublicShareBySlugData, ThrowOnError>
+): RequestResult<
+  PublicGetPublicShareBySlugResponses,
+  PublicGetPublicShareBySlugErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).get<
+    PublicGetPublicShareBySlugResponses,
+    PublicGetPublicShareBySlugErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: publicGetPublicShareBySlugResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/public/shares/links/by-slug/{username}/{slug}',
+    ...options,
+  });
+
+/**
+ * Unlocks a password-protected public share.
+ */
+export const publicUnlockPublicShare = <ThrowOnError extends boolean = true>(
+  options: Options<PublicUnlockPublicShareData, ThrowOnError>
+): RequestResult<
+  PublicUnlockPublicShareResponses,
+  PublicUnlockPublicShareErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).post<
+    PublicUnlockPublicShareResponses,
+    PublicUnlockPublicShareErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: publicUnlockPublicShareResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/public/shares/links/{publicShareId}/unlock',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**
@@ -2194,6 +2384,10 @@ export const adminSendTestEmail = <ThrowOnError extends boolean = true>(
     },
   });
 
+/**
+ * Lists the email provider blacklist. With match (a domain or an email address), returns only
+ * the entry that would block signups on that domain, using the same comparison signup does.
+ */
 export const adminListEmailProviderBlacklist = <ThrowOnError extends boolean = true>(
   options?: Options<AdminListEmailProviderBlacklistData, ThrowOnError>
 ): RequestResult<AdminListEmailProviderBlacklistResponses, unknown, ThrowOnError, 'data'> =>
@@ -2209,12 +2403,22 @@ export const adminListEmailProviderBlacklist = <ThrowOnError extends boolean = t
     ...options,
   });
 
+/**
+ * Adds domains to the email provider blacklist. Entries may be domains or full addresses, see
+ * bool EmailValidator.TryNormalizeDomain(ReadOnlySpan&lt;char&gt; input, out string? domain). Every entry is validated first; if any is invalid, nothing is
+ * added and the invalid entries are returned. The valid ones are then inserted in a single statement.
+ */
 export const adminAddEmailProviderBlacklist = <ThrowOnError extends boolean = true>(
   options: Options<AdminAddEmailProviderBlacklistData, ThrowOnError>
-): RequestResult<AdminAddEmailProviderBlacklistResponses, unknown, ThrowOnError, 'data'> =>
+): RequestResult<
+  AdminAddEmailProviderBlacklistResponses,
+  AdminAddEmailProviderBlacklistErrors,
+  ThrowOnError,
+  'data'
+> =>
   (options.client ?? client).post<
     AdminAddEmailProviderBlacklistResponses,
-    unknown,
+    AdminAddEmailProviderBlacklistErrors,
     ThrowOnError,
     'data'
   >({
@@ -2511,12 +2715,44 @@ export const adminRemoveWebhook = <ThrowOnError extends boolean = true>(
   });
 
 /**
- * Activate account
+ * The signup this browser holds and can complete, if any
+ *
+ * The cookie that marks a browser as holding a signup is not readable by script, so this is how a
+ * frontend finds out whether to offer the code form, which address the code went to, and whether a
+ * new code can be requested yet.
+ */
+export const accountGetPendingActivation = <ThrowOnError extends boolean = true>(
+  options?: Options<AccountGetPendingActivationData, ThrowOnError>
+): RequestResult<
+  AccountGetPendingActivationResponses,
+  AccountGetPendingActivationErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).get<
+    AccountGetPendingActivationResponses,
+    AccountGetPendingActivationErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: accountGetPendingActivationResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/account/activate',
+    ...options,
+  });
+
+/**
+ * Complete the signup this browser holds with the code mailed to its address
+ *
+ * The signup is identified by a cookie, set when the signup was started and again when its password or
+ * linked provider is used to sign in. The code only works together with it: anyone can sign up with
+ * somebody else's address, so the mail alone proves nothing about who chose the account's credential.
+ * The account is created by this call. It does not sign in.
  */
 export const accountActivate = <ThrowOnError extends boolean = true>(
-  options?: Options<AccountActivateData, ThrowOnError>
+  options: Options<AccountActivateData, ThrowOnError>
 ): RequestResult<AccountActivateResponses, AccountActivateErrors, ThrowOnError, 'data'> =>
-  (options?.client ?? client).post<
+  (options.client ?? client).post<
     AccountActivateResponses,
     AccountActivateErrors,
     ThrowOnError,
@@ -2525,6 +2761,10 @@ export const accountActivate = <ThrowOnError extends boolean = true>(
     responseStyle: 'data',
     url: '/1/account/activate',
     ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**
@@ -2648,10 +2888,11 @@ export const accountPasswordResetInitiateV2 = <ThrowOnError extends boolean = tr
   });
 
 /**
- * Resend the account activation email for the account this browser just signed up
+ * Mail a new activation code for the signup this browser holds
  *
- * Identifies the account by the activation-resend cookie set on signup, not by an email address,
- * so it can only target an account created from this browser and can't be used to probe registered emails.
+ * Identifies the signup by the signup cookie, not by an email address, so it can only target
+ * a signup this browser started (or signed in to) and can't be used to probe registered emails. The new
+ * code replaces the previous one.
  */
 export const accountResendActivation = <ThrowOnError extends boolean = true>(
   options?: Options<AccountResendActivationData, ThrowOnError>
@@ -2674,6 +2915,9 @@ export const accountResendActivation = <ThrowOnError extends boolean = true>(
 
 /**
  * Signs up a new user
+ *
+ * Mails an activation code to the address. The account is created once that code is entered in this
+ * browser, see POST /1/account/activate.
  */
 export const accountSignUpV2 = <ThrowOnError extends boolean = true>(
   options: Options<AccountSignUpV2Data, ThrowOnError>
@@ -2691,47 +2935,6 @@ export const accountSignUpV2 = <ThrowOnError extends boolean = true>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
-  });
-
-/**
- * Verify a pending email change using the token from the verification email.
- */
-export const accountEmailVerify = <ThrowOnError extends boolean = true>(
-  options?: Options<AccountEmailVerifyData, ThrowOnError>
-): RequestResult<AccountEmailVerifyResponses, AccountEmailVerifyErrors, ThrowOnError, 'data'> =>
-  (options?.client ?? client).post<
-    AccountEmailVerifyResponses,
-    AccountEmailVerifyErrors,
-    ThrowOnError,
-    'data'
-  >({
-    responseStyle: 'data',
-    url: '/1/account/email-change/verify',
-    ...options,
-  });
-
-/**
- * Verify a pending email change. Deprecated: use POST /email-change/verify instead.
- *
- * @deprecated
- */
-export const accountEmailVerifyLegacy = <ThrowOnError extends boolean = true>(
-  options?: Options<AccountEmailVerifyLegacyData, ThrowOnError>
-): RequestResult<
-  AccountEmailVerifyLegacyResponses,
-  AccountEmailVerifyLegacyErrors,
-  ThrowOnError,
-  'data'
-> =>
-  (options?.client ?? client).post<
-    AccountEmailVerifyLegacyResponses,
-    AccountEmailVerifyLegacyErrors,
-    ThrowOnError,
-    'data'
-  >({
-    responseStyle: 'data',
-    url: '/1/account/verify-email',
-    ...options,
   });
 
 /**
@@ -2912,5 +3115,98 @@ export const authenticatedAccountListOAuthConnections = <ThrowOnError extends bo
     responseTransformer: authenticatedAccountListOAuthConnectionsResponseTransformer,
     responseStyle: 'data',
     url: '/1/account/connections',
+    ...options,
+  });
+
+/**
+ * Get the current user's profile settings
+ */
+export const authenticatedAccountGetProfile = <ThrowOnError extends boolean = true>(
+  options?: Options<AuthenticatedAccountGetProfileData, ThrowOnError>
+): RequestResult<AuthenticatedAccountGetProfileResponses, unknown, ThrowOnError, 'data'> =>
+  (options?.client ?? client).get<
+    AuthenticatedAccountGetProfileResponses,
+    unknown,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/profile',
+    ...options,
+  });
+
+/**
+ * Update the current user's profile settings
+ */
+export const authenticatedAccountUpdateProfile = <ThrowOnError extends boolean = true>(
+  options: Options<AuthenticatedAccountUpdateProfileData, ThrowOnError>
+): RequestResult<
+  AuthenticatedAccountUpdateProfileResponses,
+  AuthenticatedAccountUpdateProfileErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).put<
+    AuthenticatedAccountUpdateProfileResponses,
+    AuthenticatedAccountUpdateProfileErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/profile',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Verify a pending email change of the current user using the token from the verification email.
+ *
+ * Requires a session of the account that requested the change. The link is mailed to an address the
+ * account does not own yet, so opening it proves nothing about the account: accepted anonymously, a
+ * stranger's click would put their address on someone else's account.
+ */
+export const authenticatedAccountEmailVerify = <ThrowOnError extends boolean = true>(
+  options?: Options<AuthenticatedAccountEmailVerifyData, ThrowOnError>
+): RequestResult<
+  AuthenticatedAccountEmailVerifyResponses,
+  AuthenticatedAccountEmailVerifyErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).post<
+    AuthenticatedAccountEmailVerifyResponses,
+    AuthenticatedAccountEmailVerifyErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/email-change/verify',
+    ...options,
+  });
+
+/**
+ * Verify a pending email change of the current user. Deprecated: use POST /email-change/verify instead.
+ *
+ * @deprecated
+ */
+export const authenticatedAccountEmailVerifyLegacy = <ThrowOnError extends boolean = true>(
+  options?: Options<AuthenticatedAccountEmailVerifyLegacyData, ThrowOnError>
+): RequestResult<
+  AuthenticatedAccountEmailVerifyLegacyResponses,
+  AuthenticatedAccountEmailVerifyLegacyErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).post<
+    AuthenticatedAccountEmailVerifyLegacyResponses,
+    AuthenticatedAccountEmailVerifyLegacyErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/verify-email',
     ...options,
   });
