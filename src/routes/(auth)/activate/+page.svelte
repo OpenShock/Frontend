@@ -1,76 +1,120 @@
 <script lang="ts">
-  import { browser } from '$app/env';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { page } from '$app/state';
-  import { ActivateAccount, type ActivateAccountResult } from '#lib/api/next/account.js';
-  import OauthButtons from '#lib/components/auth/oauth-buttons.svelte';
-  import { PasswordInput } from '@openshock/svelte-core/components/input';
+  import {
+    type PendingActivationResponse,
+    accountActivate,
+    accountGetPendingActivation,
+    accountResendActivation,
+  } from '#lib/api/index.js';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
+  import * as InputOTP from '@openshock/svelte-core/components/ui/input-otp';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
+  import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'bits-ui';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import { m } from '#lib/paraglide/messages.js';
+  import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 
   registerBreadcrumbs(() => [{ label: m.auth_activate_breadcrumb() }]);
 
-  let token = browser ? page.url.searchParams.get('token') : null;
+  // Two groups of four letters and digits, mailed as `ABCD-1234`.
+  // The API ignores case and the dash, so only the eight characters are kept here.
+  const GROUP_LENGTH = 4;
+  const CODE_LENGTH = GROUP_LENGTH * 2;
 
-  let status = $state<'activating' | 'success' | 'failed' | 'missing' | 'credential'>(
-    token ? 'activating' : 'missing'
+  // 'none': this browser holds no signup. 'gone': the email or username was taken while it waited.
+  let status = $state<'loading' | 'ready' | 'none' | 'gone'>('loading');
+  let pending = $state<PendingActivationResponse | null>(null);
+
+  let code = $state('');
+  let codeError = $state<string | null>(null);
+  let submitting = $state(false);
+  let resending = $state(false);
+
+  let now = $state(Date.now());
+  let resendWaitMs = $derived(
+    pending ? Math.max(0, pending.resendAvailableAt.epochMilliseconds - now) : 0
   );
 
-  // Set while status is 'credential': the link is valid, but this isn't the browser that signed up, so the
-  // API wants the account's password or a sign-in with its linked provider before it activates anything.
-  let hasPassword = $state(false);
-  let oauthProviders = $state<string[]>([]);
-  let passwordInvalid = $state(false);
-  let password = $state('');
-  let submitting = $state(false);
-
-  function apply(result: ActivateAccountResult) {
-    switch (result.status) {
-      case 'activated':
-        status = 'success';
-        toast.success(m.auth_activate_toast_success());
-        break;
-      case 'invalid':
-        status = 'failed';
-        break;
-      case 'credential-required':
-        hasPassword = result.hasPassword;
-        oauthProviders = result.oauthProviders;
-        passwordInvalid = result.passwordInvalid;
-        // Nothing the visitor could present: treat it like a dead link.
-        status = result.hasPassword || result.oauthProviders.length > 0 ? 'credential' : 'failed';
-        break;
-    }
+  function formatWait(ms: number): string {
+    const seconds = Math.ceil(ms / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
-  async function activate(withPassword?: string) {
-    if (!token) return;
+  async function load() {
     try {
-      apply(await ActivateAccount(token, withPassword));
-    } catch (e: unknown) {
-      status = 'failed';
-      await handleApiError(e);
+      pending = await accountGetPendingActivation();
+      status = 'ready';
+    } catch (error) {
+      status = 'none';
+      await handleApiError(error, { 'Account.Activation.NotFound': () => true });
     }
   }
 
-  async function submitPassword(event: SubmitEvent) {
-    event.preventDefault();
-    if (!password || submitting) return;
+  async function submit() {
+    if (code.length !== CODE_LENGTH || submitting) return;
     submitting = true;
+    codeError = null;
     try {
-      await activate(password);
+      await accountActivate({
+        body: { code: `${code.slice(0, GROUP_LENGTH)}-${code.slice(GROUP_LENGTH)}` },
+      });
+      toast.success(m.auth_activate_toast_success());
+      // Activating creates the account but does not sign in.
+      await goto(resolve('login'));
+    } catch (error) {
+      code = '';
+      await handleApiError(error, {
+        'Account.Activation.CodeInvalid': (problem) => {
+          const remaining = (problem as { attemptsRemaining?: unknown }).attemptsRemaining;
+          codeError =
+            typeof remaining === 'number'
+              ? m.auth_activate_code_invalid({ count: remaining })
+              : m.problem_account_activation_code_invalid_title();
+        },
+        'Account.Activation.CodeExpired': () => {
+          codeError = m.auth_activate_code_expired();
+        },
+        'Account.Activation.NotFound': () => {
+          status = 'none';
+        },
+        'Signup.UsernameOrEmailExists': () => {
+          status = 'gone';
+        },
+      });
     } finally {
       submitting = false;
     }
   }
 
+  async function resend() {
+    if (resending) return;
+    resending = true;
+    try {
+      await accountResendActivation();
+      toast.success(m.auth_activate_resend_sent());
+      code = '';
+      codeError = null;
+    } catch (error) {
+      await handleApiError(error, {
+        'Account.Activation.ResendUnavailable': () => {
+          status = 'none';
+        },
+      });
+    } finally {
+      resending = false;
+      // Picks up the new resend time and count, or that the signup is gone.
+      if (status === 'ready') await load();
+    }
+  }
+
   onMount(() => {
-    void activate();
+    void load();
+    const timer = setInterval(() => (now = Date.now()), 1000);
+    return () => clearInterval(timer);
   });
 </script>
 
@@ -78,51 +122,93 @@
   <Card.Header class="text-center">
     <Card.Title class="text-xl"><h1>{m.auth_activate_title()}</h1></Card.Title>
     <Card.Description>
-      {#if status === 'activating'}
-        {m.auth_activate_activating()}
-      {:else if status === 'success'}
-        {m.auth_activate_success()}
-      {:else if status === 'credential'}
-        {m.auth_activate_credential_required()}
-      {:else if status === 'failed'}
-        {m.auth_activate_failed()}
+      {#if status === 'loading'}
+        {m.auth_activate_loading()}
+      {:else if status === 'ready' && pending}
+        <ParaglideMessage message={m.auth_activate_description} inputs={{ email: pending.email }}>
+          {#snippet address({ children })}
+            <span class="text-foreground font-medium break-all">{@render children?.()}</span>
+          {/snippet}
+        </ParaglideMessage>
+      {:else if status === 'gone'}
+        {m.auth_activate_gone()}
       {:else}
-        {m.auth_activate_missing_token()}
+        {m.auth_activate_none()}
       {/if}
     </Card.Description>
   </Card.Header>
-  {#if status === 'success'}
+  {#if status === 'ready' && pending}
     <Card.Content>
-      <Button class="w-full" href={resolve('login')}>{m.auth_activate_continue()}</Button>
-    </Card.Content>
-  {:else if status === 'credential'}
-    <Card.Content class="flex flex-col gap-4">
-      {#if oauthProviders.length > 0}
-        <p class="text-muted-foreground text-sm">{m.auth_activate_credential_oauth()}</p>
-        <!-- Carries the token through the provider sign-in; coming back with the linked identity activates. -->
-        <OauthButtons providers={oauthProviders} activationToken={token ?? undefined} />
-      {/if}
-      {#if hasPassword}
-        <form class="flex flex-col gap-3" onsubmit={submitPassword}>
-          <p class="text-muted-foreground text-sm">{m.auth_activate_credential_password()}</p>
-          <PasswordInput
-            label={m.auth_login_password_label()}
-            autocomplete="current-password"
-            bind:value={password}
-          />
-          {#if passwordInvalid}
-            <p class="text-destructive text-sm" role="alert">
-              {m.auth_activate_password_invalid()}
-            </p>
-          {/if}
-          <Button type="submit" class="w-full" disabled={!password || submitting}
-            >{m.auth_activate_submit()}</Button
+      <form
+        class="flex flex-col items-center gap-4"
+        onsubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <InputOTP.Root
+          maxlength={CODE_LENGTH}
+          pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
+          pasteTransformer={(text) => text.replace(/[^a-z0-9]/gi, '')}
+          bind:value={() => code, (v) => (code = v.toUpperCase())}
+          onComplete={() => void submit()}
+          disabled={submitting}
+          autocomplete="one-time-code"
+          aria-label={m.auth_activate_code_label()}
+          aria-invalid={codeError !== null}
+          autofocus
+        >
+          {#snippet children({ cells })}
+            <InputOTP.Group>
+              {#each cells.slice(0, GROUP_LENGTH) as cell, i (i)}
+                <InputOTP.Slot {cell} class="font-mono" aria-invalid={codeError !== null} />
+              {/each}
+            </InputOTP.Group>
+            <InputOTP.Separator />
+            <InputOTP.Group>
+              {#each cells.slice(GROUP_LENGTH) as cell, i (i)}
+                <InputOTP.Slot {cell} class="font-mono" aria-invalid={codeError !== null} />
+              {/each}
+            </InputOTP.Group>
+          {/snippet}
+        </InputOTP.Root>
+
+        {#if codeError}
+          <p class="text-destructive text-center text-sm" role="alert">{codeError}</p>
+        {:else}
+          <p class="text-muted-foreground text-center text-sm">{m.auth_activate_code_hint()}</p>
+        {/if}
+
+        <Button type="submit" class="w-full" disabled={code.length !== CODE_LENGTH || submitting}>
+          {m.auth_activate_submit()}
+        </Button>
+
+        {#if pending.resendsRemaining <= 0}
+          <p class="text-muted-foreground text-center text-sm">
+            {m.auth_activate_resend_exhausted()}
+          </p>
+        {:else}
+          <Button
+            variant="link"
+            size="sm"
+            disabled={resending || resendWaitMs > 0}
+            onclick={() => void resend()}
           >
-        </form>
+            {resendWaitMs > 0
+              ? m.auth_activate_resend_in({ time: formatWait(resendWaitMs) })
+              : m.auth_activate_resend()}
+          </Button>
+        {/if}
+      </form>
+    </Card.Content>
+  {:else if status === 'none' || status === 'gone'}
+    <Card.Content class="flex flex-col gap-2">
+      <Button class="w-full" href={resolve('signup')}>{m.auth_activate_sign_up()}</Button>
+      {#if status === 'none'}
+        <Button variant="outline" class="w-full" href={resolve('login')}>
+          {m.auth_activate_sign_in()}
+        </Button>
       {/if}
-      <p class="text-muted-foreground text-center text-xs">
-        {m.auth_activate_credential_not_yours()}
-      </p>
     </Card.Content>
   {/if}
 </Card.Root>

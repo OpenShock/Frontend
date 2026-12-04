@@ -30,8 +30,9 @@
 
   let canSubmit = $derived(usernameValid && emailValid);
 
-  // Set when this provider account already started a signup that was never activated. Submitting the
-  // form again then corrects that pending signup (typically a mistyped email) rather than failing.
+  // Set when this provider account already started a signup that was never completed.
+  // The API has mailed a new code for it; submitting the form again replaces that signup instead, which
+  // is the way out of a mistyped email.
   let pending = $state(false);
   consumeSearchParam('pending', () => {
     pending = true;
@@ -51,8 +52,10 @@
         password,
       });
 
+      // The provider did not vouch for the address: a code was mailed to it, and the account is created
+      // once that code is entered in this browser.
       if (!account.isVerified) {
-        goto(resolve('login?message=signup-success'));
+        goto(resolve('activate'));
         return;
       }
 
@@ -109,9 +112,16 @@
   </Card.Header>
   <Card.Content>
     {#if pending}
-      <p class="bg-muted text-foreground mb-4 rounded-md border p-3 text-sm" role="status">
-        {m.auth_oauth_create_pending()}
-      </p>
+      <div
+        class="bg-muted text-foreground mb-4 flex flex-col gap-2 rounded-md border p-3 text-sm"
+        role="status"
+      >
+        <p>{m.auth_oauth_create_pending()}</p>
+        <Button size="sm" class="self-start" href={resolve('activate')}>
+          {m.auth_oauth_create_pending_enter_code()}
+        </Button>
+        <p class="text-muted-foreground">{m.auth_oauth_create_pending_correct()}</p>
+      </div>
     {/if}
     <form class="flex flex-col gap-2" onsubmit={handleSubmission}>
       <UsernameInput

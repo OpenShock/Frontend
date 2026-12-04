@@ -17,6 +17,11 @@ export const ProblemMessages: {
     title: m.problem_account_account_not_activated_title,
     description: m.problem_account_account_not_activated_desc,
   },
+  'Account.Activation.CodeExpired': {
+    title: m.problem_account_activation_code_expired_title,
+    description: m.problem_account_activation_code_expired_desc,
+  },
+  'Account.Activation.CodeInvalid': { title: m.problem_account_activation_code_invalid_title },
   'Account.Activation.NotFound': {
     title: m.problem_account_activation_not_found_title,
     description: m.problem_account_activation_not_found_desc,
@@ -98,6 +103,7 @@ export const ProblemMessages: {
   },
   'Authentication.TokenInvalid': { title: m.problem_authentication_token_invalid_title },
   'Authentication.UnknownError': { title: m.problem_authentication_unknown_error_title },
+  'Authorization.Origin.NotTrusted': { title: m.problem_authorization_origin_not_trusted_title },
   'Authorization.Policy.NotMet': { title: m.problem_authorization_policy_not_met_title },
   'Authorization.Token.Only': { title: m.problem_authorization_token_only_title },
   'Authorization.Token.PermissionMissing': {

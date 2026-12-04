@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { VerifyEmailChange } from '#lib/api/next/account.js';
+  import { authenticatedAccountEmailVerify } from '#lib/api/index.js';
   import { Container } from '@openshock/svelte-core/components';
   import * as Card from '@openshock/svelte-core/components/ui/card';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
@@ -21,24 +21,19 @@
 
   onMount(() => {
     if (!token) return;
-    VerifyEmailChange(token)
-      .then((result) => {
-        switch (result) {
-          case 'verified':
-            status = 'success';
-            toast.success(m.auth_verify_toast_success());
-            break;
-          case 'in-use':
-            status = 'in-use';
-            break;
-          case 'invalid':
-            status = 'failed';
-            break;
-        }
+    authenticatedAccountEmailVerify({ query: { token } })
+      .then(() => {
+        status = 'success';
+        toast.success(m.auth_verify_toast_success());
       })
       .catch(async (e: unknown) => {
         status = 'failed';
-        await handleApiError(e);
+        await handleApiError(e, {
+          'Account.Email.VerifyNotFound': () => true,
+          'Account.Email.AlreadyInUse': () => {
+            status = 'in-use';
+          },
+        });
       });
   });
 </script>

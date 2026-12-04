@@ -15,17 +15,13 @@
   import { GetOAuthAuthorizeUrl } from '#lib/api/next/oauth.js';
   import { LogIn } from '@lucide/svelte';
 
-  let {
-    mode = 'login',
-    providers,
-    activationToken,
-  }: { mode?: 'login' | 'signup'; providers: string[]; activationToken?: string } = $props();
+  let { mode = 'login', providers }: { mode?: 'login' | 'signup'; providers: string[] } = $props();
 </script>
 
 <Field>
   {#each providers as provider (provider)}
     {@const detail = providerDetails[provider]}
-    <form action={GetOAuthAuthorizeUrl(provider, 'LoginOrCreate', activationToken)} method="POST">
+    <form action={GetOAuthAuthorizeUrl(provider, 'LoginOrCreate')} method="POST">
       <Button variant="outline" type="submit" class="w-full">
         {#if detail}
           <detail.icon></detail.icon>
