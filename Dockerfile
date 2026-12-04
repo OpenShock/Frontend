@@ -1,6 +1,6 @@
 # The pnpm version and the base image line below (tag and digest) are rewritten by
 # .github/workflows/update-toolchain.yml - keep their shape if you edit them by hand.
-ARG PNPM_VERSION=12.23.0
+ARG PNPM_VERSION=12.25.1
 
 FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 
