@@ -180,7 +180,12 @@
       <ShockerMenu {shocker} />
     {/snippet}
     {#if isShockerLiveActive && liveState && liveConn}
-      <LiveControlModule shockerId={shocker.id} {liveState} connection={liveConn} />
+      <LiveControlModule
+        shockerId={shocker.id}
+        {liveState}
+        connection={liveConn}
+        maxIntensity={shocker.limits?.intensity}
+      />
     {:else if moduleType === ModuleType.ClassicControlModule}
       <ClassicControlModule
         id={shocker.id}
