@@ -54,7 +54,7 @@
     <Card.Title>{m.public_share_password_title()}</Card.Title>
     <Card.Description>{m.public_share_password_settings_desc()}</Card.Description>
   </Card.Header>
-  <Card.Content class="flex flex-col gap-4">
+  <Card.Content class="flex flex-1 flex-col gap-4">
     <p class="flex items-center gap-2 text-sm">
       {#if share.passwordProtected}
         <LockKeyhole class="size-4" />{m.public_share_password_status_on()}

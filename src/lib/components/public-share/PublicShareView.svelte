@@ -25,7 +25,7 @@
 
   interface Props {
     share: PublicShareResponse;
-    /** Show the owner's profile above the entry card, off when the page already shows it. */
+    /** Show the owner and share link, off when embedded on the owner's profile page. */
     showAuthorProfile?: boolean;
   }
 
@@ -115,9 +115,16 @@
 {#if checkingStoredToken}
   <PageLoading />
 {:else if entered}
-  <ControlView shareLinkRoot={current} {guestName} {unlockToken} {onConnectionLost} />
+  <ControlView
+    shareLinkRoot={current}
+    {guestName}
+    {unlockToken}
+    {onConnectionLost}
+    showAuthor={showAuthorProfile}
+    showShareLink={showAuthorProfile}
+  />
 {:else}
-  <div class="flex h-full w-full flex-col items-center justify-center gap-4 p-4">
+  <div class="flex w-full flex-1 flex-col items-center justify-center gap-4">
     {#if showAuthorProfile && current.author.profile}
       <AuthorProfileCard
         class="max-w-sm"

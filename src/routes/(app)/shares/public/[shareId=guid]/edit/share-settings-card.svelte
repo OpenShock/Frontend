@@ -3,8 +3,10 @@
   import { shareLinksEditPublicShare } from '#lib/api/index.js';
   import type { PublicShareResponse } from '#lib/api/index.js';
   import ExpirationPicker from '#lib/components/ExpirationPicker.svelte';
+  import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
   import SlugInput from '#lib/components/public-share/SlugInput.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+  import { publicSharePath } from '#lib/utils/public-share.js';
   import { isValidSlug, normalizeSlug } from '#lib/utils/slug.js';
   import { TextInput } from '@openshock/svelte-core/components/input';
   import { Button } from '@openshock/svelte-core/components/ui/button';
@@ -63,7 +65,11 @@
     <Card.Title>{m.public_share_settings_title()}</Card.Title>
     <Card.Description>{m.public_share_settings_desc()}</Card.Description>
   </Card.Header>
-  <Card.Content class="grid gap-4 md:grid-cols-2">
+  <Card.Content class="flex flex-1 flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <span class="text-sm font-medium">{m.public_share_link_label()}</span>
+      <ShareLinkInput path={publicSharePath(share)} />
+    </div>
     <TextInput label={m.common_name()} bind:value={name} />
     <SlugInput bind:value={slug} />
     <ExpirationPicker bind:option={expireOption} bind:instant={expireInstant} />

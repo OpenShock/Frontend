@@ -6,14 +6,13 @@
     shareLinksEditShocker,
   } from '#lib/api/index.js';
   import type { PublicShareResponse } from '#lib/api/index.js';
-  import { ExternalLink, Plus, Save, Zap } from '@lucide/svelte';
+  import { ExternalLink, Plus, Zap } from '@lucide/svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { Container, EmptyState, PageHeader } from '@openshock/svelte-core/components';
   import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import { Button } from '@openshock/svelte-core/components/ui/button';
-  import * as Avatar from '@openshock/svelte-core/components/ui/avatar';
-  import * as Tooltip from '@openshock/svelte-core/components/ui/tooltip';
+  import * as Card from '@openshock/svelte-core/components/ui/card';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
   import { onMount } from 'svelte';
@@ -21,9 +20,6 @@
   import SharedDevice from './SharedDevice.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import DialogAddShocker from './dialog-add-shocker.svelte';
-  import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
-  import { encodeShortGuid } from '#lib/utils/short-guid.js';
-  import { publicSharePath } from '#lib/utils/public-share.js';
   import ShareSettingsCard from './share-settings-card.svelte';
   import SharePasswordCard from './share-password-card.svelte';
 
@@ -118,54 +114,16 @@
 
 <Container>
   <PageHeader
-    title={m.public_share_edit_title({ name: publicShareData?.name ?? m.common_loading() })}
-    subtitle={m.public_share_edit_subtitle()}
+    title={publicShareData?.name ?? m.common_loading()}
+    subtitle={m.public_share_edit_page_subtitle()}
   >
     <Button variant="outline" href={publicUrl}>
       <ExternalLink />
       {m.common_view()}
     </Button>
-    <Button
-      variant="outline"
-      onclick={() => (showAddShockerModal = true)}
-      disabled={isAddingShockers}
-    >
-      <Plus />{m.public_share_add_shocker()}
-    </Button>
-
-    <Button onclick={saveChanges} disabled={isSaving}>
-      <Save />{isSaving ? m.common_saving() : m.common_save()}
-    </Button>
-
-    {#if publicShareData}
-      <Tooltip.Root>
-        <Tooltip.Trigger>
-          <span
-            class="outline-muted-foreground/50 ml-2 flex flex-row items-center rounded-md px-3 py-1.5 outline-1"
-          >
-            <Avatar.Root class="h-8 w-8">
-              <Avatar.Image src={publicShareData.author.image} alt={m.common_user_avatar()} />
-              <Avatar.Fallback>
-                {publicShareData.author.name.charAt(0)}
-              </Avatar.Fallback>
-            </Avatar.Root>
-            <p class="ml-3 text-sm">{publicShareData.author.name}</p>
-          </span>
-        </Tooltip.Trigger>
-        <Tooltip.Content>
-          <p>{m.common_shared_by()}</p>
-        </Tooltip.Content>
-      </Tooltip.Root>
-    {/if}
   </PageHeader>
 
-  <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6">
-    {#if publicShareData}
-      <ShareLinkInput path={publicSharePath(publicShareData)} />
-    {:else if shareId}
-      <ShareLinkInput path="s/{encodeShortGuid(shareId)}" />
-    {/if}
-
+  <div class="grid w-full gap-6 lg:grid-cols-2">
     {#if publicShareData}
       {#key publicShareData.id}
         <ShareSettingsCard bind:share={publicShareData} />
@@ -173,33 +131,62 @@
       {/key}
     {/if}
 
-    {#await publicShareRequest}
-      <div class="flex h-full w-full items-center justify-center">
-        <Spinner class="text-muted-foreground size-8" />
-      </div>
-    {:then}
-      {#if publicShareData?.devices?.length && shareId}
-        <div class="flex flex-col gap-8">
-          {#each publicShareData.devices as device, i (device.id)}
-            <SharedDevice {shareId} bind:device={publicShareData.devices[i]} {onShockerRemoved} />
-          {/each}
-        </div>
-      {:else}
-        <EmptyState
-          icon={Zap}
-          title={m.public_share_empty_shockers_title()}
-          description={m.public_share_empty_shockers_desc()}
-        >
-          <Button onclick={() => (showAddShockerModal = true)} disabled={isAddingShockers}>
+    <Card.Root class="lg:col-span-2">
+      <Card.Header>
+        <Card.Title>{m.public_share_shockers_title()}</Card.Title>
+        <Card.Description>{m.public_share_shockers_desc()}</Card.Description>
+        <Card.Action>
+          <Button
+            variant="outline"
+            onclick={() => (showAddShockerModal = true)}
+            disabled={isAddingShockers}
+          >
             <Plus />{m.public_share_add_shocker()}
           </Button>
-        </EmptyState>
+        </Card.Action>
+      </Card.Header>
+      <Card.Content>
+        {#await publicShareRequest}
+          <div class="flex w-full items-center justify-center py-8">
+            <Spinner class="text-muted-foreground size-8" />
+          </div>
+        {:then}
+          {#if publicShareData?.devices?.length && shareId}
+            <div class="flex flex-col gap-8">
+              {#each publicShareData.devices as device, i (device.id)}
+                <SharedDevice
+                  {shareId}
+                  bind:device={publicShareData.devices[i]}
+                  {onShockerRemoved}
+                />
+              {/each}
+            </div>
+          {:else}
+            <EmptyState
+              icon={Zap}
+              title={m.public_share_empty_shockers_title()}
+              description={m.public_share_empty_shockers_desc()}
+            >
+              <Button onclick={() => (showAddShockerModal = true)} disabled={isAddingShockers}>
+                <Plus />{m.public_share_add_shocker()}
+              </Button>
+            </EmptyState>
+          {/if}
+        {:catch error}
+          <div class="flex w-full flex-col items-center justify-center py-8">
+            <p>{m.public_share_load_failed()}</p>
+            <pre>{error.message}</pre>
+          </div>
+        {/await}
+      </Card.Content>
+      {#if publicShareData?.devices?.length}
+        <Card.Footer>
+          <Button onclick={saveChanges} disabled={isSaving}>
+            {#if isSaving}<Spinner class="size-4" />{/if}
+            {m.common_save_changes()}
+          </Button>
+        </Card.Footer>
       {/if}
-    {:catch error}
-      <div class="flex h-full w-full flex-col items-center justify-center">
-        <p>{m.public_share_load_failed()}</p>
-        <pre>{error.message}</pre>
-      </div>
-    {/await}
+    </Card.Root>
   </div>
 </Container>

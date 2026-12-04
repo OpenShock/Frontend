@@ -4,7 +4,7 @@
   import type { PublicShareResponse } from '#lib/api/index.js';
   import { Link2Off } from '@lucide/svelte';
   import { page } from '$app/state';
-  import { EmptyState, PageLoading } from '@openshock/svelte-core/components';
+  import { Container, EmptyState, PageLoading } from '@openshock/svelte-core/components';
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
@@ -36,20 +36,22 @@
   }
 </script>
 
-{#await request}
-  <PageLoading />
-{:then share}
-  {#if share}
-    {#key share.id}
-      <PublicShareView {share} />
-    {/key}
-  {:else}
-    <EmptyState
-      icon={Link2Off}
-      title={m.problem_share_link_not_found_title()}
-      description={m.public_share_slug_not_found_desc()}
-    />
-  {/if}
-{:catch error}
-  <p class="text-destructive p-6">{error.message}</p>
-{/await}
+<Container>
+  {#await request}
+    <PageLoading />
+  {:then share}
+    {#if share}
+      {#key share.id}
+        <PublicShareView {share} />
+      {/key}
+    {:else}
+      <EmptyState
+        icon={Link2Off}
+        title={m.problem_share_link_not_found_title()}
+        description={m.public_share_slug_not_found_desc()}
+      />
+    {/if}
+  {:catch error}
+    <p class="text-destructive">{error.message}</p>
+  {/await}
+</Container>

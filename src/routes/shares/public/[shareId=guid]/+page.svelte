@@ -3,6 +3,7 @@
   import { publicGetPublicShare } from '#lib/api/index.js';
   import type { PublicShareResponse } from '#lib/api/index.js';
   import { page } from '$app/state';
+  import { Container, PageLoading } from '@openshock/svelte-core/components';
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
@@ -32,12 +33,14 @@
   }
 </script>
 
-{#await details}
-  <p>{m.public_share_view_loading()}</p>
-{:then share}
-  {#key share.id}
-    <PublicShareView {share} />
-  {/key}
-{:catch error}
-  <p class="text-destructive">{error.message}</p>
-{/await}
+<Container>
+  {#await details}
+    <PageLoading />
+  {:then share}
+    {#key share.id}
+      <PublicShareView {share} />
+    {/key}
+  {:catch error}
+    <p class="text-destructive">{error.message}</p>
+  {/await}
+</Container>

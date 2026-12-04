@@ -6,6 +6,7 @@
   import * as Avatar from '@openshock/svelte-core/components/ui/avatar';
   import * as Card from '@openshock/svelte-core/components/ui/card';
   import { cn, copyToClipboard } from '@openshock/svelte-core/utils';
+  import type { Snippet } from 'svelte';
 
   interface Props {
     user: BasicUserInfo;
@@ -13,9 +14,11 @@
     /** Link for the name, e.g. to the profile page. */
     href?: string;
     class?: string;
+    /** Extra content at the bottom of the card. */
+    children?: Snippet;
   }
 
-  let { user, profile, href, class: className }: Props = $props();
+  let { user, profile, href, class: className, children }: Props = $props();
 
   const pronouns = $derived(profile?.pronouns);
   const bio = $derived(profile?.bio);
@@ -80,5 +83,7 @@
         {/each}
       </ul>
     {/if}
+
+    {@render children?.()}
   </Card.Content>
 </Card.Root>
