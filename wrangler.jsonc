@@ -1,9 +1,9 @@
 /**
  * Cloudflare Workers configuration (Workers Builds, WORKERS_CI=1).
  *
- * Auto-discovered by wrangler and by @sveltejs/adapter-cloudflare, which picks
- * Workers output over Pages output because this declares `main`/`assets` and no
- * `pages_build_output_dir`. Deploy with a plain `wrangler deploy`.
+ * Read by @sveltejs/adapter-cloudflare, which sets the Worker entry and the assets directory itself.
+ * The build writes the final config and points `wrangler deploy` at it through .wrangler/deploy/config.json.
+ * Deploy with a plain `wrangler deploy`.
  *
  * For more details on how to configure Wrangler, refer to:
  * https://developers.cloudflare.com/workers/wrangler/configuration/
@@ -11,7 +11,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "openshock-app",
-  "main": ".svelte-kit/cloudflare/_worker.js",
   "compatibility_date": "2026-07-24",
   "compatibility_flags": ["nodejs_compat"],
   /**
@@ -22,7 +21,6 @@
   "preview_urls": false,
   "assets": {
     "binding": "ASSETS",
-    "directory": ".svelte-kit/cloudflare",
   },
   "observability": {
     "enabled": true,
