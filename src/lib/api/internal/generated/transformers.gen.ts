@@ -3,6 +3,7 @@
 import { Temporal } from 'temporal-polyfill';
 
 import type {
+  AccountGetPendingActivationResponse,
   AdminConfigurationListResponse,
   AdminCreateAutomationTokenResponse,
   AdminGetAdminAuditLogResponse,
@@ -597,11 +598,6 @@ export const adminConfigurationListResponseTransformer = async (
   return data;
 };
 
-const adminUserViewUserActivationRequestSchemaResponseTransformer = (data: any) => {
-  data.createdAt = Temporal.Instant.from(data.createdAt);
-  return data;
-};
-
 const adminUserViewUserDeactivationSchemaResponseTransformer = (data: any) => {
   if (data.scheduledDeletionTime) {
     data.scheduledDeletionTime = Temporal.Instant.from(data.scheduledDeletionTime);
@@ -659,11 +655,6 @@ const adminUserViewSchemaResponseTransformer = (data: any) => {
   data.createdAt = Temporal.Instant.from(data.createdAt);
   if (data.activatedAt) {
     data.activatedAt = Temporal.Instant.from(data.activatedAt);
-  }
-  if (data.activationRequest) {
-    data.activationRequest = adminUserViewUserActivationRequestSchemaResponseTransformer(
-      data.activationRequest
-    );
   }
   if (data.deactivation) {
     data.deactivation = adminUserViewUserDeactivationSchemaResponseTransformer(data.deactivation);
@@ -839,6 +830,18 @@ export const adminListWebhooksResponseTransformer = async (
   data: any
 ): Promise<AdminListWebhooksResponse> => {
   data = data.map((item: any) => webhookDtoSchemaResponseTransformer(item));
+  return data;
+};
+
+const pendingActivationResponseSchemaResponseTransformer = (data: any) => {
+  data.resendAvailableAt = Temporal.Instant.from(data.resendAvailableAt);
+  return data;
+};
+
+export const accountGetPendingActivationResponseTransformer = async (
+  data: any
+): Promise<AccountGetPendingActivationResponse> => {
+  data = pendingActivationResponseSchemaResponseTransformer(data);
   return data;
 };
 

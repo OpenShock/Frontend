@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { accountLoginV2 } from '#lib/api/index.js';
+  import { accountGetPendingActivation, accountLoginV2 } from '#lib/api/index.js';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
@@ -21,8 +22,7 @@
   import { userState } from '#lib/state/user-state.svelte.js';
   import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
   import { getOAuthErrorMessage } from '#lib/auth/oauth-errors.js';
-  import { MailCheck, KeyRound } from '@lucide/svelte';
-  import ResendActivationButton from '#lib/components/auth/resend-activation-button.svelte';
+  import { MailX, KeyRound } from '@lucide/svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
 
@@ -30,28 +30,37 @@
 
   let oauthError = $state<string>();
 
-  // Shown after an OAuth signup that still needs activation, and whenever a login attempt (password or
-  // OAuth) hits an unactivated account - the API (re)sends the activation email in that case, rate limited.
-  let activationPending = $state(false);
-  // Picks the wording; the resend button shows itself whenever this browser holds the resend cookie.
-  let activationFromSignup = $state(false);
+  // Set when a login hits an unactivated account that this browser can't complete a signup for.
+  // These are accounts left unactivated by the move to activation codes; only an admin can activate them.
+  let notActivated = $state(false);
   // Set when a password login hits an account that was created through OAuth and has no password.
   let oauthOnly = $state(false);
 
   consumeSearchParam('error', (code) => {
     if (code === 'accountNotActivated') {
-      activationPending = true;
+      notActivated = true;
       return;
     }
     oauthError = code;
   });
 
-  consumeSearchParam('message', (msg) => {
-    if (msg === 'signup-success') {
-      activationPending = true;
-      activationFromSignup = true;
+  // The password is the one an unfinished signup was started with.
+  // The API has let this browser enter that signup's code and mailed a new one, so continue there.
+  // Without a signup to continue, the account is one only an admin can activate.
+  // Any other failure leaves that unknown, so it is only reported and signing in again retries.
+  async function resumeSignup() {
+    try {
+      await accountGetPendingActivation();
+    } catch (error) {
+      await handleApiError(error, {
+        'Account.Activation.NotFound': () => {
+          notActivated = true;
+        },
+      });
+      return;
     }
-  });
+    await goto(resolve('activate'));
+  }
 
   let usernameOrEmail = $state('');
   let password = $state('');
@@ -69,8 +78,7 @@
     }
 
     // A new attempt may be for a different account; only re-show the notice if this one is unactivated too.
-    activationPending = false;
-    activationFromSignup = false;
+    notActivated = false;
     oauthOnly = false;
     usernameError = null;
     passwordError = null;
@@ -92,9 +100,10 @@
       await gotoQueryRedirectOrFallback('home');
     } catch (error) {
       turnstile?.reset();
+      let pendingSignup = false;
       await handleApiError(error, {
         'Account.AccountNotActivated': () => {
-          activationPending = true;
+          pendingSignup = true;
         },
         'Account.OAuthOnly': () => {
           oauthOnly = true;
@@ -111,6 +120,7 @@
           return usernameError !== null || passwordError !== null;
         },
       });
+      if (pendingSignup) await resumeSignup();
     }
   }
 
@@ -139,20 +149,13 @@
     </Card.Description>
   </Card.Header>
   <Card.Content>
-    {#if activationPending}
+    {#if notActivated}
       <div
         class="bg-muted text-foreground mb-4 flex items-start gap-3 rounded-md border p-3 text-sm"
-        role="status"
+        role="alert"
       >
-        <MailCheck class="mt-0.5 size-4 shrink-0" />
-        <div class="flex flex-col items-start gap-1">
-          {#if activationFromSignup}
-            <p>{m.auth_login_activation_after_signup()}</p>
-          {:else}
-            <p>{m.auth_login_activation_pending()}</p>
-          {/if}
-          <ResendActivationButton class="h-auto px-0" />
-        </div>
+        <MailX class="mt-0.5 size-4 shrink-0" />
+        <p>{m.auth_login_not_activated()}</p>
       </div>
     {/if}
     {#if oauthOnly}

@@ -131,15 +131,21 @@ async function handleResponseError(error: ResponseError, handlers: ProblemHandle
     _onUnauthorized?.();
   }
 
-  if (error instanceof RateLimitError) {
-    toast.error(m.error_too_many_requests(), { description: formatRetryAfter(error.retryAfterMs) });
-    return;
-  }
-
   // The HTTP client already consumed and parsed the response body before this
   // error was constructed, so we read it from `error.body` rather than calling
   // `response.json()` (which would throw "Body has already been consumed").
   const problem = error.body;
+
+  // The API's rate limiter answers in plain text.
+  // A 429 carrying a known problem type is a domain limit, such as too many activation emails, and is handled like any other problem.
+  if (
+    error instanceof RateLimitError &&
+    !(isProblemDetails(problem) && isKnownProblemType(problem.type))
+  ) {
+    toast.error(m.error_too_many_requests(), { description: formatRetryAfter(error.retryAfterMs) });
+    return;
+  }
+
   if (!isProblemDetails(problem)) {
     console.error('Content json is not a valid problemdetails object', problem);
     toast.error(m.error_unexpected_response(), { description: `HTTP ${response.status}` });
