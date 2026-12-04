@@ -1,4 +1,5 @@
 /// <reference types="temporal-polyfill/global" />
+import type { PageMeta } from '#lib/metadata.js';
 import type { TurnstileInstance } from '#lib/types/TurnstileInstance.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
@@ -7,7 +8,9 @@ declare global {
   namespace App {
     // interface Error {}
     // interface Locals {}
-    // interface PageData {}
+    interface PageData {
+      meta?: PageMeta;
+    }
     // interface PageState {}
     // interface Platform {}
   }

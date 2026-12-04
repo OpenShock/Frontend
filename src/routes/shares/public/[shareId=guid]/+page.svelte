@@ -3,13 +3,17 @@
   import { publicGetPublicShare } from '#lib/api/index.js';
   import type { PublicShareResponse } from '#lib/api/index.js';
   import { page } from '$app/state';
+  import { browser } from '$app/env';
   import { Container, PageLoading } from '@openshock/svelte-core/components';
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
 
   let shareData = $state<PublicShareResponse | null>(null);
-  let details = $state<Promise<PublicShareResponse>>(getShareDetails());
+  // The server only renders the loading state, so the request runs in the browser alone.
+  let details = $state<Promise<PublicShareResponse>>(
+    browser ? getShareDetails() : new Promise(() => {})
+  );
 
   registerBreadcrumbs(() => [
     { label: m.sidebar_public_shares(), href: 'shares/public' },

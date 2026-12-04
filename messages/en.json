@@ -688,6 +688,9 @@
   "public_profile_not_found_desc": "This user does not exist or has not made their profile public.",
   "public_profile_no_default_share": "{{name}} has not picked a public share to show here yet.",
   "public_profile_share_failed": "The public share could not be loaded.",
+  "public_profile_meta_title_pronouns": "{{name}} ({{pronouns}})",
+  "public_profile_meta_desc": "{{name}}'s profile on {{siteName}}",
+  "public_meta_avatar_alt": "{{name}}'s avatar",
 
   "common_retry": "Retry",
   "common_never_used": "Never used",
@@ -871,6 +874,7 @@
   "public_share_expired": "Expired",
   "public_share_no_expiry": "No expiry",
   "public_share_label": "Public Share",
+  "public_share_meta_desc": "A public share by {{name}} on {{siteName}}",
   "public_share_toast_created": "Created new public share",
   "public_share_create_title": "Create public share",
   "public_share_toast_deleted": "Deleted public share",

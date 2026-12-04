@@ -4,6 +4,7 @@
   import type { PublicShareResponse, PublicUserProfileResponse } from '#lib/api/index.js';
   import { RotateCw, UserX } from '@lucide/svelte';
   import { page } from '$app/state';
+  import { browser } from '$app/env';
   import { Container, EmptyState, PageLoading } from '@openshock/svelte-core/components';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import AuthorProfileCard from '#lib/components/public-share/AuthorProfileCard.svelte';
@@ -21,8 +22,10 @@
 
   let loaded = $state<Loaded>(null);
   let attempt = $state(0);
+  // The server only renders the loading state, so the request runs in the browser alone.
   let request = $derived.by(() => {
     void attempt;
+    if (!browser) return new Promise<Loaded>(() => {});
     return load(page.params.username ?? '');
   });
 

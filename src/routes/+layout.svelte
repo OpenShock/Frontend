@@ -2,7 +2,7 @@
   import { m } from '#lib/paraglide/messages.js';
   import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
   import { page } from '$app/state';
-  import { PUBLIC_DEVELOPMENT_BANNER } from '$app/env/public';
+  import { PUBLIC_DEVELOPMENT_BANNER, PUBLIC_SITE_NAME } from '$app/env/public';
   import {
     BasicTags,
     OpenGraphTags,
@@ -30,7 +30,7 @@
 
   let { children, data }: Props = $props();
 
-  let meta = $derived(buildMetaData(page.url));
+  let meta = $derived(buildMetaData(page.url, page.data.meta));
 
   const mobile = new IsMobile();
   // Seeded from the sidebar:state cookie (read in +layout.server.ts) so SSR
@@ -42,8 +42,20 @@
 </script>
 
 <BasicTags {...meta} />
-<OpenGraphTags type="website" {...meta} url={page.url.origin} metaLocale={openGraphLocale()} />
-<TwitterSummaryTags type="summary" {...meta} site="@OpenShockORG" creator="@OpenShockORG" />
+<OpenGraphTags {...meta} siteName={PUBLIC_SITE_NAME} metaLocale={openGraphLocale()} />
+<svelte:head>
+  {#if meta.type === 'profile' && meta.username}
+    <meta property="profile:username" content={meta.username} />
+  {/if}
+</svelte:head>
+<TwitterSummaryTags
+  type="summary"
+  title={meta.title}
+  description={meta.description}
+  image={meta.image}
+  site="@OpenShockORG"
+  creator="@OpenShockORG"
+/>
 
 <Toaster position="top-center" />
 
