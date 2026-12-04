@@ -14,6 +14,12 @@
   "main": ".svelte-kit/cloudflare/_worker.js",
   "compatibility_date": "2026-07-24",
   "compatibility_flags": ["nodejs_compat"],
+  /**
+   * Served only on the custom domains attached in the dashboard. Both default to true, so
+   * leaving them out re-enables the *.workers.dev URLs on every deploy.
+   */
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "binding": "ASSETS",
     "directory": ".svelte-kit/cloudflare",
@@ -63,4 +69,15 @@
    * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
    */
   // "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
+  /**
+   * Environments. Each one deploys as its own Worker: `wrangler deploy --env <name>`.
+   * https://developers.cloudflare.com/workers/wrangler/environments/
+   */
+  "env": {
+    // openshock.dev, deployed from `develop`. Keeps preview URLs for testing versions.
+    "dev": {
+      "name": "openshock-app-dev",
+      "preview_urls": true,
+    },
+  },
 }

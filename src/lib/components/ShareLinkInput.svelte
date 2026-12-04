@@ -21,9 +21,11 @@
     path: Path;
     class?: string;
     icon?: Snippet;
+    /** Allow the one-time domain picker callout, off where the viewer does not own the link. */
+    intro?: boolean;
   }
 
-  let { path, class: className, icon }: Props = $props();
+  let { path, class: className, icon, intro = true }: Props = $props();
 
   const bases = getShortLinkBases();
   const clip = useClipboard();
@@ -54,7 +56,7 @@
   );
 
   onMount(() => {
-    if (bases.length < 2 || shareLinkIntroDismissed.value) return;
+    if (!intro || bases.length < 2 || shareLinkIntroDismissed.value) return;
     if (shareLinkIntroOwner.current === null) shareLinkIntroOwner.current = introId;
     return () => {
       if (shareLinkIntroOwner.current === introId) shareLinkIntroOwner.current = null;

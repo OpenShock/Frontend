@@ -27,6 +27,7 @@
   import { ArrowLeft, Trash2 } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
+  import GlobalLimitsCard from './global-limits-card.svelte';
 
   let shocker = $state<ShockerWithDevice | null>(null);
   let loadError = $state(false);
@@ -181,6 +182,12 @@
           </Button>
         </Card.Footer>
       </Card.Root>
+
+      <GlobalLimitsCard
+        shockerId={shocker.id}
+        bind:permissions={shocker.permissions}
+        bind:limits={shocker.limits}
+      />
 
       <Card.Root class="border-destructive/30">
         <Card.Header>

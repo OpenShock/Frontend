@@ -14,9 +14,10 @@
     shockerId: string;
     liveState: LiveShockerState;
     connection: LiveDeviceConnection;
+    maxIntensity?: number | null;
   }
 
-  let { shockerId, liveState, connection }: Props = $props();
+  let { shockerId, liveState, connection, maxIntensity }: Props = $props();
 
   const types = [
     { type: ControlType.Sound, Icon: Volume2 },
@@ -47,5 +48,9 @@
 
 <!-- Live Slider -->
 <div class="h-[200px] w-full">
-  <LiveSlider {liveState} onRelease={() => connection.sendFrame(shockerId, 0, liveState.type)} />
+  <LiveSlider
+    {liveState}
+    maxIntensity={maxIntensity ?? undefined}
+    onRelease={() => connection.sendFrame(shockerId, 0, liveState.type)}
+  />
 </div>

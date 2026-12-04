@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '#lib/paraglide/messages.js';
   import type { PublicShareDevice } from '#lib/api/index.js';
   import SharedShocker from './SharedShocker.svelte';
 
@@ -11,14 +12,14 @@
   let { shareId, device = $bindable(), onShockerRemoved }: Props = $props();
 </script>
 
-<section class="flex flex-col gap-3">
-  <div class="flex items-center gap-3 px-1">
-    <h2 class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-      {device.name}
-    </h2>
-    <span class="bg-border h-px flex-1"></span>
+<section class="flex w-full flex-col gap-3">
+  <div class="flex items-center gap-2">
+    <h3 class="text-lg font-semibold">{device.name}</h3>
+    <span class="text-muted-foreground text-xs">
+      {m.shockers_count({ count: device.shockers.length })}
+    </span>
   </div>
-  <div class="flex flex-row flex-wrap justify-center gap-5">
+  <div class="grid w-full grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
     {#each device.shockers ?? [] as shocker, i (shocker.id)}
       <SharedShocker {shareId} bind:shocker={device.shockers[i]} onRemoved={onShockerRemoved} />
     {/each}

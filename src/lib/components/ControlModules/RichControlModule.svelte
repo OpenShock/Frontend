@@ -25,21 +25,36 @@
   let duration = $state(ControlDurationDefault);
   const { active } = useShockerEvents(() => shocker.id);
 
+  // Global shocker limits cap the owner's own controls too.
+  const maxIntensity = $derived(shocker.limits.intensity ?? ControlIntensityProps.max);
+  const maxDuration = $derived(
+    shocker.limits.duration != null ? shocker.limits.duration / 1000 : ControlDurationProps.max
+  );
+  const clampedIntensity = $derived(Math.min(intensity, maxIntensity));
+  const clampedDuration = $derived(Math.min(duration, maxDuration));
+  const disabledControls = $derived<Partial<Record<ControlType, boolean>>>({
+    [ControlType.Sound]: !shocker.permissions.sound,
+    [ControlType.Vibrate]: !shocker.permissions.vibrate,
+    [ControlType.Shock]: !shocker.permissions.shock,
+  });
+
   function ctrl(type: ControlType) {
     const conn = getConnection();
     if (!conn) return;
-    serializeControlMessages(conn, [{ id: shocker.id, type, intensity, duration }]);
+    serializeControlMessages(conn, [
+      { id: shocker.id, type, intensity: clampedIntensity, duration: clampedDuration },
+    ]);
   }
 </script>
 
 <!-- Sliders -->
 <div class="grid grid-cols-[24px_128px_40px] items-center gap-1 text-center">
   <Signal />
-  <input type="range" bind:value={intensity} {...ControlIntensityProps} />
-  <p>{intensity}%</p>
+  <input type="range" bind:value={intensity} {...ControlIntensityProps} max={maxIntensity} />
+  <p>{clampedIntensity}%</p>
   <Timer />
-  <input type="range" bind:value={duration} {...ControlDurationProps} />
-  <p>{formatDurationSeconds(duration)}</p>
+  <input type="range" bind:value={duration} {...ControlDurationProps} max={maxDuration} />
+  <p>{formatDurationSeconds(clampedDuration)}</p>
 </div>
 <!-- Buttons -->
-<ActionButtons {ctrl} {duration} {active} {disabled} />
+<ActionButtons {ctrl} duration={clampedDuration} {active} {disabled} {disabledControls} />
