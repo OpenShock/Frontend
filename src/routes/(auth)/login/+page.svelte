@@ -47,11 +47,16 @@
   // The password is the one an unfinished signup was started with.
   // The API has let this browser enter that signup's code and mailed a new one, so continue there.
   // Without a signup to continue, the account is one only an admin can activate.
+  // Any other failure leaves that unknown, so it is only reported and signing in again retries.
   async function resumeSignup() {
     try {
       await accountGetPendingActivation();
-    } catch {
-      notActivated = true;
+    } catch (error) {
+      await handleApiError(error, {
+        'Account.Activation.NotFound': () => {
+          notActivated = true;
+        },
+      });
       return;
     }
     await goto(resolve('activate'));

@@ -81,6 +81,8 @@
   "auth_activate_resend_exhausted": "No more codes can be sent today. Try again tomorrow.",
   "auth_activate_none": "This browser has no signup waiting for a code. Sign in with the password or provider you signed up with to get a new code here, or sign up again.",
   "auth_activate_gone": "The email address or username was taken while your signup was waiting. Please sign up again.",
+  "auth_activate_load_failed": "Your signup could not be checked. Please try again.",
+  "auth_activate_retry": "Try again",
   "auth_activate_sign_in": "Sign in",
   "auth_activate_sign_up": "Sign up",
   "auth_activate_toast_success": "Account activated",

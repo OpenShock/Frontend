@@ -26,7 +26,8 @@
   const CODE_LENGTH = GROUP_LENGTH * 2;
 
   // 'none': this browser holds no signup. 'gone': the email or username was taken while it waited.
-  let status = $state<'loading' | 'ready' | 'none' | 'gone'>('loading');
+  // 'error': the signup could not be looked up, so whether it exists is unknown.
+  let status = $state<'loading' | 'ready' | 'none' | 'gone' | 'error'>('loading');
   let pending = $state<PendingActivationResponse | null>(null);
 
   let code = $state('');
@@ -49,9 +50,25 @@
       pending = await accountGetPendingActivation();
       status = 'ready';
     } catch (error) {
-      status = 'none';
-      await handleApiError(error, { 'Account.Activation.NotFound': () => true });
+      let notFound = false;
+      await handleApiError(error, {
+        'Account.Activation.NotFound': () => {
+          notFound = true;
+        },
+      });
+      if (notFound) {
+        pending = null;
+        status = 'none';
+      } else if (pending === null) {
+        status = 'error';
+      }
+      // A failed refresh keeps the signup on screen: nothing says it is gone.
     }
+  }
+
+  async function retry() {
+    status = 'loading';
+    await load();
   }
 
   async function submit() {
@@ -132,6 +149,8 @@
         </ParaglideMessage>
       {:else if status === 'gone'}
         {m.auth_activate_gone()}
+      {:else if status === 'error'}
+        {m.auth_activate_load_failed()}
       {:else}
         {m.auth_activate_none()}
       {/if}
@@ -209,6 +228,10 @@
           {m.auth_activate_sign_in()}
         </Button>
       {/if}
+    </Card.Content>
+  {:else if status === 'error'}
+    <Card.Content>
+      <Button class="w-full" onclick={() => void retry()}>{m.auth_activate_retry()}</Button>
     </Card.Content>
   {/if}
 </Card.Root>
