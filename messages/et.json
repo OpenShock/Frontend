@@ -80,6 +80,8 @@
   "auth_activate_resend_exhausted": "Täna ei saa rohkem koode saata. Proovi homme uuesti.",
   "auth_activate_none": "Selles brauseris ei oota ükski registreerumine koodi. Logi sisse parooli või teenusepakkujaga, millega registreerusid, et saada siia uus kood, või registreeru uuesti.",
   "auth_activate_gone": "E-posti aadress või kasutajanimi võeti kasutusele, kuni sinu registreerumine ootas. Palun registreeru uuesti.",
+  "auth_activate_load_failed": "Sinu registreerumist ei õnnestunud kontrollida. Palun proovi uuesti.",
+  "auth_activate_retry": "Proovi uuesti",
   "auth_activate_sign_in": "Logi sisse",
   "auth_activate_sign_up": "Registreeru",
   "auth_activate_toast_success": "Konto on aktiveeritud",

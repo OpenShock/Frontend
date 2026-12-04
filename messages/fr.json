@@ -80,6 +80,8 @@
   "auth_activate_resend_exhausted": "Plus aucun code ne peut être envoyé aujourd'hui. Réessayez demain.",
   "auth_activate_none": "Aucune inscription n'attend de code dans ce navigateur. Connectez-vous avec le mot de passe ou le fournisseur utilisé lors de votre inscription pour recevoir un nouveau code ici, ou inscrivez-vous à nouveau.",
   "auth_activate_gone": "L'adresse e-mail ou le nom d'utilisateur a été pris pendant que votre inscription était en attente. Veuillez vous inscrire à nouveau.",
+  "auth_activate_load_failed": "Impossible de vérifier votre inscription. Veuillez réessayer.",
+  "auth_activate_retry": "Réessayer",
   "auth_activate_sign_in": "Se connecter",
   "auth_activate_sign_up": "S'inscrire",
   "auth_activate_toast_success": "Compte activé",

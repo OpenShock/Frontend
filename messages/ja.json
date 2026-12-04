@@ -79,6 +79,8 @@
   "auth_activate_resend_exhausted": "本日はこれ以上コードを送信できません。明日もう一度お試しください。",
   "auth_activate_none": "このブラウザにはコードを待っている登録がありません。登録時のパスワードまたはプロバイダーでログインすると、ここで新しいコードを受け取れます。または、もう一度登録してください。",
   "auth_activate_gone": "登録の完了を待っている間に、メールアドレスまたはユーザー名が使用されました。もう一度登録してください。",
+  "auth_activate_load_failed": "登録情報を確認できませんでした。もう一度お試しください。",
+  "auth_activate_retry": "再試行",
   "auth_activate_sign_in": "ログイン",
   "auth_activate_sign_up": "新規登録",
   "auth_activate_toast_success": "アカウントを有効化しました",

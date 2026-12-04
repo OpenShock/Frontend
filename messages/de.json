@@ -80,6 +80,8 @@
   "auth_activate_resend_exhausted": "Heute können keine weiteren Codes gesendet werden. Versuche es morgen erneut.",
   "auth_activate_none": "In diesem Browser wartet keine Registrierung auf einen Code. Melde dich mit dem Passwort oder Anbieter an, mit dem du dich registriert hast, um hier einen neuen Code zu erhalten, oder registriere dich erneut.",
   "auth_activate_gone": "Die E-Mail-Adresse oder der Benutzername wurde vergeben, während deine Registrierung gewartet hat. Bitte registriere dich erneut.",
+  "auth_activate_load_failed": "Deine Registrierung konnte nicht geprüft werden. Bitte versuche es erneut.",
+  "auth_activate_retry": "Erneut versuchen",
   "auth_activate_sign_in": "Anmelden",
   "auth_activate_sign_up": "Registrieren",
   "auth_activate_toast_success": "Konto aktiviert",

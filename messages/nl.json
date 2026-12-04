@@ -80,6 +80,8 @@
   "auth_activate_resend_exhausted": "Vandaag kunnen er geen codes meer worden verstuurd. Probeer het morgen opnieuw.",
   "auth_activate_none": "In deze browser wacht geen registratie op een code. Log in met het wachtwoord of de provider waarmee je je hebt geregistreerd om hier een nieuwe code te krijgen, of registreer je opnieuw.",
   "auth_activate_gone": "Het e-mailadres of de gebruikersnaam is in gebruik genomen terwijl je registratie wachtte. Registreer je opnieuw.",
+  "auth_activate_load_failed": "Je registratie kon niet worden gecontroleerd. Probeer het opnieuw.",
+  "auth_activate_retry": "Opnieuw proberen",
   "auth_activate_sign_in": "Inloggen",
   "auth_activate_sign_up": "Registreren",
   "auth_activate_toast_success": "Account geactiveerd",

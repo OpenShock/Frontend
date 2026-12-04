@@ -80,6 +80,8 @@
   "auth_activate_resend_exhausted": "Tänään ei voi lähettää enempää koodeja. Yritä huomenna uudelleen.",
   "auth_activate_none": "Tässä selaimessa ei ole koodia odottavaa rekisteröintiä. Kirjaudu sisään salasanalla tai palvelulla, jolla rekisteröidyit, saadaksesi uuden koodin tähän, tai rekisteröidy uudelleen.",
   "auth_activate_gone": "Sähköpostiosoite tai käyttäjänimi otettiin käyttöön, kun rekisteröintisi odotti. Rekisteröidy uudelleen.",
+  "auth_activate_load_failed": "Rekisteröintiäsi ei voitu tarkistaa. Yritä uudelleen.",
+  "auth_activate_retry": "Yritä uudelleen",
   "auth_activate_sign_in": "Kirjaudu sisään",
   "auth_activate_sign_up": "Rekisteröidy",
   "auth_activate_toast_success": "Tili aktivoitu",

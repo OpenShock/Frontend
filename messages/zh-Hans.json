@@ -79,6 +79,8 @@
   "auth_activate_resend_exhausted": "今天无法再发送激活码。请明天再试。",
   "auth_activate_none": "此浏览器中没有等待激活码的注册。使用注册时的密码或服务登录即可在此获取新的激活码，或重新注册。",
   "auth_activate_gone": "在你的注册等待期间，该邮箱或用户名已被占用。请重新注册。",
+  "auth_activate_load_failed": "无法检查你的注册。请重试。",
+  "auth_activate_retry": "重试",
   "auth_activate_sign_in": "登录",
   "auth_activate_sign_up": "注册",
   "auth_activate_toast_success": "账号已激活",
