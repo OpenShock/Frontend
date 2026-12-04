@@ -13,7 +13,9 @@
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
   import { userState } from '#lib/state/user-state.svelte.js';
   import { profilePath } from '#lib/utils/public-share.js';
+  import { profileTitle } from '#lib/metadata.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
+  import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
 
   type ShareState =
     { status: 'none' } | { status: 'loaded'; share: PublicShareResponse } | { status: 'failed' };
@@ -30,6 +32,9 @@
   });
 
   registerBreadcrumbs(() => [{ label: loaded?.response.user.name ?? page.params.username ?? '' }]);
+  registerPageTitle(() =>
+    loaded ? profileTitle(loaded.response.user.name, loaded.response.profile.pronouns) : undefined
+  );
 
   function isNotFound(error: unknown) {
     return error instanceof ResponseError && error.response.status === 404;

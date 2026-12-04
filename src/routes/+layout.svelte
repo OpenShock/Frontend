@@ -11,6 +11,7 @@
   import { SidebarProvider } from '@openshock/svelte-core/components/ui/sidebar';
   import { Toaster } from '@openshock/svelte-core/components/ui/sonner';
   import { buildMetaData } from '#lib/metadata.js';
+  import { pageTitle } from '#lib/state/page-title-state.svelte.js';
   import { openGraphLocale } from '#lib/i18n/open-graph.js';
   import { onMount, untrack, type Snippet } from 'svelte';
   import { maybePromptTelemetryConsent } from '#lib/telemetry/consent-prompt.js';
@@ -41,7 +42,7 @@
   onMount(() => maybePromptTelemetryConsent());
 </script>
 
-<BasicTags {...meta} />
+<BasicTags title={pageTitle.current ?? meta.title} description={meta.description} />
 <OpenGraphTags {...meta} siteName={PUBLIC_SITE_NAME} metaLocale={openGraphLocale()} />
 <svelte:head>
   {#if meta.type === 'profile' && meta.username}

@@ -8,12 +8,15 @@
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
+  import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
 
   let shareData = $state<PublicShareResponse | null>(null);
   // The server only renders the loading state, so the request runs in the browser alone.
   let details = $state<Promise<PublicShareResponse>>(
     browser ? getShareDetails() : new Promise(() => {})
   );
+
+  registerPageTitle(() => shareData?.name);
 
   registerBreadcrumbs(() => [
     { label: m.sidebar_public_shares(), href: 'shares/public' },

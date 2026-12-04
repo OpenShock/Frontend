@@ -4,7 +4,7 @@ import {
   publicGetPublicShareBySlug,
   publicGetUserProfile,
 } from '#lib/api/index.js';
-import { type PageMeta, toMetaAvatarUrl, toMetaDescription } from '#lib/metadata.js';
+import { type PageMeta, profileTitle, toMetaAvatarUrl, toMetaDescription } from '#lib/metadata.js';
 import { m } from '#lib/paraglide/messages.js';
 import { PUBLIC_SITE_NAME } from '$app/env/public';
 
@@ -23,13 +23,10 @@ function avatar(user: { name: string; image: string }): PageMeta['image'] {
 export async function loadProfileMeta(username: string): Promise<PageMeta | undefined> {
   try {
     const { user, profile } = await publicGetUserProfile({ ...serverRequest, path: { username } });
-    const pronouns = profile.pronouns?.trim();
     const bio = profile.bio?.trim();
     return {
       type: 'profile',
-      title: pronouns
-        ? m.public_profile_meta_title_pronouns({ name: user.name, pronouns })
-        : user.name,
+      title: profileTitle(user.name, profile.pronouns),
       description: bio
         ? toMetaDescription(bio)
         : m.public_profile_meta_desc({ name: user.name, siteName: PUBLIC_SITE_NAME }),

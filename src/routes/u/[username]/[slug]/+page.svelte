@@ -9,6 +9,7 @@
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
+  import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
   import { profilePath } from '#lib/utils/public-share.js';
 
   let shareData = $state<PublicShareResponse | null>(null);
@@ -18,6 +19,8 @@
       ? load(page.params.username ?? '', page.params.slug ?? '')
       : new Promise<PublicShareResponse | null>(() => {})
   );
+
+  registerPageTitle(() => shareData?.name);
 
   registerBreadcrumbs(() => {
     const username = shareData?.author.name ?? page.params.username ?? '';

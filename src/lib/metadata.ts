@@ -47,6 +47,12 @@ export function buildMetaData(url: ReadonlyURL, pageMeta?: PageMeta) {
   };
 }
 
+/** A profile's title in link previews and the tab: the name, with pronouns when set. */
+export function profileTitle(name: string, pronouns: string | null | undefined): string {
+  const trimmed = pronouns?.trim();
+  return trimmed ? m.public_profile_meta_title_pronouns({ name, pronouns: trimmed }) : name;
+}
+
 /** The longest description link previews show before cutting it off themselves. */
 const MAX_DESCRIPTION_LENGTH = 200;
 
