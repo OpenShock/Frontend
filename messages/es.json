@@ -174,6 +174,12 @@
   "auth_verify_continue": "Continuar al inicio de sesión",
   "auth_verify_toast_success": "Correo electrónico verificado",
   "auth_verify_in_use": "Esta dirección de correo ya está en uso",
+  "auth_verify_success_email": "Tu dirección de correo ahora es <address>{{email}}</address>.",
+  "auth_verify_failed_hint": "Solicita un enlace nuevo desde la configuración de tu cuenta.",
+  "auth_verify_in_use_hint": "Elige otra dirección en la configuración de tu cuenta.",
+  "auth_verify_missing_token_hint": "Abre de nuevo el enlace desde el correo o copia la dirección completa en tu navegador.",
+  "auth_verify_go_to_settings": "Ir a la configuración de la cuenta",
+  "auth_verify_go_home": "Volver al inicio",
 
   "common_cancel": "Cancelar",
   "common_delete": "Eliminar",

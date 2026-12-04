@@ -175,6 +175,12 @@
   "auth_verify_continue": "Continue to login",
   "auth_verify_toast_success": "Email verified",
   "auth_verify_in_use": "This email address is already in use",
+  "auth_verify_success_email": "Your email address is now <address>{{email}}</address>.",
+  "auth_verify_failed_hint": "Request a new link from your account settings.",
+  "auth_verify_in_use_hint": "Choose a different address in your account settings.",
+  "auth_verify_missing_token_hint": "Open the link again from the email, or copy the whole address into your browser.",
+  "auth_verify_go_to_settings": "Go to account settings",
+  "auth_verify_go_home": "Back to home",
 
   "common_cancel": "Cancel",
   "common_delete": "Delete",

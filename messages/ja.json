@@ -173,6 +173,12 @@
   "auth_verify_continue": "ログインへ進む",
   "auth_verify_toast_success": "メールアドレスを認証しました",
   "auth_verify_in_use": "このメールアドレスは既に使用されています",
+  "auth_verify_success_email": "メールアドレスが <address>{{email}}</address> に変更されました。",
+  "auth_verify_failed_hint": "アカウント設定から新しいリンクをリクエストしてください。",
+  "auth_verify_in_use_hint": "アカウント設定で別のアドレスを選択してください。",
+  "auth_verify_missing_token_hint": "メールからもう一度リンクを開くか、アドレス全体をブラウザにコピーしてください。",
+  "auth_verify_go_to_settings": "アカウント設定へ",
+  "auth_verify_go_home": "ホームに戻る",
 
   "common_cancel": "キャンセル",
   "common_delete": "削除",

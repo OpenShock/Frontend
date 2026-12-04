@@ -176,6 +176,12 @@
   "auth_verify_continue": "Перейти до входу",
   "auth_verify_toast_success": "Пошту підтверджено",
   "auth_verify_in_use": "Ця адреса пошти вже використовується",
+  "auth_verify_success_email": "Ваша адреса електронної пошти тепер <address>{{email}}</address>.",
+  "auth_verify_failed_hint": "Запросіть нове посилання в налаштуваннях облікового запису.",
+  "auth_verify_in_use_hint": "Виберіть іншу адресу в налаштуваннях облікового запису.",
+  "auth_verify_missing_token_hint": "Відкрийте посилання з листа ще раз або скопіюйте повну адресу в браузер.",
+  "auth_verify_go_to_settings": "До налаштувань облікового запису",
+  "auth_verify_go_home": "На головну",
 
   "common_cancel": "Скасувати",
   "common_delete": "Видалити",

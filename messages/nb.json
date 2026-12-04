@@ -174,6 +174,12 @@
   "auth_verify_continue": "Fortsett til innlogging",
   "auth_verify_toast_success": "E-postadressen er bekreftet",
   "auth_verify_in_use": "Denne e-postadressen er allerede i bruk",
+  "auth_verify_success_email": "E-postadressen din er nå <address>{{email}}</address>.",
+  "auth_verify_failed_hint": "Be om en ny lenke i kontoinnstillingene dine.",
+  "auth_verify_in_use_hint": "Velg en annen adresse i kontoinnstillingene dine.",
+  "auth_verify_missing_token_hint": "Åpne lenken på nytt fra e-posten, eller kopier hele adressen inn i nettleseren.",
+  "auth_verify_go_to_settings": "Gå til kontoinnstillinger",
+  "auth_verify_go_home": "Tilbake til start",
 
   "common_cancel": "Avbryt",
   "common_delete": "Slett",

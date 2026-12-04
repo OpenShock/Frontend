@@ -173,6 +173,12 @@
   "auth_verify_continue": "继续登录",
   "auth_verify_toast_success": "邮箱已验证",
   "auth_verify_in_use": "此邮箱已被使用",
+  "auth_verify_success_email": "你的邮箱地址现在是 <address>{{email}}</address>。",
+  "auth_verify_failed_hint": "请在账户设置中重新申请链接。",
+  "auth_verify_in_use_hint": "请在账户设置中选择其他地址。",
+  "auth_verify_missing_token_hint": "请从邮件中重新打开链接，或将完整地址复制到浏览器中。",
+  "auth_verify_go_to_settings": "前往账户设置",
+  "auth_verify_go_home": "返回首页",
 
   "common_cancel": "取消",
   "common_delete": "删除",

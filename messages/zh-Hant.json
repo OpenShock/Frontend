@@ -173,6 +173,12 @@
   "auth_verify_continue": "繼續登入",
   "auth_verify_toast_success": "電子郵件已驗證",
   "auth_verify_in_use": "此電子郵件已被使用",
+  "auth_verify_success_email": "你的電子郵件地址現在是 <address>{{email}}</address>。",
+  "auth_verify_failed_hint": "請在帳戶設定中重新申請連結。",
+  "auth_verify_in_use_hint": "請在帳戶設定中選擇其他地址。",
+  "auth_verify_missing_token_hint": "請從郵件中重新開啟連結，或將完整網址複製到瀏覽器中。",
+  "auth_verify_go_to_settings": "前往帳戶設定",
+  "auth_verify_go_home": "返回首頁",
 
   "common_cancel": "取消",
   "common_delete": "刪除",
