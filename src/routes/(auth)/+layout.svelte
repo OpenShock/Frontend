@@ -26,7 +26,7 @@
   <span class="flex items-center gap-2 self-center font-medium">
     <img class="h-8" src={asset('logo.svg')} alt={m.auth_layout_logo_alt()} />
   </span>
-  <div class="flex max-w-sm flex-col gap-6">
+  <div class="flex w-full max-w-sm flex-col gap-6">
     {@render children?.()}
   </div>
 </Container>
