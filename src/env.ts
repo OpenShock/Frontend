@@ -245,6 +245,15 @@ export const variables = defineEnvVars({
       'hidden when left empty.',
     schema: optionalUrl('PUBLIC_HANGFIRE_URL'),
   },
+  PUBLIC_HUB_SIMULATOR_URL: {
+    public: true,
+    static: true,
+    description:
+      'Full URL of the virtual hub page (embed.html of OpenShock/esp32sim), which runs real hub ' +
+      'firmware in an emulator in the browser. Shown at /hubs/simulator; the page and its link ' +
+      'are hidden when left empty. Its host must allow this site to frame it (frame-ancestors).',
+    schema: optionalUrl('PUBLIC_HUB_SIMULATOR_URL'),
+  },
   PRIVATE_BACKEND_TLS_INSECURE: {
     description:
       "INSECURE. Disables TLS certificate validation for the server's own outgoing requests, " +

@@ -1220,5 +1220,22 @@
   "error_network": "Network error occurred",
 
   "dev_banner": "This is the OpenShock <b>DEVELOPMENT</b> environment. <u>No data is saved</u>, and it is regularly overwritten by production data.",
-  "firmware_channel_bugs_warning": "This channel might contain bugs."
+  "firmware_channel_bugs_warning": "This channel might contain bugs.",
+
+  "hub_simulator_title": "Virtual hub",
+  "hub_simulator_subtitle": "Real hub firmware, running on an emulated ESP32-S3 in your browser. Nothing is sent to a real shocker.",
+  "hub_simulator_open": "Try a virtual hub",
+  "hub_simulator_unavailable": "The virtual hub is not available on this site.",
+  "hub_simulator_send_title": "Send a command",
+  "hub_simulator_send_desc": "Typed into the hub's serial console, so the firmware encodes and transmits it exactly as it would on a device.",
+  "hub_simulator_model": "Model",
+  "hub_simulator_rf_id": "RF ID",
+  "hub_simulator_type": "Type",
+  "hub_simulator_intensity": "Intensity",
+  "hub_simulator_duration": "Duration (ms)",
+  "hub_simulator_send": "Transmit",
+  "hub_simulator_received_title": "Received by the virtual shocker",
+  "hub_simulator_received_empty": "Nothing transmitted yet.",
+  "hub_simulator_status": "Status: {status}",
+  "hub_simulator_bad_check": "bad checksum"
 }
