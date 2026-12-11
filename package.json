@@ -33,7 +33,7 @@
 		"@lucide/svelte": "^1.85.0",
 		"@microsoft/signalr": "^11.0.0",
 		"@playwright/test": "^1.65.2",
-		"@sveltejs/adapter-cloudflare": "9.0.1",
+		"@sveltejs/adapter-cloudflare": "9.1.0",
 		"@sveltejs/adapter-node": "6.0.6",
 		"@sveltejs/kit": "^3.4.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.2",
