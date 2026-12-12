@@ -45,9 +45,7 @@
         <ul class="divide-y rounded-md border">
           {#each nameChanges as change (change.id)}
             <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-              <span class="min-w-0 truncate">
-                was <span class="font-medium">{change.oldName}</span>
-              </span>
+              <span class="min-w-0 truncate font-medium">{change.oldName}</span>
               <span class="text-muted-foreground text-xs" title={change.createdAt.toString()}>
                 {when(change.createdAt)}
               </span>
