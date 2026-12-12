@@ -50,6 +50,46 @@ export type AddWebhookDto = {
   url: string;
 };
 
+export type AdminHubDto = {
+  id: string;
+  name: string;
+  createdAt: Temporal.Instant;
+  owner: AdminUserRefDto;
+  shockers: Array<AdminShockerRefDto>;
+  online: null | AdminHubOnlineDto;
+};
+
+/**
+ * Live connection details of a hub that is currently online.
+ */
+export type AdminHubOnlineDto = {
+  gateway: string;
+  /**
+   * SemVer
+   */
+  firmwareVersion: string;
+  connectedAt: Temporal.Instant;
+  bootedAt: Temporal.Instant;
+  userAgent: null | string;
+  latencyMs: null | number;
+  rssi: null | number;
+  country: null | string;
+  /**
+   * IpAddress
+   *
+   * An IPv4 or IPv6 address in its textual form.
+   */
+  ip: null | string;
+  asn: null | bigint;
+  asnOrg: null | string;
+};
+
+export type AdminHubRefDto = {
+  id: string;
+  name: string;
+  createdAt: Temporal.Instant;
+};
+
 export type AdminOnlineDeviceResponse = {
   id: string;
   name: string;
@@ -89,6 +129,92 @@ export type AdminOnlineGatewayResponse = {
   load: number;
   environment: string;
   connectedHubs: number;
+};
+
+/**
+ * What an id turned out to be, and the ids and account it leads to.
+ */
+export type AdminResolvedIdDto = {
+  id: string;
+  type: AdminResolvedIdType;
+  /**
+   * The name of the thing itself. Null for kinds without one (share invites and share codes).
+   */
+  displayName: null | string;
+  /**
+   * The account the id belongs to.
+   */
+  userId: string;
+  userName: string;
+  userEmail: string;
+  /**
+   * Set when the id is a hub or something attached to one.
+   */
+  hubId: null | string;
+  /**
+   * Set when the id is a shocker or something attached to one.
+   */
+  shockerId: null | string;
+};
+
+export const AdminResolvedIdType = {
+  User: 'User',
+  Hub: 'Hub',
+  Shocker: 'Shocker',
+  ApiToken: 'ApiToken',
+  PublicShare: 'PublicShare',
+  UserShareInvite: 'UserShareInvite',
+  ShockerShareCode: 'ShockerShareCode',
+} as const;
+
+export type AdminResolvedIdType = (typeof AdminResolvedIdType)[keyof typeof AdminResolvedIdType];
+
+export type AdminShockerDto = {
+  id: string;
+  name: string;
+  model: ShockerModelType;
+  rfId: number;
+  isPaused: boolean;
+  createdAt: Temporal.Instant;
+  hub: AdminHubRefDto;
+  owner: AdminUserRefDto;
+};
+
+export type AdminShockerRefDto = {
+  id: string;
+  name: string;
+  model: ShockerModelType;
+  rfId: number;
+  isPaused: boolean;
+  createdAt: Temporal.Instant;
+};
+
+export type AdminUserRefDto = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type AdminUsersView = {
+  id: string;
+  name: string;
+  email: string;
+  passwordHashType: null | PasswordHashingAlgorithm;
+  roles: Array<RoleType>;
+  createdAt: Temporal.Instant;
+  activatedAt: null | Temporal.Instant;
+  createdByAutomationTokenId: null | string;
+  deactivatedAt: null | Temporal.Instant;
+  deactivatedByUserId: null | string;
+  apiTokenCount: number;
+  passwordResetCount: number;
+  shockerUserShareCount: number;
+  shockerPublicShareCount: number;
+  emailChangeRequestCount: number;
+  nameChangeRequestCount: number;
+  deviceCount: number;
+  shockerCount: number;
+  shockerControlLogCount: number;
 };
 
 export type AdminUserView = {
@@ -165,28 +291,6 @@ export type AdminUserViewUserDeactivation = {
 export type AdminUserViewUserRef = {
   id: string;
   name: string;
-};
-
-export type AdminUsersView = {
-  id: string;
-  name: string;
-  email: string;
-  passwordHashType: null | PasswordHashingAlgorithm;
-  roles: Array<RoleType>;
-  createdAt: Temporal.Instant;
-  activatedAt: null | Temporal.Instant;
-  createdByAutomationTokenId: null | string;
-  deactivatedAt: null | Temporal.Instant;
-  deactivatedByUserId: null | string;
-  apiTokenCount: number;
-  passwordResetCount: number;
-  shockerUserShareCount: number;
-  shockerPublicShareCount: number;
-  emailChangeRequestCount: number;
-  nameChangeRequestCount: number;
-  deviceCount: number;
-  shockerCount: number;
-  shockerControlLogCount: number;
 };
 
 export const AuditAction = {
@@ -338,15 +442,15 @@ export type AuditMetadataAutomationTokenUsedMetadata = {
   flow: string;
 };
 
-export type AuditMetadataEmailChangeRequestedMetadata = {
-  t?: 'emailChangeRequested';
-  newEmail: string;
-};
-
 export type AuditMetadataEmailChangedMetadata = {
   t?: 'emailChanged';
   old: string;
   new: string;
+};
+
+export type AuditMetadataEmailChangeRequestedMetadata = {
+  t?: 'emailChangeRequested';
+  newEmail: string;
 };
 
 export type AuditMetadataLoginMetadata = {
@@ -578,6 +682,17 @@ export type ControlStatChangesResponse = {
   users: Array<UserControlStatTotals>;
 };
 
+export type ControlStatsResponse = {
+  /**
+   * Activity on shockers you own.
+   */
+  received: ReceivedControlStats;
+  /**
+   * Activity you sent to shockers, your own included.
+   */
+  given: GivenControlStats;
+};
+
 /**
  * Aggregated activity of one control type, split by whether it was live control.
  */
@@ -594,17 +709,6 @@ export type ControlStatTotals = {
    */
   averageIntensity: number;
   maxIntensity: number;
-};
-
-export type ControlStatsResponse = {
-  /**
-   * Activity on shockers you own.
-   */
-  received: ReceivedControlStats;
-  /**
-   * Activity you sent to shockers, your own included.
-   */
-  given: GivenControlStats;
 };
 
 export const ControlType = {
@@ -627,6 +731,17 @@ export type CreateAutomationTokenDto = {
   autoCleanupAfter?: null | string;
 };
 
+export type CreatedAutomationTokenDto = {
+  id: string;
+  name: string;
+  secret: string;
+  types: Array<AutomationTokenType>;
+  createdAt: Temporal.Instant;
+  lastRotatedAt?: null | Temporal.Instant;
+  autoCleanupUsers?: boolean;
+  autoCleanupAfter?: null | string;
+};
+
 export type CreateShareRequest = {
   shockers: Array<ShockerPermLimitPairWithId>;
   user?: null | string;
@@ -640,17 +755,6 @@ export type CreateTokenRequestV2 = {
    * Per-token shocker control configuration. Required: a request without it is rejected.
    */
   shockerControl: ShockerControlSettings;
-};
-
-export type CreatedAutomationTokenDto = {
-  id: string;
-  name: string;
-  secret: string;
-  types: Array<AutomationTokenType>;
-  createdAt: Temporal.Instant;
-  lastRotatedAt?: null | Temporal.Instant;
-  autoCleanupUsers?: boolean;
-  autoCleanupAfter?: null | string;
 };
 
 export type DailyControlStats = {
@@ -877,14 +981,14 @@ export type LegacyDataResponseOfArrayOfLogEntry = {
   data: Array<LogEntry>;
 };
 
-export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
-  message: string;
-  data: Array<OwnPublicShareResponse>;
-};
-
 export type LegacyDataResponseOfArrayOfOwnerShockerResponse = {
   message: string;
   data: Array<OwnerShockerResponse>;
+};
+
+export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
+  message: string;
+  data: Array<OwnPublicShareResponse>;
 };
 
 export type LegacyDataResponseOfArrayOfShareCodeInfo = {
@@ -905,6 +1009,11 @@ export type LegacyDataResponseOfArrayOfShockerResponse = {
 export type LegacyDataResponseOfBackendInfoResponse = {
   message: string;
   data: BackendInfoResponse;
+};
+
+export type LegacyDataResponseOfboolean = {
+  message: string;
+  data: boolean;
 };
 
 export type LegacyDataResponseOfDeviceSelfResponse = {
@@ -967,11 +1076,6 @@ export type LegacyDataResponseOfShockerWithDevice = {
 export type LegacyDataResponseOfStatsResponse = {
   message: string;
   data: StatsResponse;
-};
-
-export type LegacyDataResponseOfboolean = {
-  message: string;
-  data: boolean;
 };
 
 export type LegacyDataResponseOfstring = {
@@ -1116,6 +1220,13 @@ export const OtaUpdateStatus = {
 
 export type OtaUpdateStatus = (typeof OtaUpdateStatus)[keyof typeof OtaUpdateStatus];
 
+export type OwnerShockerResponse = {
+  id: string;
+  name: string;
+  image: string;
+  devices: Array<SharedDevice>;
+};
+
 export type OwnPublicShareResponse = {
   id: string;
   name: string;
@@ -1131,13 +1242,6 @@ export type OwnUserProfileResponse = {
   bio: null | string;
   socials: Array<UserProfileSocial>;
   defaultPublicShareId: null | string;
-};
-
-export type OwnerShockerResponse = {
-  id: string;
-  name: string;
-  image: string;
-  devices: Array<SharedDevice>;
 };
 
 /**
@@ -1414,6 +1518,10 @@ export type RemoveUserSharesResponse = {
   affectedRecords: number;
 };
 
+export type RenameShockerRequestBody = {
+  name: string;
+};
+
 export type ReportTokensRequest = {
   turnstileResponse: string;
   secrets: Array<string>;
@@ -1471,6 +1579,20 @@ export type ShareCodeInfo = {
   createdOn: Temporal.Instant;
 };
 
+export type SharedDevice = {
+  id: string;
+  name: string;
+  shockers: Array<SharedShocker>;
+};
+
+export type SharedShocker = {
+  id: string;
+  name: string;
+  isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
+};
+
 export type ShareInfo = {
   sharedWith: BasicUserInfo;
   createdOn: Temporal.Instant;
@@ -1485,20 +1607,6 @@ export type ShareInviteBaseDetails = {
   createdAt: Temporal.Instant;
   owner: BasicUserInfo;
   sharedWith: null | BasicUserInfo;
-};
-
-export type SharedDevice = {
-  id: string;
-  name: string;
-  shockers: Array<SharedShocker>;
-};
-
-export type SharedShocker = {
-  id: string;
-  name: string;
-  isPaused: boolean;
-  permissions: ShockerPermissions;
-  limits: ShockerLimits;
 };
 
 /**
@@ -1539,6 +1647,13 @@ export const ShockerModelType = {
 
 export type ShockerModelType = (typeof ShockerModelType)[keyof typeof ShockerModelType];
 
+export type ShockerPermissions = {
+  vibrate: boolean;
+  sound: boolean;
+  shock: boolean;
+  live?: boolean;
+};
+
 export type ShockerPermLimitPair = {
   permissions: ShockerPermissions;
   limits: ShockerLimits;
@@ -1555,13 +1670,6 @@ export type ShockerPermLimitPairWithIdAndName = {
   id?: string;
   permissions: ShockerPermissions;
   limits: ShockerLimits;
-};
-
-export type ShockerPermissions = {
-  vibrate: boolean;
-  sound: boolean;
-  shock: boolean;
-  live?: boolean;
 };
 
 export type ShockerResponse = {
@@ -1655,6 +1763,15 @@ export type TokenResponseV2 = {
   shockerControl: ShockerControlSettings;
 };
 
+export type UserControlStats = {
+  /**
+   * Null for guests (public shares).
+   */
+  userId: null | string;
+  user: null | BasicUserInfo;
+  stats: Array<ControlStatTotals>;
+};
+
 /**
  * Lifetime totals of one user, the same views as ControlStatsResponse without breakdowns.
  */
@@ -1670,14 +1787,13 @@ export type UserControlStatTotals = {
   given: Array<ControlStatTotals>;
 };
 
-export type UserControlStats = {
-  /**
-   * Null for guests (public shares).
-   */
-  userId: null | string;
-  user: null | BasicUserInfo;
-  stats: Array<ControlStatTotals>;
-};
+export const UsernameAvailability = {
+  Available: 'Available',
+  Taken: 'Taken',
+  Invalid: 'Invalid',
+} as const;
+
+export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
 
 export type UserNameBlacklistDto = {
   id: string;
@@ -1685,6 +1801,27 @@ export type UserNameBlacklistDto = {
   matchType: MatchTypeEnum;
   createdAt: Temporal.Instant;
 };
+
+export type UsernameCheckResponse = {
+  availability: UsernameAvailability;
+  error?: null | UsernameError;
+};
+
+export type UsernameError = {
+  message: string;
+  type: UsernameErrorType;
+};
+
+export const UsernameErrorType = {
+  TooShort: 'TooShort',
+  TooLong: 'TooLong',
+  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
+  ResembleEmail: 'ResembleEmail',
+  ObnoxiousCharacters: 'ObnoxiousCharacters',
+  Blacklisted: 'Blacklisted',
+} as const;
+
+export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type UserPatchDto = {
   name?: null | string;
@@ -1739,35 +1876,6 @@ export type UserShareInfo = {
    */
   paused: number;
 };
-
-export const UsernameAvailability = {
-  Available: 'Available',
-  Taken: 'Taken',
-  Invalid: 'Invalid',
-} as const;
-
-export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
-
-export type UsernameCheckResponse = {
-  availability: UsernameAvailability;
-  error?: null | UsernameError;
-};
-
-export type UsernameError = {
-  message: string;
-  type: UsernameErrorType;
-};
-
-export const UsernameErrorType = {
-  TooShort: 'TooShort',
-  TooLong: 'TooLong',
-  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
-  ResembleEmail: 'ResembleEmail',
-  ObnoxiousCharacters: 'ObnoxiousCharacters',
-  Blacklisted: 'Blacklisted',
-} as const;
-
-export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type V2UserShares = {
   outgoing: Array<V2UserSharesListItem>;
@@ -3382,6 +3490,85 @@ export type IntegrationsGetControlStatChangesResponses = {
 export type IntegrationsGetControlStatChangesResponse =
   IntegrationsGetControlStatChangesResponses[keyof IntegrationsGetControlStatChangesResponses];
 
+export type DeviceGetLiveControlGatewayV2Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    version?: number;
+  };
+  url: '/2/device/assignLCG';
+};
+
+export type DeviceGetLiveControlGatewayV2Errors = {
+  /**
+   * Bad Request
+   */
+  400: OpenShockProblem;
+  /**
+   * Unable to find suitable LCG node
+   */
+  503: OpenShockProblem;
+};
+
+export type DeviceGetLiveControlGatewayV2Error =
+  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
+
+export type DeviceGetLiveControlGatewayV2Responses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LcgNodeResponseV2;
+};
+
+export type DeviceGetLiveControlGatewayV2Response =
+  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
+
+export type DeviceGetSelfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/device/self';
+};
+
+export type DeviceGetSelfResponses = {
+  /**
+   * The device information was successfully retrieved.
+   */
+  200: LegacyDataResponseOfDeviceSelfResponse;
+};
+
+export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
+
+export type DevicePairData = {
+  body?: never;
+  path: {
+    /**
+     * The pair code to pair with.
+     */
+    pairCode: string;
+  };
+  query?: never;
+  url: '/1/device/pair/{pairCode}';
+};
+
+export type DevicePairErrors = {
+  /**
+   * No such pair code exists
+   */
+  404: OpenShockProblem;
+};
+
+export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
+
+export type DevicePairResponses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LegacyDataResponseOfstring;
+};
+
+export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
+
 export type DevicesOtaGetOtaUpdateHistoryData = {
   body?: never;
   path: {
@@ -3530,10 +3717,6 @@ export type DevicesRegenerateDeviceTokenErrors = {
    * Device does not exist
    */
   404: OpenShockProblem;
-  /**
-   * Failed to save regenerated token
-   */
-  500: unknown;
 };
 
 export type DevicesRegenerateDeviceTokenError =
@@ -3653,85 +3836,6 @@ export type DevicesGetShockersResponses = {
 
 export type DevicesGetShockersResponse =
   DevicesGetShockersResponses[keyof DevicesGetShockersResponses];
-
-export type DeviceGetLiveControlGatewayV2Data = {
-  body?: never;
-  path?: never;
-  query?: {
-    version?: number;
-  };
-  url: '/2/device/assignLCG';
-};
-
-export type DeviceGetLiveControlGatewayV2Errors = {
-  /**
-   * Bad Request
-   */
-  400: OpenShockProblem;
-  /**
-   * Unable to find suitable LCG node
-   */
-  503: OpenShockProblem;
-};
-
-export type DeviceGetLiveControlGatewayV2Error =
-  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
-
-export type DeviceGetLiveControlGatewayV2Responses = {
-  /**
-   * Successfully assigned LCG node
-   */
-  200: LcgNodeResponseV2;
-};
-
-export type DeviceGetLiveControlGatewayV2Response =
-  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
-
-export type DeviceGetSelfData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/1/device/self';
-};
-
-export type DeviceGetSelfResponses = {
-  /**
-   * The device information was successfully retrieved.
-   */
-  200: LegacyDataResponseOfDeviceSelfResponse;
-};
-
-export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
-
-export type DevicePairData = {
-  body?: never;
-  path: {
-    /**
-     * The pair code to pair with.
-     */
-    pairCode: string;
-  };
-  query?: never;
-  url: '/1/device/pair/{pairCode}';
-};
-
-export type DevicePairErrors = {
-  /**
-   * No such pair code exists
-   */
-  404: OpenShockProblem;
-};
-
-export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
-
-export type DevicePairResponses = {
-  /**
-   * Successfully assigned LCG node
-   */
-  200: LegacyDataResponseOfstring;
-};
-
-export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
 
 export type AdminListAutomationTokensData = {
   body?: never;
@@ -4107,6 +4211,214 @@ export type AdminModifyUserErrors = {
 };
 
 export type AdminModifyUserResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminDeleteHubData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminDeleteHubErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminDeleteHubError = AdminDeleteHubErrors[keyof AdminDeleteHubErrors];
+
+export type AdminDeleteHubResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminGetHubByIdData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminGetHubByIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminGetHubByIdError = AdminGetHubByIdErrors[keyof AdminGetHubByIdErrors];
+
+export type AdminGetHubByIdResponses = {
+  /**
+   * Hub info
+   */
+  200: AdminHubDto;
+};
+
+export type AdminGetHubByIdResponse = AdminGetHubByIdResponses[keyof AdminGetHubByIdResponses];
+
+export type AdminRenameHubData = {
+  body: HubEditRequest;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminRenameHubErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRenameHubError = AdminRenameHubErrors[keyof AdminRenameHubErrors];
+
+export type AdminRenameHubResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminRotateHubTokenData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}/token';
+};
+
+export type AdminRotateHubTokenErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRotateHubTokenError = AdminRotateHubTokenErrors[keyof AdminRotateHubTokenErrors];
+
+export type AdminRotateHubTokenResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminDeleteShockerData = {
+  body?: never;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminDeleteShockerErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminDeleteShockerError = AdminDeleteShockerErrors[keyof AdminDeleteShockerErrors];
+
+export type AdminDeleteShockerResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminGetShockerByIdData = {
+  body?: never;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminGetShockerByIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminGetShockerByIdError = AdminGetShockerByIdErrors[keyof AdminGetShockerByIdErrors];
+
+export type AdminGetShockerByIdResponses = {
+  /**
+   * Shocker info
+   */
+  200: AdminShockerDto;
+};
+
+export type AdminGetShockerByIdResponse =
+  AdminGetShockerByIdResponses[keyof AdminGetShockerByIdResponses];
+
+export type AdminRenameShockerData = {
+  body: RenameShockerRequestBody;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminRenameShockerErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRenameShockerError = AdminRenameShockerErrors[keyof AdminRenameShockerErrors];
+
+export type AdminRenameShockerResponses = {
   /**
    * OK
    */
@@ -4587,6 +4899,37 @@ export type AdminReactivateUserResponses = {
    */
   200: unknown;
 };
+
+export type AdminResolveIdData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/1/admin/resolve/{id}';
+};
+
+export type AdminResolveIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not an id of any of these kinds
+   */
+  404: ProblemDetails;
+};
+
+export type AdminResolveIdError = AdminResolveIdErrors[keyof AdminResolveIdErrors];
+
+export type AdminResolveIdResponses = {
+  /**
+   * What the id is and what it leads to
+   */
+  200: AdminResolvedIdDto;
+};
+
+export type AdminResolveIdResponse = AdminResolveIdResponses[keyof AdminResolveIdResponses];
 
 export type AdminSetUserEmailData = {
   body: SetUserEmailRequestBody;

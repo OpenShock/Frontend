@@ -233,7 +233,10 @@
           <div class="flex min-w-0 flex-col gap-1 text-sm">
             <span class="font-medium">
               Deactivated {formatRelativeInstant(deactivation.deactivatedAt, clock.current)}
-              by {deactivation.deactivatedBy.name}
+              by
+              <a class="underline" href={resolve(`admin/users/${deactivation.deactivatedBy.id}`)}>
+                {deactivation.deactivatedBy.name}
+              </a>
             </span>
             <span class="text-muted-foreground">
               {#if deactivation.scheduledDeletionTime}

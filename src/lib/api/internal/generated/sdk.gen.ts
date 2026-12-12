@@ -9,7 +9,9 @@ import {
   adminGetAdminAuditLogResponseTransformer,
   adminGetEmailOutboxResponseTransformer,
   adminGetEmailOutboxStatsResponseTransformer,
+  adminGetHubByIdResponseTransformer,
   adminGetOnlineDevicesResponseTransformer,
+  adminGetShockerByIdResponseTransformer,
   adminGetUserByIdResponseTransformer,
   adminGetUsersResponseTransformer,
   adminListAutomationTokensResponseTransformer,
@@ -127,6 +129,12 @@ import type {
   AdminDeleteEmailOutboxData,
   AdminDeleteEmailOutboxErrors,
   AdminDeleteEmailOutboxResponses,
+  AdminDeleteHubData,
+  AdminDeleteHubErrors,
+  AdminDeleteHubResponses,
+  AdminDeleteShockerData,
+  AdminDeleteShockerErrors,
+  AdminDeleteShockerResponses,
   AdminDeleteUserData,
   AdminDeleteUserErrors,
   AdminDeleteUserResponses,
@@ -138,12 +146,18 @@ import type {
   AdminGetEmailOutboxStatsData,
   AdminGetEmailOutboxStatsErrors,
   AdminGetEmailOutboxStatsResponses,
+  AdminGetHubByIdData,
+  AdminGetHubByIdErrors,
+  AdminGetHubByIdResponses,
   AdminGetOnlineDevicesData,
   AdminGetOnlineDevicesErrors,
   AdminGetOnlineDevicesResponses,
   AdminGetOnlineGatewaysData,
   AdminGetOnlineGatewaysErrors,
   AdminGetOnlineGatewaysResponses,
+  AdminGetShockerByIdData,
+  AdminGetShockerByIdErrors,
+  AdminGetShockerByIdResponses,
   AdminGetUserByIdData,
   AdminGetUserByIdErrors,
   AdminGetUserByIdResponses,
@@ -177,12 +191,24 @@ import type {
   AdminRemoveWebhookData,
   AdminRemoveWebhookErrors,
   AdminRemoveWebhookResponses,
+  AdminRenameHubData,
+  AdminRenameHubErrors,
+  AdminRenameHubResponses,
+  AdminRenameShockerData,
+  AdminRenameShockerErrors,
+  AdminRenameShockerResponses,
   AdminRequeueEmailOutboxData,
   AdminRequeueEmailOutboxErrors,
   AdminRequeueEmailOutboxResponses,
+  AdminResolveIdData,
+  AdminResolveIdErrors,
+  AdminResolveIdResponses,
   AdminRotateAutomationTokenData,
   AdminRotateAutomationTokenErrors,
   AdminRotateAutomationTokenResponses,
+  AdminRotateHubTokenData,
+  AdminRotateHubTokenErrors,
+  AdminRotateHubTokenResponses,
   AdminSendTestEmailData,
   AdminSendTestEmailErrors,
   AdminSendTestEmailResponses,
@@ -1632,6 +1658,52 @@ export const integrationsGetControlStatChanges = <ThrowOnError extends boolean =
   });
 
 /**
+ * Gets the best suited LCG node for the client
+ */
+export const deviceGetLiveControlGatewayV2 = <ThrowOnError extends boolean = true>(
+  options?: Options<DeviceGetLiveControlGatewayV2Data, ThrowOnError>
+): RequestResult<
+  DeviceGetLiveControlGatewayV2Responses,
+  DeviceGetLiveControlGatewayV2Errors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).get<
+    DeviceGetLiveControlGatewayV2Responses,
+    DeviceGetLiveControlGatewayV2Errors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/2/device/assignLCG',
+    ...options,
+  });
+
+/**
+ * Gets information about the authenticated device.
+ */
+export const deviceGetSelf = <ThrowOnError extends boolean = true>(
+  options?: Options<DeviceGetSelfData, ThrowOnError>
+): RequestResult<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'> =>
+  (options?.client ?? client).get<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    url: '/1/device/self',
+    ...options,
+  });
+
+/**
+ * Pair a device with a pair code.
+ */
+export const devicePair = <ThrowOnError extends boolean = true>(
+  options: Options<DevicePairData, ThrowOnError>
+): RequestResult<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    url: '/1/device/pair/{pairCode}',
+    ...options,
+  });
+
+/**
  * Gets the OTA update history for a device
  */
 export const devicesOtaGetOtaUpdateHistory = <ThrowOnError extends boolean = true>(
@@ -1816,52 +1888,6 @@ export const devicesGetShockers = <ThrowOnError extends boolean = true>(
     responseTransformer: devicesGetShockersResponseTransformer,
     responseStyle: 'data',
     url: '/1/devices/{deviceId}/shockers',
-    ...options,
-  });
-
-/**
- * Gets the best suited LCG node for the client
- */
-export const deviceGetLiveControlGatewayV2 = <ThrowOnError extends boolean = true>(
-  options?: Options<DeviceGetLiveControlGatewayV2Data, ThrowOnError>
-): RequestResult<
-  DeviceGetLiveControlGatewayV2Responses,
-  DeviceGetLiveControlGatewayV2Errors,
-  ThrowOnError,
-  'data'
-> =>
-  (options?.client ?? client).get<
-    DeviceGetLiveControlGatewayV2Responses,
-    DeviceGetLiveControlGatewayV2Errors,
-    ThrowOnError,
-    'data'
-  >({
-    responseStyle: 'data',
-    url: '/2/device/assignLCG',
-    ...options,
-  });
-
-/**
- * Gets information about the authenticated device.
- */
-export const deviceGetSelf = <ThrowOnError extends boolean = true>(
-  options?: Options<DeviceGetSelfData, ThrowOnError>
-): RequestResult<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'> =>
-  (options?.client ?? client).get<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/1/device/self',
-    ...options,
-  });
-
-/**
- * Pair a device with a pair code.
- */
-export const devicePair = <ThrowOnError extends boolean = true>(
-  options: Options<DevicePairData, ThrowOnError>
-): RequestResult<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'> =>
-  (options.client ?? client).get<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/1/device/pair/{pairCode}',
     ...options,
   });
 
@@ -2158,6 +2184,137 @@ export const adminModifyUser = <ThrowOnError extends boolean = true>(
   >({
     responseStyle: 'data',
     url: '/1/admin/users/{userId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Deletes any user's hub, together with its shockers and their shares
+ */
+export const adminDeleteHub = <ThrowOnError extends boolean = true>(
+  options: Options<AdminDeleteHubData, ThrowOnError>
+): RequestResult<AdminDeleteHubResponses, AdminDeleteHubErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).delete<
+    AdminDeleteHubResponses,
+    AdminDeleteHubErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}',
+    ...options,
+  });
+
+/**
+ * Gets a hub by id, with its owner, its shockers and its live connection state
+ */
+export const adminGetHubById = <ThrowOnError extends boolean = true>(
+  options: Options<AdminGetHubByIdData, ThrowOnError>
+): RequestResult<AdminGetHubByIdResponses, AdminGetHubByIdErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    AdminGetHubByIdResponses,
+    AdminGetHubByIdErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: adminGetHubByIdResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}',
+    ...options,
+  });
+
+/**
+ * Renames any user's hub
+ */
+export const adminRenameHub = <ThrowOnError extends boolean = true>(
+  options: Options<AdminRenameHubData, ThrowOnError>
+): RequestResult<AdminRenameHubResponses, AdminRenameHubErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).patch<
+    AdminRenameHubResponses,
+    AdminRenameHubErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Rotates the token of any user's hub. A hub still connected with the old token is disconnected
+ *
+ * The new token is not returned: the owner sees it on their hub and has to set the hub up with it again.
+ */
+export const adminRotateHubToken = <ThrowOnError extends boolean = true>(
+  options: Options<AdminRotateHubTokenData, ThrowOnError>
+): RequestResult<AdminRotateHubTokenResponses, AdminRotateHubTokenErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).put<
+    AdminRotateHubTokenResponses,
+    AdminRotateHubTokenErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}/token',
+    ...options,
+  });
+
+/**
+ * Deletes any user's shocker, together with its shares
+ */
+export const adminDeleteShocker = <ThrowOnError extends boolean = true>(
+  options: Options<AdminDeleteShockerData, ThrowOnError>
+): RequestResult<AdminDeleteShockerResponses, AdminDeleteShockerErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).delete<
+    AdminDeleteShockerResponses,
+    AdminDeleteShockerErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/shockers/{shockerId}',
+    ...options,
+  });
+
+/**
+ * Gets a shocker by id, with the hub it belongs to and the owner of that hub
+ */
+export const adminGetShockerById = <ThrowOnError extends boolean = true>(
+  options: Options<AdminGetShockerByIdData, ThrowOnError>
+): RequestResult<AdminGetShockerByIdResponses, AdminGetShockerByIdErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    AdminGetShockerByIdResponses,
+    AdminGetShockerByIdErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: adminGetShockerByIdResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/admin/shockers/{shockerId}',
+    ...options,
+  });
+
+/**
+ * Renames any user's shocker
+ */
+export const adminRenameShocker = <ThrowOnError extends boolean = true>(
+  options: Options<AdminRenameShockerData, ThrowOnError>
+): RequestResult<AdminRenameShockerResponses, AdminRenameShockerErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).patch<
+    AdminRenameShockerResponses,
+    AdminRenameShockerErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/shockers/{shockerId}',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -2540,6 +2697,23 @@ export const adminReactivateUser = <ThrowOnError extends boolean = true>(
   >({
     responseStyle: 'data',
     url: '/1/admin/users/{userId}/reactivate',
+    ...options,
+  });
+
+/**
+ * Works out what an id is (user, hub, shocker, API token, public share, share invite or share code) and resolves it to the account and the hub and shocker ids it leads to
+ */
+export const adminResolveId = <ThrowOnError extends boolean = true>(
+  options: Options<AdminResolveIdData, ThrowOnError>
+): RequestResult<AdminResolveIdResponses, AdminResolveIdErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    AdminResolveIdResponses,
+    AdminResolveIdErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/resolve/{id}',
     ...options,
   });
 

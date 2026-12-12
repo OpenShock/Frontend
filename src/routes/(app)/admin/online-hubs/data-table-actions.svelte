@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { m } from '#lib/paraglide/messages.js';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { TableActionMenu } from '@openshock/svelte-core/components';
   import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
   import { copyToClipboard } from '@openshock/svelte-core/utils';
-  import { Copy, User } from '@lucide/svelte';
+  import { Copy, Cpu, User } from '@lucide/svelte';
   import type { OnlineHub } from './columns';
 
   interface Props {
@@ -20,6 +21,10 @@
 <TableActionMenu>
   <DropdownMenu.Label>Hub</DropdownMenu.Label>
   <DropdownMenu.Group>
+    <DropdownMenu.Item class="cursor-pointer" onclick={() => goto(resolve(`admin/hubs/${hub.id}`))}>
+      <Cpu class="size-4" />
+      {m.admin_hub_view()}
+    </DropdownMenu.Item>
     <DropdownMenu.Item
       class="cursor-pointer"
       onclick={() => goto(resolve(`admin/users/${hub.owner.id}`))}

@@ -65,6 +65,8 @@
 </script>
 
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { ChartBar, ChevronDown, RotateCcw, X } from '@lucide/svelte';
   import { cn } from '@openshock/svelte-core/utils';
   import { adminGetOnlineDevices } from '#lib/api/index.js';
@@ -296,6 +298,7 @@
         {features}
         mobileColumns={['name', 'owner']}
         class="min-h-80 w-full"
+        onRowClick={(hub) => goto(resolve(`admin/hubs/${hub.id}`))}
       />
     {:else}
       <PageLoading />

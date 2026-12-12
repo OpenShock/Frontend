@@ -9,7 +9,9 @@ import type {
   AdminGetAdminAuditLogResponse,
   AdminGetEmailOutboxResponse,
   AdminGetEmailOutboxStatsResponse,
+  AdminGetHubByIdResponse,
   AdminGetOnlineDevicesResponse,
+  AdminGetShockerByIdResponse,
   AdminGetUserByIdResponse,
   AdminGetUsersResponse,
   AdminListAutomationTokensResponse,
@@ -679,6 +681,56 @@ export const adminGetUserByIdResponseTransformer = async (
   data: any
 ): Promise<AdminGetUserByIdResponse> => {
   data = adminUserViewSchemaResponseTransformer(data);
+  return data;
+};
+
+const adminShockerRefDtoSchemaResponseTransformer = (data: any) => {
+  data.createdAt = Temporal.Instant.from(data.createdAt);
+  return data;
+};
+
+const adminHubOnlineDtoSchemaResponseTransformer = (data: any) => {
+  data.connectedAt = Temporal.Instant.from(data.connectedAt);
+  data.bootedAt = Temporal.Instant.from(data.bootedAt);
+  if (data.asn) {
+    data.asn = BigInt(data.asn.toString());
+  }
+  return data;
+};
+
+const adminHubDtoSchemaResponseTransformer = (data: any) => {
+  data.createdAt = Temporal.Instant.from(data.createdAt);
+  data.shockers = data.shockers.map((item: any) =>
+    adminShockerRefDtoSchemaResponseTransformer(item)
+  );
+  if (data.online) {
+    data.online = adminHubOnlineDtoSchemaResponseTransformer(data.online);
+  }
+  return data;
+};
+
+export const adminGetHubByIdResponseTransformer = async (
+  data: any
+): Promise<AdminGetHubByIdResponse> => {
+  data = adminHubDtoSchemaResponseTransformer(data);
+  return data;
+};
+
+const adminHubRefDtoSchemaResponseTransformer = (data: any) => {
+  data.createdAt = Temporal.Instant.from(data.createdAt);
+  return data;
+};
+
+const adminShockerDtoSchemaResponseTransformer = (data: any) => {
+  data.createdAt = Temporal.Instant.from(data.createdAt);
+  data.hub = adminHubRefDtoSchemaResponseTransformer(data.hub);
+  return data;
+};
+
+export const adminGetShockerByIdResponseTransformer = async (
+  data: any
+): Promise<AdminGetShockerByIdResponse> => {
+  data = adminShockerDtoSchemaResponseTransformer(data);
   return data;
 };
 
