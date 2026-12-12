@@ -195,28 +195,6 @@ export type AdminUserRefDto = {
   email: string;
 };
 
-export type AdminUsersView = {
-  id: string;
-  name: string;
-  email: string;
-  passwordHashType: null | PasswordHashingAlgorithm;
-  roles: Array<RoleType>;
-  createdAt: Temporal.Instant;
-  activatedAt: null | Temporal.Instant;
-  createdByAutomationTokenId: null | string;
-  deactivatedAt: null | Temporal.Instant;
-  deactivatedByUserId: null | string;
-  apiTokenCount: number;
-  passwordResetCount: number;
-  shockerUserShareCount: number;
-  shockerPublicShareCount: number;
-  emailChangeRequestCount: number;
-  nameChangeRequestCount: number;
-  deviceCount: number;
-  shockerCount: number;
-  shockerControlLogCount: number;
-};
-
 export type AdminUserView = {
   id: string;
   name: string;
@@ -293,6 +271,28 @@ export type AdminUserViewUserRef = {
   name: string;
 };
 
+export type AdminUsersView = {
+  id: string;
+  name: string;
+  email: string;
+  passwordHashType: null | PasswordHashingAlgorithm;
+  roles: Array<RoleType>;
+  createdAt: Temporal.Instant;
+  activatedAt: null | Temporal.Instant;
+  createdByAutomationTokenId: null | string;
+  deactivatedAt: null | Temporal.Instant;
+  deactivatedByUserId: null | string;
+  apiTokenCount: number;
+  passwordResetCount: number;
+  shockerUserShareCount: number;
+  shockerPublicShareCount: number;
+  emailChangeRequestCount: number;
+  nameChangeRequestCount: number;
+  deviceCount: number;
+  shockerCount: number;
+  shockerControlLogCount: number;
+};
+
 export const AuditAction = {
   Login: 'Login',
   Logout: 'Logout',
@@ -312,6 +312,8 @@ export const AuditAction = {
   AutomationTokenRotated: 'AutomationTokenRotated',
   AutomationTokenDeleted: 'AutomationTokenDeleted',
   AutomationTokenUsed: 'AutomationTokenUsed',
+  AvatarChanged: 'AvatarChanged',
+  AvatarRemoved: 'AvatarRemoved',
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -442,15 +444,15 @@ export type AuditMetadataAutomationTokenUsedMetadata = {
   flow: string;
 };
 
+export type AuditMetadataEmailChangeRequestedMetadata = {
+  t?: 'emailChangeRequested';
+  newEmail: string;
+};
+
 export type AuditMetadataEmailChangedMetadata = {
   t?: 'emailChanged';
   old: string;
   new: string;
-};
-
-export type AuditMetadataEmailChangeRequestedMetadata = {
-  t?: 'emailChangeRequested';
-  newEmail: string;
 };
 
 export type AuditMetadataLoginMetadata = {
@@ -500,6 +502,13 @@ export const AutomationTokenType = {
  */
 export type AutomationTokenType = (typeof AutomationTokenType)[keyof typeof AutomationTokenType];
 
+export type AvatarResponse = {
+  /**
+   * The image now shown for the user: the avatar they uploaded, their Gravatar, or the OpenShock icon.
+   */
+  image: string;
+};
+
 export type BackendInfoResponse = {
   version: string;
   commit: string;
@@ -514,6 +523,15 @@ export type BackendInfoResponse = {
    * change) can complete.
    */
   isMailEnabled: boolean;
+  /**
+   * False when the instance has nowhere to keep avatars. Uploading one is then refused.
+   */
+  isAvatarUploadEnabled: boolean;
+  /**
+   * False when the instance shows nobody's Gravatar. Users without an avatar are then shown the
+   * OpenShock icon, whatever they chose for themselves.
+   */
+  isGravatarEnabled: boolean;
   isUserAuthenticated: boolean;
 };
 
@@ -682,17 +700,6 @@ export type ControlStatChangesResponse = {
   users: Array<UserControlStatTotals>;
 };
 
-export type ControlStatsResponse = {
-  /**
-   * Activity on shockers you own.
-   */
-  received: ReceivedControlStats;
-  /**
-   * Activity you sent to shockers, your own included.
-   */
-  given: GivenControlStats;
-};
-
 /**
  * Aggregated activity of one control type, split by whether it was live control.
  */
@@ -709,6 +716,17 @@ export type ControlStatTotals = {
    */
   averageIntensity: number;
   maxIntensity: number;
+};
+
+export type ControlStatsResponse = {
+  /**
+   * Activity on shockers you own.
+   */
+  received: ReceivedControlStats;
+  /**
+   * Activity you sent to shockers, your own included.
+   */
+  given: GivenControlStats;
 };
 
 export const ControlType = {
@@ -731,17 +749,6 @@ export type CreateAutomationTokenDto = {
   autoCleanupAfter?: null | string;
 };
 
-export type CreatedAutomationTokenDto = {
-  id: string;
-  name: string;
-  secret: string;
-  types: Array<AutomationTokenType>;
-  createdAt: Temporal.Instant;
-  lastRotatedAt?: null | Temporal.Instant;
-  autoCleanupUsers?: boolean;
-  autoCleanupAfter?: null | string;
-};
-
 export type CreateShareRequest = {
   shockers: Array<ShockerPermLimitPairWithId>;
   user?: null | string;
@@ -755,6 +762,17 @@ export type CreateTokenRequestV2 = {
    * Per-token shocker control configuration. Required: a request without it is rejected.
    */
   shockerControl: ShockerControlSettings;
+};
+
+export type CreatedAutomationTokenDto = {
+  id: string;
+  name: string;
+  secret: string;
+  types: Array<AutomationTokenType>;
+  createdAt: Temporal.Instant;
+  lastRotatedAt?: null | Temporal.Instant;
+  autoCleanupUsers?: boolean;
+  autoCleanupAfter?: null | string;
 };
 
 export type DailyControlStats = {
@@ -912,6 +930,8 @@ export type HubEditRequest = {
   name: string;
 };
 
+export type IFormFile = Blob | File;
+
 export type IntensityLimitSettings = {
   min: number;
   max: number;
@@ -981,14 +1001,14 @@ export type LegacyDataResponseOfArrayOfLogEntry = {
   data: Array<LogEntry>;
 };
 
-export type LegacyDataResponseOfArrayOfOwnerShockerResponse = {
-  message: string;
-  data: Array<OwnerShockerResponse>;
-};
-
 export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
   message: string;
   data: Array<OwnPublicShareResponse>;
+};
+
+export type LegacyDataResponseOfArrayOfOwnerShockerResponse = {
+  message: string;
+  data: Array<OwnerShockerResponse>;
 };
 
 export type LegacyDataResponseOfArrayOfShareCodeInfo = {
@@ -1009,11 +1029,6 @@ export type LegacyDataResponseOfArrayOfShockerResponse = {
 export type LegacyDataResponseOfBackendInfoResponse = {
   message: string;
   data: BackendInfoResponse;
-};
-
-export type LegacyDataResponseOfboolean = {
-  message: string;
-  data: boolean;
 };
 
 export type LegacyDataResponseOfDeviceSelfResponse = {
@@ -1076,6 +1091,11 @@ export type LegacyDataResponseOfShockerWithDevice = {
 export type LegacyDataResponseOfStatsResponse = {
   message: string;
   data: StatsResponse;
+};
+
+export type LegacyDataResponseOfboolean = {
+  message: string;
+  data: boolean;
 };
 
 export type LegacyDataResponseOfstring = {
@@ -1220,13 +1240,6 @@ export const OtaUpdateStatus = {
 
 export type OtaUpdateStatus = (typeof OtaUpdateStatus)[keyof typeof OtaUpdateStatus];
 
-export type OwnerShockerResponse = {
-  id: string;
-  name: string;
-  image: string;
-  devices: Array<SharedDevice>;
-};
-
 export type OwnPublicShareResponse = {
   id: string;
   name: string;
@@ -1242,6 +1255,13 @@ export type OwnUserProfileResponse = {
   bio: null | string;
   socials: Array<UserProfileSocial>;
   defaultPublicShareId: null | string;
+};
+
+export type OwnerShockerResponse = {
+  id: string;
+  name: string;
+  image: string;
+  devices: Array<SharedDevice>;
 };
 
 /**
@@ -1562,6 +1582,13 @@ export type SetTokenPausedRequest = {
   paused: boolean;
 };
 
+export type SetUseGravatarRequest = {
+  /**
+   * Whether the user's Gravatar is shown while they have no avatar of their own.
+   */
+  enabled: boolean;
+};
+
 export type SetUserEmailRequestBody = {
   email: string;
 };
@@ -1579,20 +1606,6 @@ export type ShareCodeInfo = {
   createdOn: Temporal.Instant;
 };
 
-export type SharedDevice = {
-  id: string;
-  name: string;
-  shockers: Array<SharedShocker>;
-};
-
-export type SharedShocker = {
-  id: string;
-  name: string;
-  isPaused: boolean;
-  permissions: ShockerPermissions;
-  limits: ShockerLimits;
-};
-
 export type ShareInfo = {
   sharedWith: BasicUserInfo;
   createdOn: Temporal.Instant;
@@ -1607,6 +1620,20 @@ export type ShareInviteBaseDetails = {
   createdAt: Temporal.Instant;
   owner: BasicUserInfo;
   sharedWith: null | BasicUserInfo;
+};
+
+export type SharedDevice = {
+  id: string;
+  name: string;
+  shockers: Array<SharedShocker>;
+};
+
+export type SharedShocker = {
+  id: string;
+  name: string;
+  isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
 };
 
 /**
@@ -1647,13 +1674,6 @@ export const ShockerModelType = {
 
 export type ShockerModelType = (typeof ShockerModelType)[keyof typeof ShockerModelType];
 
-export type ShockerPermissions = {
-  vibrate: boolean;
-  sound: boolean;
-  shock: boolean;
-  live?: boolean;
-};
-
 export type ShockerPermLimitPair = {
   permissions: ShockerPermissions;
   limits: ShockerLimits;
@@ -1670,6 +1690,13 @@ export type ShockerPermLimitPairWithIdAndName = {
   id?: string;
   permissions: ShockerPermissions;
   limits: ShockerLimits;
+};
+
+export type ShockerPermissions = {
+  vibrate: boolean;
+  sound: boolean;
+  shock: boolean;
+  live?: boolean;
 };
 
 export type ShockerResponse = {
@@ -1763,15 +1790,6 @@ export type TokenResponseV2 = {
   shockerControl: ShockerControlSettings;
 };
 
-export type UserControlStats = {
-  /**
-   * Null for guests (public shares).
-   */
-  userId: null | string;
-  user: null | BasicUserInfo;
-  stats: Array<ControlStatTotals>;
-};
-
 /**
  * Lifetime totals of one user, the same views as ControlStatsResponse without breakdowns.
  */
@@ -1787,13 +1805,14 @@ export type UserControlStatTotals = {
   given: Array<ControlStatTotals>;
 };
 
-export const UsernameAvailability = {
-  Available: 'Available',
-  Taken: 'Taken',
-  Invalid: 'Invalid',
-} as const;
-
-export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
+export type UserControlStats = {
+  /**
+   * Null for guests (public shares).
+   */
+  userId: null | string;
+  user: null | BasicUserInfo;
+  stats: Array<ControlStatTotals>;
+};
 
 export type UserNameBlacklistDto = {
   id: string;
@@ -1801,27 +1820,6 @@ export type UserNameBlacklistDto = {
   matchType: MatchTypeEnum;
   createdAt: Temporal.Instant;
 };
-
-export type UsernameCheckResponse = {
-  availability: UsernameAvailability;
-  error?: null | UsernameError;
-};
-
-export type UsernameError = {
-  message: string;
-  type: UsernameErrorType;
-};
-
-export const UsernameErrorType = {
-  TooShort: 'TooShort',
-  TooLong: 'TooLong',
-  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
-  ResembleEmail: 'ResembleEmail',
-  ObnoxiousCharacters: 'ObnoxiousCharacters',
-  Blacklisted: 'Blacklisted',
-} as const;
-
-export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type UserPatchDto = {
   name?: null | string;
@@ -1852,6 +1850,16 @@ export type UserSelfResponse = {
   name: string;
   email: string;
   image: string;
+  /**
+   * Whether Uri UserSelfResponse.Image is an avatar the user uploaded, which they can remove, rather than their Gravatar or the OpenShock icon.
+   */
+  hasAvatar: boolean;
+  /**
+   * Whether the user's Gravatar is shown while they have no avatar, instead of the OpenShock icon. On
+   * unless they turned it off. Has no effect on an instance that has Gravatar turned off, see
+   * `isGravatarEnabled` of the backend info.
+   */
+  useGravatar: boolean;
   roles: Array<RoleType>;
   hasPassword: boolean;
 };
@@ -1876,6 +1884,35 @@ export type UserShareInfo = {
    */
   paused: number;
 };
+
+export const UsernameAvailability = {
+  Available: 'Available',
+  Taken: 'Taken',
+  Invalid: 'Invalid',
+} as const;
+
+export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
+
+export type UsernameCheckResponse = {
+  availability: UsernameAvailability;
+  error?: null | UsernameError;
+};
+
+export type UsernameError = {
+  message: string;
+  type: UsernameErrorType;
+};
+
+export const UsernameErrorType = {
+  TooShort: 'TooShort',
+  TooLong: 'TooLong',
+  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
+  ResembleEmail: 'ResembleEmail',
+  ObnoxiousCharacters: 'ObnoxiousCharacters',
+  Blacklisted: 'Blacklisted',
+} as const;
+
+export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type V2UserShares = {
   outgoing: Array<V2UserSharesListItem>;
@@ -3490,85 +3527,6 @@ export type IntegrationsGetControlStatChangesResponses = {
 export type IntegrationsGetControlStatChangesResponse =
   IntegrationsGetControlStatChangesResponses[keyof IntegrationsGetControlStatChangesResponses];
 
-export type DeviceGetLiveControlGatewayV2Data = {
-  body?: never;
-  path?: never;
-  query?: {
-    version?: number;
-  };
-  url: '/2/device/assignLCG';
-};
-
-export type DeviceGetLiveControlGatewayV2Errors = {
-  /**
-   * Bad Request
-   */
-  400: OpenShockProblem;
-  /**
-   * Unable to find suitable LCG node
-   */
-  503: OpenShockProblem;
-};
-
-export type DeviceGetLiveControlGatewayV2Error =
-  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
-
-export type DeviceGetLiveControlGatewayV2Responses = {
-  /**
-   * Successfully assigned LCG node
-   */
-  200: LcgNodeResponseV2;
-};
-
-export type DeviceGetLiveControlGatewayV2Response =
-  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
-
-export type DeviceGetSelfData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/1/device/self';
-};
-
-export type DeviceGetSelfResponses = {
-  /**
-   * The device information was successfully retrieved.
-   */
-  200: LegacyDataResponseOfDeviceSelfResponse;
-};
-
-export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
-
-export type DevicePairData = {
-  body?: never;
-  path: {
-    /**
-     * The pair code to pair with.
-     */
-    pairCode: string;
-  };
-  query?: never;
-  url: '/1/device/pair/{pairCode}';
-};
-
-export type DevicePairErrors = {
-  /**
-   * No such pair code exists
-   */
-  404: OpenShockProblem;
-};
-
-export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
-
-export type DevicePairResponses = {
-  /**
-   * Successfully assigned LCG node
-   */
-  200: LegacyDataResponseOfstring;
-};
-
-export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
-
 export type DevicesOtaGetOtaUpdateHistoryData = {
   body?: never;
   path: {
@@ -3836,6 +3794,85 @@ export type DevicesGetShockersResponses = {
 
 export type DevicesGetShockersResponse =
   DevicesGetShockersResponses[keyof DevicesGetShockersResponses];
+
+export type DeviceGetLiveControlGatewayV2Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    version?: number;
+  };
+  url: '/2/device/assignLCG';
+};
+
+export type DeviceGetLiveControlGatewayV2Errors = {
+  /**
+   * Bad Request
+   */
+  400: OpenShockProblem;
+  /**
+   * Unable to find suitable LCG node
+   */
+  503: OpenShockProblem;
+};
+
+export type DeviceGetLiveControlGatewayV2Error =
+  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
+
+export type DeviceGetLiveControlGatewayV2Responses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LcgNodeResponseV2;
+};
+
+export type DeviceGetLiveControlGatewayV2Response =
+  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
+
+export type DeviceGetSelfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/device/self';
+};
+
+export type DeviceGetSelfResponses = {
+  /**
+   * The device information was successfully retrieved.
+   */
+  200: LegacyDataResponseOfDeviceSelfResponse;
+};
+
+export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
+
+export type DevicePairData = {
+  body?: never;
+  path: {
+    /**
+     * The pair code to pair with.
+     */
+    pairCode: string;
+  };
+  query?: never;
+  url: '/1/device/pair/{pairCode}';
+};
+
+export type DevicePairErrors = {
+  /**
+   * No such pair code exists
+   */
+  404: OpenShockProblem;
+};
+
+export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
+
+export type DevicePairResponses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LegacyDataResponseOfstring;
+};
+
+export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
 
 export type AdminListAutomationTokensData = {
   body?: never;
@@ -4900,6 +4937,38 @@ export type AdminReactivateUserResponses = {
   200: unknown;
 };
 
+export type AdminRemoveUserAvatarData = {
+  body?: never;
+  path: {
+    userId: string;
+  };
+  query?: {
+    reason?: string;
+  };
+  url: '/1/admin/users/{userId}/avatar';
+};
+
+export type AdminRemoveUserAvatarErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRemoveUserAvatarError =
+  AdminRemoveUserAvatarErrors[keyof AdminRemoveUserAvatarErrors];
+
+export type AdminRemoveUserAvatarResponses = {
+  /**
+   * The user has no avatar, whether or not they had one before
+   */
+  200: unknown;
+};
+
 export type AdminResolveIdData = {
   body?: never;
   path: {
@@ -5438,6 +5507,80 @@ export type AccountSignUpV2Responses = {
    */
   200: unknown;
 };
+
+export type AuthenticatedAccountRemoveAvatarData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/account/avatar';
+};
+
+export type AuthenticatedAccountRemoveAvatarResponses = {
+  /**
+   * The user has no avatar, whether or not they had one before
+   */
+  200: AvatarResponse;
+};
+
+export type AuthenticatedAccountRemoveAvatarResponse =
+  AuthenticatedAccountRemoveAvatarResponses[keyof AuthenticatedAccountRemoveAvatarResponses];
+
+export type AuthenticatedAccountUploadAvatarData = {
+  /**
+   * The image
+   */
+  body: {
+    file?: IFormFile;
+  };
+  path?: never;
+  query?: never;
+  url: '/1/account/avatar';
+};
+
+export type AuthenticatedAccountUploadAvatarErrors = {
+  /**
+   * The file is not an image that can be used, has too many pixels, or is too long an animation
+   */
+  400: OpenShockProblem;
+  /**
+   * The file is too large
+   */
+  413: OpenShockProblem;
+  /**
+   * This instance takes no avatars
+   */
+  503: OpenShockProblem;
+};
+
+export type AuthenticatedAccountUploadAvatarError =
+  AuthenticatedAccountUploadAvatarErrors[keyof AuthenticatedAccountUploadAvatarErrors];
+
+export type AuthenticatedAccountUploadAvatarResponses = {
+  /**
+   * The avatar was replaced
+   */
+  200: AvatarResponse;
+};
+
+export type AuthenticatedAccountUploadAvatarResponse =
+  AuthenticatedAccountUploadAvatarResponses[keyof AuthenticatedAccountUploadAvatarResponses];
+
+export type AuthenticatedAccountSetUseGravatarData = {
+  body: SetUseGravatarRequest;
+  path?: never;
+  query?: never;
+  url: '/1/account/gravatar';
+};
+
+export type AuthenticatedAccountSetUseGravatarResponses = {
+  /**
+   * The choice was saved
+   */
+  200: AvatarResponse;
+};
+
+export type AuthenticatedAccountSetUseGravatarResponse =
+  AuthenticatedAccountSetUseGravatarResponses[keyof AuthenticatedAccountSetUseGravatarResponses];
 
 export type AuthenticatedAccountChangeEmailData = {
   body: ChangeEmailRequest;

@@ -8,6 +8,8 @@ const actionLabels: Record<AuditAction, () => string> = {
   EmailChangeRequested: m.audit_action_email_change_requested,
   EmailChanged: m.audit_action_email_changed,
   UsernameChanged: m.audit_action_username_changed,
+  AvatarChanged: m.audit_action_avatar_changed,
+  AvatarRemoved: m.audit_action_avatar_removed,
   ApiTokenCreated: m.audit_action_api_token_created,
   ApiTokenDeleted: m.audit_action_api_token_deleted,
   OAuthConnected: m.audit_action_oauth_connected,

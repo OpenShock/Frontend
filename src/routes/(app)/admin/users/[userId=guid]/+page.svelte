@@ -5,6 +5,7 @@
   import { RoleType, adminGetUserById } from '#lib/api/index.js';
   import AtSign from '@lucide/svelte/icons/at-sign';
   import Bot from '@lucide/svelte/icons/bot';
+  import ImageOff from '@lucide/svelte/icons/image-off';
   import KeyRound from '@lucide/svelte/icons/key-round';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -20,6 +21,7 @@
   import { formatRelativeInstant } from '#lib/utils/datetime.js';
   import { intlLocale } from '#lib/i18n/intl.js';
   import { createNowTicker } from '@openshock/svelte-core/utils';
+  import RemoveAvatarDialog from './dialog-remove-avatar.svelte';
   import SetEmailDialog from './dialog-set-email.svelte';
   import SetNameDialog from './dialog-set-name.svelte';
   import SetPasswordDialog from './dialog-set-password.svelte';
@@ -45,6 +47,7 @@
   let setNameOpen = $state(false);
   let setEmailOpen = $state(false);
   let setPasswordOpen = $state(false);
+  let removeAvatarOpen = $state(false);
 
   const clock = createNowTicker();
 
@@ -166,6 +169,12 @@
     userName={user.name}
     onChanged={refresh}
   />
+  <RemoveAvatarDialog
+    bind:open={removeAvatarOpen}
+    userId={user.id}
+    userName={user.name}
+    onChanged={refresh}
+  />
 {/if}
 
 <Container>
@@ -201,6 +210,10 @@
       >
         <KeyRound />
         Set password
+      </Button>
+      <Button variant="outline" onclick={() => (removeAvatarOpen = true)}>
+        <ImageOff />
+        Remove avatar
       </Button>
       <Button variant="outline" onclick={refresh} disabled={isFetching}>
         <RotateCcw class={isFetching ? 'animate-spin' : ''} />

@@ -237,6 +237,15 @@ export const variables = defineEnvVars({
       'on a deployment.',
     schema: isTruthy,
   },
+  PUBLIC_AVATAR_BASE_URL: {
+    public: true,
+    static: true,
+    description:
+      'URL browsers load uploaded avatars from, the same value as the backend option ' +
+      'OpenShock:Avatars:PublicBaseUrl. Its origin is allowed as an image source in the CSP. ' +
+      'Leave empty when the backend takes no avatar uploads.',
+    schema: optionalUrl('PUBLIC_AVATAR_BASE_URL'),
+  },
   PUBLIC_HANGFIRE_URL: {
     public: true,
     static: true,
