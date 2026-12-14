@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import type { AdminUserViewHub } from '#lib/api/index.js';
   import Cpu from '@lucide/svelte/icons/cpu';
   import Zap from '@lucide/svelte/icons/zap';
@@ -33,7 +34,12 @@
         <div class="rounded-md border">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
             <Cpu class="text-muted-foreground size-4 shrink-0" />
-            <span class="min-w-0 flex-1 truncate font-medium">{hub.name}</span>
+            <a
+              class="min-w-0 flex-1 truncate font-medium hover:underline"
+              href={resolve(`admin/hubs/${hub.id}`)}
+            >
+              {hub.name}
+            </a>
             <span class="text-muted-foreground font-mono text-xs">{hub.id}</span>
             <span class="text-muted-foreground text-sm" title={hub.createdAt.toString()}>
               Created {shortDate(hub.createdAt)}
@@ -44,7 +50,12 @@
               {#each hub.shockers as shocker (shocker.id)}
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 pr-4 pl-10">
                   <Zap class="text-muted-foreground size-3.5 shrink-0" />
-                  <span class="min-w-0 flex-1 truncate text-sm">{shocker.name}</span>
+                  <a
+                    class="min-w-0 flex-1 truncate text-sm hover:underline"
+                    href={resolve(`admin/shockers/${shocker.id}`)}
+                  >
+                    {shocker.name}
+                  </a>
                   <span class="text-muted-foreground font-mono text-xs">{shocker.id}</span>
                   <span class="text-muted-foreground text-xs" title={shocker.createdAt.toString()}>
                     Created {shortDate(shocker.createdAt)}

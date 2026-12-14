@@ -13,19 +13,24 @@ export const ProblemTypes = {
   // Account
   'Account.AccountNotActivated': {
     title: 'Account not activated',
-    description: 'Check your inbox for the activation email.',
+    description: 'Check your inbox for the activation code.',
   },
+  'Account.Activation.CodeExpired': {
+    title: 'The activation code has expired',
+    description: 'Request a new one.',
+  },
+  'Account.Activation.CodeInvalid': { title: 'The activation code is not correct' },
   'Account.Activation.NotFound': {
-    title: 'Activation link is invalid',
-    description: 'The link may have expired or already been used.',
+    title: 'No signup is waiting in this browser',
+    description: 'Sign in with what you signed up with to get a new code, or sign up again.',
   },
   'Account.Activation.ResendTooMany': {
     title: 'Too many activation emails requested',
     description: 'Please wait a while before trying again.',
   },
   'Account.Activation.ResendUnavailable': {
-    title: 'Cannot resend activation email',
-    description: 'Log in again to request a new activation link.',
+    title: 'Cannot send a new activation code',
+    description: 'Sign in with what you signed up with to get a new code.',
   },
   'Account.Deactivate.AlreadyDeactivated': { title: 'Account is already deactivated' },
   'Account.Deactivate.DeniedPrivileged': { title: 'Privileged accounts cannot be deactivated' },
@@ -97,6 +102,7 @@ export const ProblemTypes = {
   'Authentication.UnknownError': { title: 'Authentication failed' },
 
   // Authorization layer, any authenticated endpoint
+  'Authorization.Origin.NotTrusted': { title: 'This action cannot be done from this website' },
   'Authorization.Policy.NotMet': { title: 'You do not have permission to do this' },
   'Authorization.Token.Only': { title: 'This action requires an API token' },
   'Authorization.Token.PermissionMissing': {
@@ -146,6 +152,10 @@ export const ProblemTypes = {
   },
   'OAuth.Connection.AlreadyLinked': {
     title: 'This external account is already linked to another user',
+  },
+  'OAuth.Connection.LastLoginMethod': {
+    title: 'This is your only way to sign in',
+    description: 'Set a password before disconnecting it.',
   },
   'OAuth.Flow.AnonymousOnly': { title: 'You are already signed in' },
   'OAuth.Flow.Mismatch': {

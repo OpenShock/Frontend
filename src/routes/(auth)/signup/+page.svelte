@@ -14,7 +14,6 @@
   import { toast } from 'svelte-sonner';
   import { FieldSeparator } from '@openshock/svelte-core/components/ui/field';
   import OauthButtons from '#lib/components/auth/oauth-buttons.svelte';
-  import ResendActivationButton from '#lib/components/auth/resend-activation-button.svelte';
   import { ChevronLeft, Mail } from '@lucide/svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { backendMetadata } from '#lib/state/backend-metadata-state.svelte.js';
@@ -50,15 +49,14 @@
 
   let useEmail = $state(false);
 
-  // Instances without a mail provider never send an activation email; the account is usable right away.
+  // Instances without a mail provider create the account right away; otherwise a code is mailed and the
+  // account is created once it is entered on the activate page, in this browser.
   let mailEnabled = $derived(backendMetadata.state?.isMailEnabled ?? true);
 
   function onOpenChange(open: boolean) {
     if (!open) {
       accountCreated = false;
-      toast.success(
-        mailEnabled ? m.auth_signup_toast_created_mail() : m.auth_signup_toast_created_no_mail()
-      );
+      toast.success(m.auth_signup_toast_created_no_mail());
 
       goto(resolve('login'));
     }
@@ -75,6 +73,10 @@
       await accountSignUpV2({
         body: { username, password, email, turnstileResponse },
       });
+      if (mailEnabled) {
+        await goto(resolve('activate'));
+        return;
+      }
       accountCreated = true;
     } catch (error) {
       turnstile?.reset();
@@ -92,14 +94,8 @@
       <Dialog.Title>{m.auth_signup_dialog_title()}</Dialog.Title>
       <Dialog.Description>
         <div class="flex flex-col gap-4">
-          {#if mailEnabled}
-            <p>{m.auth_signup_dialog_created_mail()}</p>
-            <p>{m.auth_signup_dialog_verify_then_login()}</p>
-            <ResendActivationButton class="self-start px-0" />
-          {:else}
-            <p>{m.auth_signup_dialog_created_no_mail()}</p>
-            <p>{m.auth_signup_dialog_login_now()}</p>
-          {/if}
+          <p>{m.auth_signup_dialog_created_no_mail()}</p>
+          <p>{m.auth_signup_dialog_login_now()}</p>
 
           <Button variant="default" size="sm" class="mt-4" onclick={() => goto(resolve('login'))}>
             {m.common_continue()}

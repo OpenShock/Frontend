@@ -4,14 +4,23 @@
   import type { PublicShareResponse } from '#lib/api/index.js';
   import { Link2Off } from '@lucide/svelte';
   import { page } from '$app/state';
+  import { browser } from '$app/env';
   import { Container, EmptyState, PageLoading } from '@openshock/svelte-core/components';
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
+  import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
   import { profilePath } from '#lib/utils/public-share.js';
 
   let shareData = $state<PublicShareResponse | null>(null);
-  let request = $derived(load(page.params.username ?? '', page.params.slug ?? ''));
+  // The server only renders the loading state, so the request runs in the browser alone.
+  let request = $derived(
+    browser
+      ? load(page.params.username ?? '', page.params.slug ?? '')
+      : new Promise<PublicShareResponse | null>(() => {})
+  );
+
+  registerPageTitle(() => shareData?.name);
 
   registerBreadcrumbs(() => {
     const username = shareData?.author.name ?? page.params.username ?? '';

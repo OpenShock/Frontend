@@ -11,6 +11,7 @@
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { userState } from '#lib/state/user-state.svelte.js';
+  import { consumeSearchParam } from '#lib/utils/url.js';
   import { onMount } from 'svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
@@ -29,6 +30,14 @@
 
   let canSubmit = $derived(usernameValid && emailValid);
 
+  // Set when this provider account already started a signup that was never completed.
+  // The API has mailed a new code for it; submitting the form again replaces that signup instead, which
+  // is the way out of a mistyped email.
+  let pending = $state(false);
+  consumeSearchParam('pending', () => {
+    pending = true;
+  });
+
   async function handleSubmission(e: SubmitEvent) {
     e.preventDefault();
 
@@ -43,8 +52,10 @@
         password,
       });
 
+      // The provider did not vouch for the address: a code was mailed to it, and the account is created
+      // once that code is entered in this browser.
       if (!account.isVerified) {
-        goto(resolve('login?message=signup-success'));
+        goto(resolve('activate'));
         return;
       }
 
@@ -100,6 +111,18 @@
     <Card.Description>{m.auth_oauth_create_description()}</Card.Description>
   </Card.Header>
   <Card.Content>
+    {#if pending}
+      <div
+        class="bg-muted text-foreground mb-4 flex flex-col gap-2 rounded-md border p-3 text-sm"
+        role="status"
+      >
+        <p>{m.auth_oauth_create_pending()}</p>
+        <Button size="sm" class="self-start" href={resolve('activate')}>
+          {m.auth_oauth_create_pending_enter_code()}
+        </Button>
+        <p class="text-muted-foreground">{m.auth_oauth_create_pending_correct()}</p>
+      </div>
+    {/if}
     <form class="flex flex-col gap-2" onsubmit={handleSubmission}>
       <UsernameInput
         label={m.auth_oauth_create_username_label()}

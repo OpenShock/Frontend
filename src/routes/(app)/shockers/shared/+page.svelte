@@ -151,7 +151,12 @@
                       </DropdownMenu.Root>
                     {/snippet}
                     {#if isShockerLiveActive && liveState && liveConn}
-                      <LiveControlModule shockerId={shocker.id} {liveState} connection={liveConn} />
+                      <LiveControlModule
+                        shockerId={shocker.id}
+                        {liveState}
+                        connection={liveConn}
+                        maxIntensity={shocker.limits?.intensity}
+                      />
                     {:else}
                       <ClassicControlModule
                         id={shocker.id}

@@ -3,12 +3,15 @@
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
 import {
+  accountGetPendingActivationResponseTransformer,
   adminConfigurationListResponseTransformer,
   adminCreateAutomationTokenResponseTransformer,
   adminGetAdminAuditLogResponseTransformer,
   adminGetEmailOutboxResponseTransformer,
   adminGetEmailOutboxStatsResponseTransformer,
+  adminGetHubByIdResponseTransformer,
   adminGetOnlineDevicesResponseTransformer,
+  adminGetShockerByIdResponseTransformer,
   adminGetUserByIdResponseTransformer,
   adminGetUsersResponseTransformer,
   adminListAutomationTokensResponseTransformer,
@@ -57,12 +60,9 @@ import type {
   AccountActivateResponses,
   AccountCheckUsernameData,
   AccountCheckUsernameResponses,
-  AccountEmailVerifyData,
-  AccountEmailVerifyErrors,
-  AccountEmailVerifyLegacyData,
-  AccountEmailVerifyLegacyErrors,
-  AccountEmailVerifyLegacyResponses,
-  AccountEmailVerifyResponses,
+  AccountGetPendingActivationData,
+  AccountGetPendingActivationErrors,
+  AccountGetPendingActivationResponses,
   AccountLoginV2Data,
   AccountLoginV2Errors,
   AccountLoginV2Responses,
@@ -129,6 +129,12 @@ import type {
   AdminDeleteEmailOutboxData,
   AdminDeleteEmailOutboxErrors,
   AdminDeleteEmailOutboxResponses,
+  AdminDeleteHubData,
+  AdminDeleteHubErrors,
+  AdminDeleteHubResponses,
+  AdminDeleteShockerData,
+  AdminDeleteShockerErrors,
+  AdminDeleteShockerResponses,
   AdminDeleteUserData,
   AdminDeleteUserErrors,
   AdminDeleteUserResponses,
@@ -140,12 +146,18 @@ import type {
   AdminGetEmailOutboxStatsData,
   AdminGetEmailOutboxStatsErrors,
   AdminGetEmailOutboxStatsResponses,
+  AdminGetHubByIdData,
+  AdminGetHubByIdErrors,
+  AdminGetHubByIdResponses,
   AdminGetOnlineDevicesData,
   AdminGetOnlineDevicesErrors,
   AdminGetOnlineDevicesResponses,
   AdminGetOnlineGatewaysData,
   AdminGetOnlineGatewaysErrors,
   AdminGetOnlineGatewaysResponses,
+  AdminGetShockerByIdData,
+  AdminGetShockerByIdErrors,
+  AdminGetShockerByIdResponses,
   AdminGetUserByIdData,
   AdminGetUserByIdErrors,
   AdminGetUserByIdResponses,
@@ -179,12 +191,24 @@ import type {
   AdminRemoveWebhookData,
   AdminRemoveWebhookErrors,
   AdminRemoveWebhookResponses,
+  AdminRenameHubData,
+  AdminRenameHubErrors,
+  AdminRenameHubResponses,
+  AdminRenameShockerData,
+  AdminRenameShockerErrors,
+  AdminRenameShockerResponses,
   AdminRequeueEmailOutboxData,
   AdminRequeueEmailOutboxErrors,
   AdminRequeueEmailOutboxResponses,
+  AdminResolveIdData,
+  AdminResolveIdErrors,
+  AdminResolveIdResponses,
   AdminRotateAutomationTokenData,
   AdminRotateAutomationTokenErrors,
   AdminRotateAutomationTokenResponses,
+  AdminRotateHubTokenData,
+  AdminRotateHubTokenErrors,
+  AdminRotateHubTokenResponses,
   AdminSendTestEmailData,
   AdminSendTestEmailErrors,
   AdminSendTestEmailResponses,
@@ -209,6 +233,12 @@ import type {
   AuthenticatedAccountDeactivateData,
   AuthenticatedAccountDeactivateErrors,
   AuthenticatedAccountDeactivateResponses,
+  AuthenticatedAccountEmailVerifyData,
+  AuthenticatedAccountEmailVerifyErrors,
+  AuthenticatedAccountEmailVerifyLegacyData,
+  AuthenticatedAccountEmailVerifyLegacyErrors,
+  AuthenticatedAccountEmailVerifyLegacyResponses,
+  AuthenticatedAccountEmailVerifyResponses,
   AuthenticatedAccountGetAuditLogData,
   AuthenticatedAccountGetAuditLogResponses,
   AuthenticatedAccountGetProfileData,
@@ -2162,6 +2192,137 @@ export const adminModifyUser = <ThrowOnError extends boolean = true>(
   });
 
 /**
+ * Deletes any user's hub, together with its shockers and their shares
+ */
+export const adminDeleteHub = <ThrowOnError extends boolean = true>(
+  options: Options<AdminDeleteHubData, ThrowOnError>
+): RequestResult<AdminDeleteHubResponses, AdminDeleteHubErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).delete<
+    AdminDeleteHubResponses,
+    AdminDeleteHubErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}',
+    ...options,
+  });
+
+/**
+ * Gets a hub by id, with its owner, its shockers and its live connection state
+ */
+export const adminGetHubById = <ThrowOnError extends boolean = true>(
+  options: Options<AdminGetHubByIdData, ThrowOnError>
+): RequestResult<AdminGetHubByIdResponses, AdminGetHubByIdErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    AdminGetHubByIdResponses,
+    AdminGetHubByIdErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: adminGetHubByIdResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}',
+    ...options,
+  });
+
+/**
+ * Renames any user's hub
+ */
+export const adminRenameHub = <ThrowOnError extends boolean = true>(
+  options: Options<AdminRenameHubData, ThrowOnError>
+): RequestResult<AdminRenameHubResponses, AdminRenameHubErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).patch<
+    AdminRenameHubResponses,
+    AdminRenameHubErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Rotates the token of any user's hub. A hub still connected with the old token is disconnected
+ *
+ * The new token is not returned: the owner sees it on their hub and has to set the hub up with it again.
+ */
+export const adminRotateHubToken = <ThrowOnError extends boolean = true>(
+  options: Options<AdminRotateHubTokenData, ThrowOnError>
+): RequestResult<AdminRotateHubTokenResponses, AdminRotateHubTokenErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).put<
+    AdminRotateHubTokenResponses,
+    AdminRotateHubTokenErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/hubs/{hubId}/token',
+    ...options,
+  });
+
+/**
+ * Deletes any user's shocker, together with its shares
+ */
+export const adminDeleteShocker = <ThrowOnError extends boolean = true>(
+  options: Options<AdminDeleteShockerData, ThrowOnError>
+): RequestResult<AdminDeleteShockerResponses, AdminDeleteShockerErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).delete<
+    AdminDeleteShockerResponses,
+    AdminDeleteShockerErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/shockers/{shockerId}',
+    ...options,
+  });
+
+/**
+ * Gets a shocker by id, with the hub it belongs to and the owner of that hub
+ */
+export const adminGetShockerById = <ThrowOnError extends boolean = true>(
+  options: Options<AdminGetShockerByIdData, ThrowOnError>
+): RequestResult<AdminGetShockerByIdResponses, AdminGetShockerByIdErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    AdminGetShockerByIdResponses,
+    AdminGetShockerByIdErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: adminGetShockerByIdResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/admin/shockers/{shockerId}',
+    ...options,
+  });
+
+/**
+ * Renames any user's shocker
+ */
+export const adminRenameShocker = <ThrowOnError extends boolean = true>(
+  options: Options<AdminRenameShockerData, ThrowOnError>
+): RequestResult<AdminRenameShockerResponses, AdminRenameShockerErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).patch<
+    AdminRenameShockerResponses,
+    AdminRenameShockerErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/shockers/{shockerId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Requeues many email outbox messages at once. Each id is treated exactly like the single-message
  * requeue: only terminal (sent/failed/skipped) rows are affected; pending/sending rows and missing
  * ids are skipped. Returns how many rows were actually requeued.
@@ -2540,6 +2701,23 @@ export const adminReactivateUser = <ThrowOnError extends boolean = true>(
   });
 
 /**
+ * Works out what an id is (user, hub, shocker, API token, public share, share invite or share code) and resolves it to the account and the hub and shocker ids it leads to
+ */
+export const adminResolveId = <ThrowOnError extends boolean = true>(
+  options: Options<AdminResolveIdData, ThrowOnError>
+): RequestResult<AdminResolveIdResponses, AdminResolveIdErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<
+    AdminResolveIdResponses,
+    AdminResolveIdErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/admin/resolve/{id}',
+    ...options,
+  });
+
+/**
  * Sets a users email to the supplied value
  */
 export const adminSetUserEmail = <ThrowOnError extends boolean = true>(
@@ -2711,12 +2889,44 @@ export const adminRemoveWebhook = <ThrowOnError extends boolean = true>(
   });
 
 /**
- * Activate account
+ * The signup this browser holds and can complete, if any
+ *
+ * The cookie that marks a browser as holding a signup is not readable by script, so this is how a
+ * frontend finds out whether to offer the code form, which address the code went to, and whether a
+ * new code can be requested yet.
+ */
+export const accountGetPendingActivation = <ThrowOnError extends boolean = true>(
+  options?: Options<AccountGetPendingActivationData, ThrowOnError>
+): RequestResult<
+  AccountGetPendingActivationResponses,
+  AccountGetPendingActivationErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).get<
+    AccountGetPendingActivationResponses,
+    AccountGetPendingActivationErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: accountGetPendingActivationResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/account/activate',
+    ...options,
+  });
+
+/**
+ * Complete the signup this browser holds with the code mailed to its address
+ *
+ * The signup is identified by a cookie, set when the signup was started and again when its password or
+ * linked provider is used to sign in. The code only works together with it: anyone can sign up with
+ * somebody else's address, so the mail alone proves nothing about who chose the account's credential.
+ * The account is created by this call. It does not sign in.
  */
 export const accountActivate = <ThrowOnError extends boolean = true>(
-  options?: Options<AccountActivateData, ThrowOnError>
+  options: Options<AccountActivateData, ThrowOnError>
 ): RequestResult<AccountActivateResponses, AccountActivateErrors, ThrowOnError, 'data'> =>
-  (options?.client ?? client).post<
+  (options.client ?? client).post<
     AccountActivateResponses,
     AccountActivateErrors,
     ThrowOnError,
@@ -2725,6 +2935,10 @@ export const accountActivate = <ThrowOnError extends boolean = true>(
     responseStyle: 'data',
     url: '/1/account/activate',
     ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**
@@ -2848,10 +3062,11 @@ export const accountPasswordResetInitiateV2 = <ThrowOnError extends boolean = tr
   });
 
 /**
- * Resend the account activation email for the account this browser just signed up
+ * Mail a new activation code for the signup this browser holds
  *
- * Identifies the account by the activation-resend cookie set on signup, not by an email address,
- * so it can only target an account created from this browser and can't be used to probe registered emails.
+ * Identifies the signup by the signup cookie, not by an email address, so it can only target
+ * a signup this browser started (or signed in to) and can't be used to probe registered emails. The new
+ * code replaces the previous one.
  */
 export const accountResendActivation = <ThrowOnError extends boolean = true>(
   options?: Options<AccountResendActivationData, ThrowOnError>
@@ -2874,6 +3089,9 @@ export const accountResendActivation = <ThrowOnError extends boolean = true>(
 
 /**
  * Signs up a new user
+ *
+ * Mails an activation code to the address. The account is created once that code is entered in this
+ * browser, see POST /1/account/activate.
  */
 export const accountSignUpV2 = <ThrowOnError extends boolean = true>(
   options: Options<AccountSignUpV2Data, ThrowOnError>
@@ -2891,47 +3109,6 @@ export const accountSignUpV2 = <ThrowOnError extends boolean = true>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
-  });
-
-/**
- * Verify a pending email change using the token from the verification email.
- */
-export const accountEmailVerify = <ThrowOnError extends boolean = true>(
-  options?: Options<AccountEmailVerifyData, ThrowOnError>
-): RequestResult<AccountEmailVerifyResponses, AccountEmailVerifyErrors, ThrowOnError, 'data'> =>
-  (options?.client ?? client).post<
-    AccountEmailVerifyResponses,
-    AccountEmailVerifyErrors,
-    ThrowOnError,
-    'data'
-  >({
-    responseStyle: 'data',
-    url: '/1/account/email-change/verify',
-    ...options,
-  });
-
-/**
- * Verify a pending email change. Deprecated: use POST /email-change/verify instead.
- *
- * @deprecated
- */
-export const accountEmailVerifyLegacy = <ThrowOnError extends boolean = true>(
-  options?: Options<AccountEmailVerifyLegacyData, ThrowOnError>
-): RequestResult<
-  AccountEmailVerifyLegacyResponses,
-  AccountEmailVerifyLegacyErrors,
-  ThrowOnError,
-  'data'
-> =>
-  (options?.client ?? client).post<
-    AccountEmailVerifyLegacyResponses,
-    AccountEmailVerifyLegacyErrors,
-    ThrowOnError,
-    'data'
-  >({
-    responseStyle: 'data',
-    url: '/1/account/verify-email',
-    ...options,
   });
 
 /**
@@ -3156,4 +3333,54 @@ export const authenticatedAccountUpdateProfile = <ThrowOnError extends boolean =
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Verify a pending email change of the current user using the token from the verification email.
+ *
+ * Requires a session of the account that requested the change. The link is mailed to an address the
+ * account does not own yet, so opening it proves nothing about the account: accepted anonymously, a
+ * stranger's click would put their address on someone else's account.
+ */
+export const authenticatedAccountEmailVerify = <ThrowOnError extends boolean = true>(
+  options?: Options<AuthenticatedAccountEmailVerifyData, ThrowOnError>
+): RequestResult<
+  AuthenticatedAccountEmailVerifyResponses,
+  AuthenticatedAccountEmailVerifyErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).post<
+    AuthenticatedAccountEmailVerifyResponses,
+    AuthenticatedAccountEmailVerifyErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/email-change/verify',
+    ...options,
+  });
+
+/**
+ * Verify a pending email change of the current user. Deprecated: use POST /email-change/verify instead.
+ *
+ * @deprecated
+ */
+export const authenticatedAccountEmailVerifyLegacy = <ThrowOnError extends boolean = true>(
+  options?: Options<AuthenticatedAccountEmailVerifyLegacyData, ThrowOnError>
+): RequestResult<
+  AuthenticatedAccountEmailVerifyLegacyResponses,
+  AuthenticatedAccountEmailVerifyLegacyErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).post<
+    AuthenticatedAccountEmailVerifyLegacyResponses,
+    AuthenticatedAccountEmailVerifyLegacyErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/verify-email',
+    ...options,
   });

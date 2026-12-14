@@ -8,7 +8,7 @@ export const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   emailAlreadyRegistered:
     'An account with this email already exists. Sign in to that account to link this provider.',
   accountNotActivated:
-    'Your account has not been activated yet. Check your inbox for the activation email, then try again.',
+    'This account has not been activated and cannot be activated by signing in. Contact support to have it activated.',
   accountDeactivated: 'This account has been deactivated.',
   internalError: 'Something went wrong on our end. Please try again in a moment.',
   unknown: 'Unknown error occurred.',

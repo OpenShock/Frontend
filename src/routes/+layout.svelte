@@ -2,7 +2,7 @@
   import { m } from '#lib/paraglide/messages.js';
   import { ParaglideMessage } from '@inlang/paraglide-js-svelte';
   import { page } from '$app/state';
-  import { PUBLIC_DEVELOPMENT_BANNER } from '$app/env/public';
+  import { PUBLIC_DEVELOPMENT_BANNER, PUBLIC_SITE_NAME } from '$app/env/public';
   import {
     BasicTags,
     OpenGraphTags,
@@ -11,6 +11,7 @@
   import { SidebarProvider } from '@openshock/svelte-core/components/ui/sidebar';
   import { Toaster } from '@openshock/svelte-core/components/ui/sonner';
   import { buildMetaData } from '#lib/metadata.js';
+  import { pageTitle } from '#lib/state/page-title-state.svelte.js';
   import { openGraphLocale } from '#lib/i18n/open-graph.js';
   import { onMount, untrack, type Snippet } from 'svelte';
   import { maybePromptTelemetryConsent } from '#lib/telemetry/consent-prompt.js';
@@ -30,7 +31,7 @@
 
   let { children, data }: Props = $props();
 
-  let meta = $derived(buildMetaData(page.url));
+  let meta = $derived(buildMetaData(page.url, page.data.meta));
 
   const mobile = new IsMobile();
   // Seeded from the sidebar:state cookie (read in +layout.server.ts) so SSR
@@ -41,9 +42,23 @@
   onMount(() => maybePromptTelemetryConsent());
 </script>
 
-<BasicTags {...meta} />
-<OpenGraphTags type="website" {...meta} url={page.url.origin} metaLocale={openGraphLocale()} />
-<TwitterSummaryTags type="summary" {...meta} site="@OpenShockORG" creator="@OpenShockORG" />
+<BasicTags title={pageTitle.current ?? meta.title} description={meta.description} />
+<OpenGraphTags {...meta} siteName={PUBLIC_SITE_NAME} metaLocale={openGraphLocale()} />
+<svelte:head>
+  <!-- Discord colours the side of link embeds with this; it matches the logo. -->
+  <meta name="theme-color" content="#e14a6d" />
+  {#if meta.type === 'profile' && meta.username}
+    <meta property="profile:username" content={meta.username} />
+  {/if}
+</svelte:head>
+<TwitterSummaryTags
+  type="summary"
+  title={meta.title}
+  description={meta.description}
+  image={meta.image}
+  site="@OpenShockORG"
+  creator="@OpenShockORG"
+/>
 
 <Toaster position="top-center" />
 

@@ -4,6 +4,7 @@
   import type { PublicShareResponse, PublicUserProfileResponse } from '#lib/api/index.js';
   import { RotateCw, UserX } from '@lucide/svelte';
   import { page } from '$app/state';
+  import { browser } from '$app/env';
   import { Container, EmptyState, PageLoading } from '@openshock/svelte-core/components';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import AuthorProfileCard from '#lib/components/public-share/AuthorProfileCard.svelte';
@@ -12,7 +13,9 @@
   import ShareLinkInput from '#lib/components/ShareLinkInput.svelte';
   import { userState } from '#lib/state/user-state.svelte.js';
   import { profilePath } from '#lib/utils/public-share.js';
+  import { profileTitle } from '#lib/metadata.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
+  import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
 
   type ShareState =
     { status: 'none' } | { status: 'loaded'; share: PublicShareResponse } | { status: 'failed' };
@@ -21,12 +24,17 @@
 
   let loaded = $state<Loaded>(null);
   let attempt = $state(0);
+  // The server only renders the loading state, so the request runs in the browser alone.
   let request = $derived.by(() => {
     void attempt;
+    if (!browser) return new Promise<Loaded>(() => {});
     return load(page.params.username ?? '');
   });
 
   registerBreadcrumbs(() => [{ label: loaded?.response.user.name ?? page.params.username ?? '' }]);
+  registerPageTitle(() =>
+    loaded ? profileTitle(loaded.response.user.name, loaded.response.profile.pronouns) : undefined
+  );
 
   function isNotFound(error: unknown) {
     return error instanceof ResponseError && error.response.status === 404;

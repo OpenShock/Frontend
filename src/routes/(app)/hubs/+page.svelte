@@ -1,7 +1,9 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
   import { devicesCreateDeviceV2 } from '#lib/api/index.js';
-  import { Plus, Router } from '@lucide/svelte';
+  import { Cpu, Plus, Router } from '@lucide/svelte';
+  import { PUBLIC_HUB_SIMULATOR_URL } from '$app/env/public';
+  import { resolve } from '$app/paths';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Table from '@openshock/svelte-core/components/ui/table';
@@ -105,6 +107,12 @@
       <RotateCcw />
       {m.common_refresh()}
     </Button>
+    {#if PUBLIC_HUB_SIMULATOR_URL}
+      <Button variant="outline" href={resolve('hubs/simulator')}>
+        <Cpu />
+        {m.hub_simulator_open()}
+      </Button>
+    {/if}
   </PageHeader>
 
   {#if !ownHubsStatus.loaded && ownHubsStatus.failed}

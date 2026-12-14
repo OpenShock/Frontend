@@ -26,7 +26,7 @@ const sharedPlugins = [
 // The backend serves one document covering every API version. OPENAPI_INPUT overrides it,
 // e.g. with a local backend or a saved openapi.json.
 export default defineConfig({
-  input: process.env.OPENAPI_INPUT ?? 'https://api.openshock.dev/openapi.json',
+  input: process.env.OPENAPI_INPUT ?? 'https://api.openshock.dev/openapi/frontend.json',
   output: {
     path: 'src/lib/api/internal/generated',
     postProcess: ['prettier'],

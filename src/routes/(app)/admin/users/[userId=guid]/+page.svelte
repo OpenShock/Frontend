@@ -233,7 +233,10 @@
           <div class="flex min-w-0 flex-col gap-1 text-sm">
             <span class="font-medium">
               Deactivated {formatRelativeInstant(deactivation.deactivatedAt, clock.current)}
-              by {deactivation.deactivatedBy.name}
+              by
+              <a class="underline" href={resolve(`admin/users/${deactivation.deactivatedBy.id}`)}>
+                {deactivation.deactivatedBy.name}
+              </a>
             </span>
             <span class="text-muted-foreground">
               {#if deactivation.scheduledDeletionTime}
@@ -248,18 +251,16 @@
             </span>
           </div>
         </div>
-      {:else if user.activationRequest}
-        {@const request = user.activationRequest}
+      {:else if user.activatedAt === null}
         <div
           class="border-warning/40 bg-warning/5 flex flex-wrap items-start gap-3 rounded-lg border p-4"
         >
           <TriangleAlert class="text-warning size-5 shrink-0" />
           <div class="flex min-w-0 flex-col gap-1 text-sm">
-            <span class="font-medium">Awaiting activation</span>
+            <span class="font-medium">Not activated</span>
             <span class="text-muted-foreground">
-              Requested {formatRelativeInstant(request.createdAt, clock.current)}; the activation
-              mail has been attempted {request.emailSendAttempts}
-              {request.emailSendAttempts === 1 ? 'time' : 'times'}.
+              Left unactivated when signups moved to activation codes. This user cannot sign in
+              until an admin activates the account.
             </span>
           </div>
         </div>

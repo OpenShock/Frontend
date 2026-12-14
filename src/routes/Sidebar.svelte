@@ -153,6 +153,10 @@
             href: 'admin/users',
           },
           {
+            title: m.sidebar_admin_lookup(),
+            href: 'admin/lookup',
+          },
+          {
             title: m.sidebar_admin_blacklists(),
             href: 'admin/blacklists',
           },

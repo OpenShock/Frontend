@@ -7,6 +7,13 @@ export type ClientOptions = {
     'https://api.openshock.app' | 'https://api.openshock.dev' | 'https://localhost' | (string & {});
 };
 
+export type ActivateRequest = {
+  /**
+   * The code from the activation email. Case and the dash do not matter.
+   */
+  code: string;
+};
+
 export type AddEmailProviderBlacklistDto = {
   /**
    * Domains to blacklist. Full email addresses are accepted too and contribute their domain; blank entries are
@@ -41,6 +48,46 @@ export type AddUsernameBlacklistDto = {
 export type AddWebhookDto = {
   name: string;
   url: string;
+};
+
+export type AdminHubDto = {
+  id: string;
+  name: string;
+  createdAt: Temporal.Instant;
+  owner: AdminUserRefDto;
+  shockers: Array<AdminShockerRefDto>;
+  online: null | AdminHubOnlineDto;
+};
+
+/**
+ * Live connection details of a hub that is currently online.
+ */
+export type AdminHubOnlineDto = {
+  gateway: string;
+  /**
+   * SemVer
+   */
+  firmwareVersion: string;
+  connectedAt: Temporal.Instant;
+  bootedAt: Temporal.Instant;
+  userAgent: null | string;
+  latencyMs: null | number;
+  rssi: null | number;
+  country: null | string;
+  /**
+   * IpAddress
+   *
+   * An IPv4 or IPv6 address in its textual form.
+   */
+  ip: null | string;
+  asn: null | bigint;
+  asnOrg: null | string;
+};
+
+export type AdminHubRefDto = {
+  id: string;
+  name: string;
+  createdAt: Temporal.Instant;
 };
 
 export type AdminOnlineDeviceResponse = {
@@ -84,6 +131,70 @@ export type AdminOnlineGatewayResponse = {
   connectedHubs: number;
 };
 
+/**
+ * What an id turned out to be, and the ids and account it leads to.
+ */
+export type AdminResolvedIdDto = {
+  id: string;
+  type: AdminResolvedIdType;
+  /**
+   * The name of the thing itself. Null for kinds without one (share invites and share codes).
+   */
+  displayName: null | string;
+  /**
+   * The account the id belongs to.
+   */
+  userId: string;
+  userName: string;
+  userEmail: string;
+  /**
+   * Set when the id is a hub or something attached to one.
+   */
+  hubId: null | string;
+  /**
+   * Set when the id is a shocker or something attached to one.
+   */
+  shockerId: null | string;
+};
+
+export const AdminResolvedIdType = {
+  User: 'User',
+  Hub: 'Hub',
+  Shocker: 'Shocker',
+  ApiToken: 'ApiToken',
+  PublicShare: 'PublicShare',
+  UserShareInvite: 'UserShareInvite',
+  ShockerShareCode: 'ShockerShareCode',
+} as const;
+
+export type AdminResolvedIdType = (typeof AdminResolvedIdType)[keyof typeof AdminResolvedIdType];
+
+export type AdminShockerDto = {
+  id: string;
+  name: string;
+  model: ShockerModelType;
+  rfId: number;
+  isPaused: boolean;
+  createdAt: Temporal.Instant;
+  hub: AdminHubRefDto;
+  owner: AdminUserRefDto;
+};
+
+export type AdminShockerRefDto = {
+  id: string;
+  name: string;
+  model: ShockerModelType;
+  rfId: number;
+  isPaused: boolean;
+  createdAt: Temporal.Instant;
+};
+
+export type AdminUserRefDto = {
+  id: string;
+  name: string;
+  email: string;
+};
+
 export type AdminUsersView = {
   id: string;
   name: string;
@@ -115,7 +226,6 @@ export type AdminUserView = {
   createdAt: Temporal.Instant;
   activatedAt: null | Temporal.Instant;
   createdByAutomationTokenId: null | string;
-  activationRequest: null | AdminUserViewUserActivationRequest;
   deactivation: null | AdminUserViewUserDeactivation;
   hubs: Array<AdminUserViewHub>;
   apiTokens: Array<AdminUserViewApiToken>;
@@ -169,11 +279,6 @@ export type AdminUserViewPasswordReset = {
 export type AdminUserViewShocker = {
   id: string;
   name: string;
-  createdAt: Temporal.Instant;
-};
-
-export type AdminUserViewUserActivationRequest = {
-  emailSendAttempts: number;
   createdAt: Temporal.Instant;
 };
 
@@ -647,7 +752,7 @@ export type CreateTokenRequestV2 = {
   name: string;
   permissions: Array<PermissionType>;
   /**
-   * Per-token shocker control configuration. When omitted, the permissive default is used.
+   * Per-token shocker control configuration. Required: a request without it is rejected.
    */
   shockerControl: ShockerControlSettings;
 };
@@ -696,7 +801,7 @@ export type EditTokenRequestV2 = {
   name: string;
   permissions: Array<PermissionType>;
   /**
-   * Per-token shocker control configuration. When omitted, the permissive default is used.
+   * Per-token shocker control configuration. Required: a request without it is rejected.
    */
   shockerControl: ShockerControlSettings;
 };
@@ -1246,6 +1351,22 @@ export type PauseUserShareShockersResponse = {
   };
 };
 
+export type PendingActivationResponse = {
+  /**
+   * The address the code was mailed to.
+   */
+  email: string;
+  username: string;
+  /**
+   * When a new code can be requested. In the past when one can be requested now.
+   */
+  resendAvailableAt: Temporal.Instant;
+  /**
+   * How many more codes can be requested today. At zero a resend is refused whatever the time.
+   */
+  resendsRemaining: number;
+};
+
 export const PermissionType = {
   ShockersUse: 'shockers.use',
   ShockersEdit: 'shockers.edit',
@@ -1395,6 +1516,10 @@ export type ReceivedControlStats = {
 
 export type RemoveUserSharesResponse = {
   affectedRecords: number;
+};
+
+export type RenameShockerRequestBody = {
+  name: string;
 };
 
 export type ReportTokensRequest = {
@@ -3592,10 +3717,6 @@ export type DevicesRegenerateDeviceTokenErrors = {
    * Device does not exist
    */
   404: OpenShockProblem;
-  /**
-   * Failed to save regenerated token
-   */
-  500: unknown;
 };
 
 export type DevicesRegenerateDeviceTokenError =
@@ -4096,6 +4217,214 @@ export type AdminModifyUserResponses = {
   200: unknown;
 };
 
+export type AdminDeleteHubData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminDeleteHubErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminDeleteHubError = AdminDeleteHubErrors[keyof AdminDeleteHubErrors];
+
+export type AdminDeleteHubResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminGetHubByIdData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminGetHubByIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminGetHubByIdError = AdminGetHubByIdErrors[keyof AdminGetHubByIdErrors];
+
+export type AdminGetHubByIdResponses = {
+  /**
+   * Hub info
+   */
+  200: AdminHubDto;
+};
+
+export type AdminGetHubByIdResponse = AdminGetHubByIdResponses[keyof AdminGetHubByIdResponses];
+
+export type AdminRenameHubData = {
+  body: HubEditRequest;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminRenameHubErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRenameHubError = AdminRenameHubErrors[keyof AdminRenameHubErrors];
+
+export type AdminRenameHubResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminRotateHubTokenData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}/token';
+};
+
+export type AdminRotateHubTokenErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRotateHubTokenError = AdminRotateHubTokenErrors[keyof AdminRotateHubTokenErrors];
+
+export type AdminRotateHubTokenResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminDeleteShockerData = {
+  body?: never;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminDeleteShockerErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminDeleteShockerError = AdminDeleteShockerErrors[keyof AdminDeleteShockerErrors];
+
+export type AdminDeleteShockerResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminGetShockerByIdData = {
+  body?: never;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminGetShockerByIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminGetShockerByIdError = AdminGetShockerByIdErrors[keyof AdminGetShockerByIdErrors];
+
+export type AdminGetShockerByIdResponses = {
+  /**
+   * Shocker info
+   */
+  200: AdminShockerDto;
+};
+
+export type AdminGetShockerByIdResponse =
+  AdminGetShockerByIdResponses[keyof AdminGetShockerByIdResponses];
+
+export type AdminRenameShockerData = {
+  body: RenameShockerRequestBody;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminRenameShockerErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRenameShockerError = AdminRenameShockerErrors[keyof AdminRenameShockerErrors];
+
+export type AdminRenameShockerResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
 export type AdminBulkRequeueEmailOutboxData = {
   body: EmailOutboxBulkRequest;
   path?: never;
@@ -4571,6 +4900,37 @@ export type AdminReactivateUserResponses = {
   200: unknown;
 };
 
+export type AdminResolveIdData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/1/admin/resolve/{id}';
+};
+
+export type AdminResolveIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not an id of any of these kinds
+   */
+  404: ProblemDetails;
+};
+
+export type AdminResolveIdError = AdminResolveIdErrors[keyof AdminResolveIdErrors];
+
+export type AdminResolveIdResponses = {
+  /**
+   * What the id is and what it leads to
+   */
+  200: AdminResolvedIdDto;
+};
+
+export type AdminResolveIdResponse = AdminResolveIdResponses[keyof AdminResolveIdResponses];
+
 export type AdminSetUserEmailData = {
   body: SetUserEmailRequestBody;
   path: {
@@ -4806,27 +5166,56 @@ export type AdminRemoveWebhookResponses = {
   200: unknown;
 };
 
-export type AccountActivateData = {
+export type AccountGetPendingActivationData = {
   body?: never;
   path?: never;
-  query?: {
-    token?: string;
-  };
+  query?: never;
+  url: '/1/account/activate';
+};
+
+export type AccountGetPendingActivationErrors = {
+  /**
+   * This browser holds no pending signup
+   */
+  400: OpenShockProblem;
+};
+
+export type AccountGetPendingActivationError =
+  AccountGetPendingActivationErrors[keyof AccountGetPendingActivationErrors];
+
+export type AccountGetPendingActivationResponses = {
+  /**
+   * This browser holds a pending signup
+   */
+  200: PendingActivationResponse;
+};
+
+export type AccountGetPendingActivationResponse =
+  AccountGetPendingActivationResponses[keyof AccountGetPendingActivationResponses];
+
+export type AccountActivateData = {
+  body: ActivateRequest;
+  path?: never;
+  query?: never;
   url: '/1/account/activate';
 };
 
 export type AccountActivateErrors = {
   /**
-   * Bad Request
+   * This browser holds no pending signup, the code is wrong, or it has expired
    */
   400: OpenShockProblem;
+  /**
+   * The email or username was taken while the signup was pending. The signup is gone: sign up again
+   */
+  409: OpenShockProblem;
 };
 
 export type AccountActivateError = AccountActivateErrors[keyof AccountActivateErrors];
 
 export type AccountActivateResponses = {
   /**
-   * OK
+   * Account created
    */
   200: unknown;
 };
@@ -4996,7 +5385,7 @@ export type AccountResendActivationData = {
 
 export type AccountResendActivationErrors = {
   /**
-   * No pending activation for this browser (missing/expired cookie, or already activated)
+   * No pending signup for this browser (missing/expired cookie, or already completed)
    */
   400: OpenShockProblem;
   /**
@@ -5035,72 +5424,17 @@ export type AccountSignUpV2Errors = {
    * Conflict
    */
   409: OpenShockProblem;
+  /**
+   * The address was mailed too many activation codes already
+   */
+  429: OpenShockProblem;
 };
 
 export type AccountSignUpV2Error = AccountSignUpV2Errors[keyof AccountSignUpV2Errors];
 
 export type AccountSignUpV2Responses = {
   /**
-   * User successfully signed up
-   */
-  200: unknown;
-};
-
-export type AccountEmailVerifyData = {
-  body?: never;
-  path?: never;
-  query?: {
-    token?: string;
-  };
-  url: '/1/account/email-change/verify';
-};
-
-export type AccountEmailVerifyErrors = {
-  /**
-   * Token is invalid, already used, or the request has expired
-   */
-  400: OpenShockProblem;
-  /**
-   * The new email address was claimed by another account before verification completed
-   */
-  409: OpenShockProblem;
-};
-
-export type AccountEmailVerifyError = AccountEmailVerifyErrors[keyof AccountEmailVerifyErrors];
-
-export type AccountEmailVerifyResponses = {
-  /**
-   * Email change verified and applied
-   */
-  200: unknown;
-};
-
-export type AccountEmailVerifyLegacyData = {
-  body?: never;
-  path?: never;
-  query?: {
-    token?: string;
-  };
-  url: '/1/account/verify-email';
-};
-
-export type AccountEmailVerifyLegacyErrors = {
-  /**
-   * Token is invalid, already used, or the request has expired
-   */
-  400: OpenShockProblem;
-  /**
-   * The new email address was claimed by another account before verification completed
-   */
-  409: OpenShockProblem;
-};
-
-export type AccountEmailVerifyLegacyError =
-  AccountEmailVerifyLegacyErrors[keyof AccountEmailVerifyLegacyErrors];
-
-export type AccountEmailVerifyLegacyResponses = {
-  /**
-   * Email change verified and applied
+   * Signup started, activation code mailed
    */
   200: unknown;
 };
@@ -5307,6 +5641,10 @@ export type AuthenticatedAccountRemoveOAuthConnectionErrors = {
    * No connection found for this provider.
    */
   404: ProblemDetails;
+  /**
+   * The connection is the account's only way to sign in.
+   */
+  409: OpenShockProblem;
 };
 
 export type AuthenticatedAccountRemoveOAuthConnectionError =
@@ -5382,3 +5720,63 @@ export type AuthenticatedAccountUpdateProfileResponses = {
 
 export type AuthenticatedAccountUpdateProfileResponse =
   AuthenticatedAccountUpdateProfileResponses[keyof AuthenticatedAccountUpdateProfileResponses];
+
+export type AuthenticatedAccountEmailVerifyData = {
+  body?: never;
+  path?: never;
+  query?: {
+    token?: string;
+  };
+  url: '/1/account/email-change/verify';
+};
+
+export type AuthenticatedAccountEmailVerifyErrors = {
+  /**
+   * Token is invalid, already used, expired, or belongs to another account
+   */
+  400: OpenShockProblem;
+  /**
+   * The new email address was claimed by another account before verification completed
+   */
+  409: OpenShockProblem;
+};
+
+export type AuthenticatedAccountEmailVerifyError =
+  AuthenticatedAccountEmailVerifyErrors[keyof AuthenticatedAccountEmailVerifyErrors];
+
+export type AuthenticatedAccountEmailVerifyResponses = {
+  /**
+   * Email change verified and applied
+   */
+  200: unknown;
+};
+
+export type AuthenticatedAccountEmailVerifyLegacyData = {
+  body?: never;
+  path?: never;
+  query?: {
+    token?: string;
+  };
+  url: '/1/account/verify-email';
+};
+
+export type AuthenticatedAccountEmailVerifyLegacyErrors = {
+  /**
+   * Token is invalid, already used, expired, or belongs to another account
+   */
+  400: OpenShockProblem;
+  /**
+   * The new email address was claimed by another account before verification completed
+   */
+  409: OpenShockProblem;
+};
+
+export type AuthenticatedAccountEmailVerifyLegacyError =
+  AuthenticatedAccountEmailVerifyLegacyErrors[keyof AuthenticatedAccountEmailVerifyLegacyErrors];
+
+export type AuthenticatedAccountEmailVerifyLegacyResponses = {
+  /**
+   * Email change verified and applied
+   */
+  200: unknown;
+};
