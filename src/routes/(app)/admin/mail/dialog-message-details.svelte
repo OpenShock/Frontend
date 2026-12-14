@@ -1,6 +1,6 @@
 <script lang="ts">
   import { intlLocale } from '#lib/i18n/intl.js';
-  import type { EmailOutboxMessageDto } from '#lib/api/index.js';
+  import { EmailStatus, type EmailOutboxMessageDto } from '#lib/api/index.js';
   import * as Dialog from '@openshock/svelte-core/components/ui/dialog';
   import { Temporal } from 'temporal-polyfill';
 
@@ -22,7 +22,13 @@
     { label: 'Attempts', value: message.attemptCount.toString() },
     { label: 'Coalesce key', value: message.coalesceKey ?? '—' },
     { label: 'Created at', value: fmt(message.createdAt) },
-    { label: 'Next attempt at', value: fmt(message.nextAttemptAt) },
+    {
+      label: 'Next attempt at',
+      value:
+        message.status === EmailStatus.Pending || message.status === EmailStatus.Sending
+          ? fmt(message.nextAttemptAt)
+          : '—',
+    },
     { label: 'Sent at', value: fmt(message.sentAt) },
     { label: 'Failed at', value: fmt(message.failedAt) },
   ]);

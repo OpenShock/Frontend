@@ -691,6 +691,7 @@
   "public_profile_share_failed": "The public share could not be loaded.",
   "public_profile_meta_title_pronouns": "{{name}} ({{pronouns}})",
   "public_profile_meta_desc": "{{name}}'s profile on {{siteName}}",
+  "discord_embed_open": "Open on {{siteName}}",
   "public_meta_avatar_alt": "{{name}}'s avatar",
 
   "common_retry": "Retry",

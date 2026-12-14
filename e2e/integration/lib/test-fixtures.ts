@@ -65,8 +65,8 @@ export const test = base.extend<{
 }>({
   user: async ({ browserName: _browserName }, use) => {
     const credentials = makeCredentials();
-    await apiSignup(credentials);
-    await activateAccount(credentials.email);
+    const signupCookies = await apiSignup(credentials);
+    await activateAccount(credentials.email, signupCookies);
     const cookies = await apiLogin(credentials.email, credentials.password).catch((err) => {
       throw new Error(
         `login after signup+activation failed: ${err instanceof Error ? err.message : String(err)}`,
