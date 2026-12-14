@@ -171,7 +171,7 @@ function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
           'https://*.wp.com',
           'https://www.gravatar.com',
           // The API links to the OpenShock icon here for users shown neither an avatar nor a Gravatar.
-          'https://openshock.app',
+          'https://openshock.org',
           // Uploaded avatars.
           ...getOptionalOrigin(dotenv.PUBLIC_AVATAR_BASE_URL),
         ],
