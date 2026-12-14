@@ -11,6 +11,7 @@
   import {
     authenticatedAccountRemoveAvatar,
     authenticatedAccountSetUseGravatar,
+    authenticatedAccountUploadAvatar,
   } from '#lib/api/index.js';
   import { Trash2, Upload } from '@lucide/svelte';
   import { dialog, type DialogRenderProps } from '@openshock/svelte-core/components/dialog-manager';
@@ -30,6 +31,7 @@
     isAnimatedImage,
     sniffImageFormat,
   } from '#lib/utils/avatar-image.js';
+  import { onDestroy } from 'svelte';
   import { toast } from 'svelte-sonner';
   import AvatarUploadDialog, { type AvatarSelection } from './dialog-avatar-upload.svelte';
 
@@ -46,8 +48,11 @@
   const visible = $derived(uploadEnabled || gravatarEnabled || settings.hasAvatar);
 
   let fileInput = $state<HTMLInputElement | null>(null);
-  let removing = $state(false);
-  let savingGravatar = $state(false);
+  // One avatar change at a time, so a late response cannot overwrite a newer one.
+  let busy = $state<'upload' | 'remove' | 'gravatar' | null>(null);
+  let destroyed = false;
+
+  onDestroy(() => (destroyed = true));
 
   async function onFilePicked(e: Event & { currentTarget: HTMLInputElement }) {
     const input = e.currentTarget;
@@ -77,7 +82,13 @@
       await image.decode();
     } catch {
       URL.revokeObjectURL(url);
-      toast.error(m.profile_avatar_unreadable());
+      if (!destroyed) toast.error(m.profile_avatar_unreadable());
+      return;
+    }
+
+    // Left the page while the image was decoding, nothing is shown for it any more.
+    if (destroyed) {
+      URL.revokeObjectURL(url);
       return;
     }
 
@@ -97,20 +108,26 @@
     }
   }
 
-  function onUploaded(image: string) {
-    userState.setSelfAvatar(image);
-    settings.hasAvatar = true;
+  async function upload(file: File) {
+    busy = 'upload';
+    try {
+      const { image } = await authenticatedAccountUploadAvatar({ body: { file } });
+      userState.setSelfAvatar(image);
+      settings.hasAvatar = true;
+    } finally {
+      busy = null;
+    }
   }
 
   async function remove() {
-    if (removing) return;
+    if (busy) return;
     const { confirmed } = await dialog.confirm({
       title: m.profile_avatar_remove(),
       desc: m.profile_avatar_remove_confirm_desc(),
       confirmButtonText: m.common_remove(),
     });
-    if (!confirmed) return;
-    removing = true;
+    if (!confirmed || busy) return;
+    busy = 'remove';
     try {
       const { image } = await authenticatedAccountRemoveAvatar();
       userState.setSelfAvatar(image);
@@ -119,13 +136,13 @@
     } catch (error) {
       await handleApiError(error);
     } finally {
-      removing = false;
+      busy = null;
     }
   }
 
   async function setUseGravatar(enabled: boolean) {
-    if (savingGravatar) return;
-    savingGravatar = true;
+    if (busy) return;
+    busy = 'gravatar';
     const previous = settings.useGravatar;
     settings.useGravatar = enabled;
     try {
@@ -135,13 +152,13 @@
       settings.useGravatar = previous;
       await handleApiError(error);
     } finally {
-      savingGravatar = false;
+      busy = null;
     }
   }
 </script>
 
 {#snippet uploadSnippet({ data, resolve, close }: DialogRenderProps<AvatarSelection>)}
-  <AvatarUploadDialog selection={data} {onUploaded} {resolve} {close} />
+  <AvatarUploadDialog selection={data} {upload} {resolve} {close} />
 {/snippet}
 
 {#if visible}
@@ -167,13 +184,13 @@
                 aria-label={m.profile_avatar_upload()}
                 onchange={onFilePicked}
               />
-              <Button variant="outline" onclick={() => fileInput?.click()}>
+              <Button variant="outline" disabled={busy !== null} onclick={() => fileInput?.click()}>
                 <Upload />{m.profile_avatar_upload()}
               </Button>
             {/if}
             {#if settings.hasAvatar}
-              <Button variant="outline" disabled={removing} onclick={remove}>
-                {#if removing}<Spinner class="size-4" />{:else}<Trash2 />{/if}
+              <Button variant="outline" disabled={busy !== null} onclick={remove}>
+                {#if busy === 'remove'}<Spinner class="size-4" />{:else}<Trash2 />{/if}
                 {m.profile_avatar_remove()}
               </Button>
             {/if}
@@ -194,7 +211,7 @@
           </span>
           <Switch
             checked={settings.useGravatar}
-            disabled={savingGravatar}
+            disabled={busy !== null}
             onCheckedChange={setUseGravatar}
           />
         </label>

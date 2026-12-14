@@ -10,7 +10,6 @@
 
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
-  import { authenticatedAccountUploadAvatar } from '#lib/api/index.js';
   import type { DialogContentProps } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Dialog from '@openshock/svelte-core/components/ui/dialog';
@@ -22,11 +21,11 @@
 
   interface Props extends DialogContentProps {
     selection: AvatarSelection;
-    /** Called on success, also when the dialog was dismissed while the upload was running. */
-    onUploaded: (image: string) => void;
+    /** Sends the avatar. Owned by the caller so it settles even if this dialog is dismissed. */
+    upload: (file: File) => Promise<void>;
   }
 
-  let { selection, onUploaded, resolve, close }: Props = $props();
+  let { selection, upload, resolve, close }: Props = $props();
 
   let uploading = $state(false);
   // Starts as the centered square, the cropper then moves it.
@@ -35,7 +34,7 @@
     centeredCrop(selection.image.naturalWidth, selection.image.naturalHeight)
   );
 
-  async function upload() {
+  async function submit() {
     if (uploading) return;
     uploading = true;
     try {
@@ -43,8 +42,7 @@
       const file = selection.animated
         ? selection.file
         : new File([await renderCrop(selection.image, crop)], 'avatar.png', { type: 'image/png' });
-      const { image } = await authenticatedAccountUploadAvatar({ body: { file } });
-      onUploaded(image);
+      await upload(file);
       toast.success(m.profile_avatar_toast_uploaded());
       resolve();
     } catch (error) {
@@ -86,7 +84,7 @@
   <Button variant="outline" disabled={uploading} onclick={close}>
     {m.common_cancel()}
   </Button>
-  <Button disabled={uploading} onclick={upload}>
+  <Button disabled={uploading} onclick={submit}>
     {#if uploading}<Spinner class="size-4" />{/if}
     {m.profile_avatar_upload_confirm()}
   </Button>
