@@ -19,6 +19,7 @@
 		"test:unit": "vitest",
 		"regen-api": "node scripts/regenerate-api.js",
 		"dev:integration": "node scripts/dev-integration.mjs",
+		"dev:local-api": "cross-env VITE_API_PROXY_TARGET=https://localhost VITE_API_PROXY_REWRITE_ORIGIN=1 PUBLIC_ALLOW_INSECURE_LOCAL_API=1 vite dev --mode integration",
 		"i18n:compile": "paraglide-js compile --silent",
 		"check:problem-types": "node scripts/check-problem-types.js --strict"
 	},
