@@ -10,7 +10,7 @@
   } from '@openshock/svelte-core/components/metadata';
   import { SidebarProvider } from '@openshock/svelte-core/components/ui/sidebar';
   import { Toaster } from '@openshock/svelte-core/components/ui/sonner';
-  import { buildMetaData } from '#lib/metadata.js';
+  import { BRAND_COLOR, buildDiscordComponentEmbed, buildMetaData } from '#lib/metadata.js';
   import { pageTitle } from '#lib/state/page-title-state.svelte.js';
   import { openGraphLocale } from '#lib/i18n/open-graph.js';
   import { onMount, untrack, type Snippet } from 'svelte';
@@ -32,6 +32,7 @@
   let { children, data }: Props = $props();
 
   let meta = $derived(buildMetaData(page.url, page.data.meta));
+  let discordEmbed = $derived(buildDiscordComponentEmbed(meta, PUBLIC_SITE_NAME));
 
   const mobile = new IsMobile();
   // Seeded from the sidebar:state cookie (read in +layout.server.ts) so SSR
@@ -46,7 +47,12 @@
 <OpenGraphTags {...meta} siteName={PUBLIC_SITE_NAME} metaLocale={openGraphLocale()} />
 <svelte:head>
   <!-- Discord colours the side of link embeds with this; it matches the logo. -->
-  <meta name="theme-color" content="#e14a6d" />
+  <meta name="theme-color" content={BRAND_COLOR} />
+  {#if discordEmbed}
+    <!-- Built from our own meta data, with `<` escaped, so it can't break out of the tag. -->
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    {@html discordEmbed}
+  {/if}
   {#if meta.type === 'profile' && meta.username}
     <meta property="profile:username" content={meta.username} />
   {/if}
