@@ -117,6 +117,27 @@ export const ProblemMessages: {
   'AutomationToken.NotAllowedForAccount': {
     title: m.problem_automation_token_not_allowed_for_account_title,
   },
+  'Avatar.AnimationTooLarge': {
+    title: m.problem_avatar_animation_too_large_title,
+    description: m.problem_avatar_animation_too_large_desc,
+  },
+  'Avatar.Busy': {
+    title: m.problem_avatar_busy_title,
+    description: m.problem_avatar_busy_desc,
+  },
+  'Avatar.DimensionsTooLarge': {
+    title: m.problem_avatar_dimensions_too_large_title,
+    description: m.problem_avatar_dimensions_too_large_desc,
+  },
+  'Avatar.Disabled': { title: m.problem_avatar_disabled_title },
+  'Avatar.InvalidImage': {
+    title: m.problem_avatar_invalid_image_title,
+    description: m.problem_avatar_invalid_image_desc,
+  },
+  'Avatar.TooLarge': {
+    title: m.problem_avatar_too_large_title,
+    description: m.problem_avatar_too_large_desc,
+  },
   'Configuration.AlreadyExists': { title: m.problem_configuration_already_exists_title },
   'Configuration.InvalidNameFormat': {
     title: m.problem_configuration_invalid_name_format_title,

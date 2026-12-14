@@ -45,6 +45,12 @@ export const userState = {
     all = updateAllFromSelf(all, self);
   },
 
+  setSelfAvatar(avatar: string) {
+    if (!self) return;
+    self.avatar = avatar;
+    all = updateAllFromSelf(all, self);
+  },
+
   setSelf(user: ApiUserSelf) {
     self = user;
     all = updateAllFromSelf(all, user);

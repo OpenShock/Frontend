@@ -2,6 +2,7 @@
   import { m } from '#lib/paraglide/messages.js';
   import {
     authenticatedAccountGetProfile,
+    authenticatedAccountGetSelf,
     authenticatedAccountUpdateProfile,
     shareLinksList,
     SocialPlatform,
@@ -40,6 +41,7 @@
   } from '#lib/utils/socials.js';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
+  import AvatarCard, { type AvatarSettings } from './avatar-card.svelte';
 
   // Mirrors ApiHardLimits.UserProfile*MaxLength
   const PRONOUNS_MAX_LENGTH = 32;
@@ -61,6 +63,7 @@
   let saving = $state(false);
   let shares = $state<OwnPublicShareResponse[]>([]);
   let saved = $state<Form | null>(null);
+  let avatarSettings = $state<AvatarSettings>({ hasAvatar: false, useGravatar: true });
   let form = $state<Form>({
     isPublic: false,
     pronouns: '',
@@ -118,11 +121,14 @@
     loading = true;
     loadFailed = false;
     try {
-      const [profile, ownShares] = await Promise.all([
+      const [profile, ownShares, account] = await Promise.all([
         authenticatedAccountGetProfile(),
         shareLinksList(),
+        authenticatedAccountGetSelf(),
       ]);
       shares = ownShares.data ?? [];
+      avatarSettings = { hasAvatar: account.hasAvatar, useGravatar: account.useGravatar };
+      userState.setSelfAvatar(account.image);
       applyProfile(profile);
     } catch (error) {
       loadFailed = true;
@@ -191,6 +197,8 @@
   {:else}
     <div class="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div class="flex min-w-0 flex-col gap-6">
+        <AvatarCard {self} bind:settings={avatarSettings} />
+
         <Card.Root>
           <Card.Header>
             <Card.Title>{m.profile_public_title()}</Card.Title>

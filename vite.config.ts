@@ -115,6 +115,12 @@ function getOrigin(url: string | undefined): string {
   }
 }
 
+/** The origin of an optional URL as a list, empty when the URL is unset or blank. */
+function getOptionalOrigin(url: string | undefined): string[] {
+  const trimmed = url?.trim();
+  return trimmed ? [getOrigin(trimmed)] : [];
+}
+
 function getSvelteBasePath(dotenv: PublicEnv): '' | `/${string}` {
   try {
     const url = new URL(dotenv.PUBLIC_SITE_URL ?? '');
@@ -158,7 +164,17 @@ function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
         // script-src and pick up the third-party script hosts allowed there.
         'worker-src': ['self'],
         'style-src': ['self', 'unsafe-inline'],
-        'img-src': ['self', 'https://*.wp.com', 'https://www.gravatar.com'],
+        'img-src': [
+          'self',
+          // Object URL of the picked file in the avatar crop preview.
+          'blob:',
+          'https://*.wp.com',
+          'https://www.gravatar.com',
+          // The API links to the OpenShock icon here for users shown neither an avatar nor a Gravatar.
+          'https://openshock.app',
+          // Uploaded avatars.
+          ...getOptionalOrigin(dotenv.PUBLIC_AVATAR_BASE_URL),
+        ],
         'connect-src': [
           'self',
           dotenv.PUBLIC_BACKEND_API_URL,

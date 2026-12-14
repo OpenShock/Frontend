@@ -80,6 +80,19 @@ describe('userState', () => {
     expect(userState.self).toBeNull();
   });
 
+  it('setSelfAvatar() updates avatar on self', async () => {
+    const { userState } = await import('./user-state.svelte');
+    userState.setSelf(makeSelf());
+    userState.setSelfAvatar('https://example.com/a.webp');
+    expect(userState.self?.avatar).toBe('https://example.com/a.webp');
+  });
+
+  it('setSelfAvatar() is a no-op when self is null', async () => {
+    const { userState } = await import('./user-state.svelte');
+    expect(() => userState.setSelfAvatar('https://example.com/a.webp')).not.toThrow();
+    expect(userState.self).toBeNull();
+  });
+
   it('setSelfEmail() updates email on self', async () => {
     const { userState } = await import('./user-state.svelte');
     userState.setSelf(makeSelf());
