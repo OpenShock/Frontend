@@ -5,6 +5,7 @@
     House,
     IdCard,
     KeyRound,
+    LayoutDashboard,
     Link,
     MonitorSmartphone,
     Router,
@@ -87,6 +88,7 @@
 
     if (isAuthenticated) {
       menus.push(
+        { title: m.sidebar_dashboards(), Icon: LayoutDashboard, href: 'dashboards' },
         { title: m.sidebar_shockers(), Icon: Zap, href: 'shockers/own' },
         { title: m.sidebar_shocker_stats(), Icon: ChartColumn, href: 'shockers/stats' },
         {

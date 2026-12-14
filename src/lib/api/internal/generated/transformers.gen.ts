@@ -21,6 +21,10 @@ import type {
   AdminSendTestEmailResponse,
   AuthenticatedAccountGetAuditLogResponse,
   AuthenticatedAccountListOAuthConnectionsResponse,
+  DashboardsCreateResponse,
+  DashboardsGetResponse,
+  DashboardsListResponse,
+  DashboardsUpdateResponse,
   DevicesGetDeviceByIdResponse,
   DevicesGetShockersResponse,
   DevicesListDevicesResponse,
@@ -532,6 +536,40 @@ export const devicesGetShockersResponseTransformer = async (
   data: any
 ): Promise<DevicesGetShockersResponse> => {
   data = legacyDataResponseOfArrayOfShockerResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const dashboardResponseSchemaResponseTransformer = (data: any) => {
+  data.createdAt = Temporal.Instant.from(data.createdAt);
+  data.updatedAt = Temporal.Instant.from(data.updatedAt);
+  return data;
+};
+
+export const dashboardsListResponseTransformer = async (
+  data: any
+): Promise<DashboardsListResponse> => {
+  data = data.map((item: any) => dashboardResponseSchemaResponseTransformer(item));
+  return data;
+};
+
+export const dashboardsCreateResponseTransformer = async (
+  data: any
+): Promise<DashboardsCreateResponse> => {
+  data = dashboardResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const dashboardsGetResponseTransformer = async (
+  data: any
+): Promise<DashboardsGetResponse> => {
+  data = dashboardResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const dashboardsUpdateResponseTransformer = async (
+  data: any
+): Promise<DashboardsUpdateResponse> => {
+  data = dashboardResponseSchemaResponseTransformer(data);
   return data;
 };
 

@@ -21,6 +21,10 @@ import {
   adminSendTestEmailResponseTransformer,
   authenticatedAccountGetAuditLogResponseTransformer,
   authenticatedAccountListOAuthConnectionsResponseTransformer,
+  dashboardsCreateResponseTransformer,
+  dashboardsGetResponseTransformer,
+  dashboardsListResponseTransformer,
+  dashboardsUpdateResponseTransformer,
   devicesGetDeviceByIdResponseTransformer,
   devicesGetShockersResponseTransformer,
   devicesListDevicesResponseTransformer,
@@ -227,6 +231,20 @@ import type {
   AuthenticatedAccountUpdateProfileData,
   AuthenticatedAccountUpdateProfileErrors,
   AuthenticatedAccountUpdateProfileResponses,
+  DashboardsCreateData,
+  DashboardsCreateErrors,
+  DashboardsCreateResponses,
+  DashboardsDeleteData,
+  DashboardsDeleteErrors,
+  DashboardsDeleteResponses,
+  DashboardsGetData,
+  DashboardsGetErrors,
+  DashboardsGetResponses,
+  DashboardsListData,
+  DashboardsListResponses,
+  DashboardsUpdateData,
+  DashboardsUpdateErrors,
+  DashboardsUpdateResponses,
   DeviceGetLiveControlGatewayV2Data,
   DeviceGetLiveControlGatewayV2Errors,
   DeviceGetLiveControlGatewayV2Responses,
@@ -1632,6 +1650,52 @@ export const integrationsGetControlStatChanges = <ThrowOnError extends boolean =
   });
 
 /**
+ * Gets the best suited LCG node for the client
+ */
+export const deviceGetLiveControlGatewayV2 = <ThrowOnError extends boolean = true>(
+  options?: Options<DeviceGetLiveControlGatewayV2Data, ThrowOnError>
+): RequestResult<
+  DeviceGetLiveControlGatewayV2Responses,
+  DeviceGetLiveControlGatewayV2Errors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).get<
+    DeviceGetLiveControlGatewayV2Responses,
+    DeviceGetLiveControlGatewayV2Errors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/2/device/assignLCG',
+    ...options,
+  });
+
+/**
+ * Gets information about the authenticated device.
+ */
+export const deviceGetSelf = <ThrowOnError extends boolean = true>(
+  options?: Options<DeviceGetSelfData, ThrowOnError>
+): RequestResult<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'> =>
+  (options?.client ?? client).get<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    url: '/1/device/self',
+    ...options,
+  });
+
+/**
+ * Pair a device with a pair code.
+ */
+export const devicePair = <ThrowOnError extends boolean = true>(
+  options: Options<DevicePairData, ThrowOnError>
+): RequestResult<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    url: '/1/device/pair/{pairCode}',
+    ...options,
+  });
+
+/**
  * Gets the OTA update history for a device
  */
 export const devicesOtaGetOtaUpdateHistory = <ThrowOnError extends boolean = true>(
@@ -1820,49 +1884,92 @@ export const devicesGetShockers = <ThrowOnError extends boolean = true>(
   });
 
 /**
- * Gets the best suited LCG node for the client
+ * List the current user's dashboards, oldest first
  */
-export const deviceGetLiveControlGatewayV2 = <ThrowOnError extends boolean = true>(
-  options?: Options<DeviceGetLiveControlGatewayV2Data, ThrowOnError>
-): RequestResult<
-  DeviceGetLiveControlGatewayV2Responses,
-  DeviceGetLiveControlGatewayV2Errors,
-  ThrowOnError,
-  'data'
-> =>
-  (options?.client ?? client).get<
-    DeviceGetLiveControlGatewayV2Responses,
-    DeviceGetLiveControlGatewayV2Errors,
+export const dashboardsList = <ThrowOnError extends boolean = true>(
+  options?: Options<DashboardsListData, ThrowOnError>
+): RequestResult<DashboardsListResponses, unknown, ThrowOnError, 'data'> =>
+  (options?.client ?? client).get<DashboardsListResponses, unknown, ThrowOnError, 'data'>({
+    responseTransformer: dashboardsListResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/dashboards',
+    ...options,
+  });
+
+/**
+ * Create a dashboard
+ */
+export const dashboardsCreate = <ThrowOnError extends boolean = true>(
+  options: Options<DashboardsCreateData, ThrowOnError>
+): RequestResult<DashboardsCreateResponses, DashboardsCreateErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).post<
+    DashboardsCreateResponses,
+    DashboardsCreateErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: dashboardsCreateResponseTransformer,
+    responseStyle: 'data',
+    url: '/1/dashboards',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete one of the current user's dashboards
+ */
+export const dashboardsDelete = <ThrowOnError extends boolean = true>(
+  options: Options<DashboardsDeleteData, ThrowOnError>
+): RequestResult<DashboardsDeleteResponses, DashboardsDeleteErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).delete<
+    DashboardsDeleteResponses,
+    DashboardsDeleteErrors,
     ThrowOnError,
     'data'
   >({
     responseStyle: 'data',
-    url: '/2/device/assignLCG',
+    url: '/1/dashboards/{dashboardId}',
     ...options,
   });
 
 /**
- * Gets information about the authenticated device.
+ * Get one of the current user's dashboards
  */
-export const deviceGetSelf = <ThrowOnError extends boolean = true>(
-  options?: Options<DeviceGetSelfData, ThrowOnError>
-): RequestResult<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'> =>
-  (options?.client ?? client).get<DeviceGetSelfResponses, unknown, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/1/device/self',
-    ...options,
-  });
+export const dashboardsGet = <ThrowOnError extends boolean = true>(
+  options: Options<DashboardsGetData, ThrowOnError>
+): RequestResult<DashboardsGetResponses, DashboardsGetErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).get<DashboardsGetResponses, DashboardsGetErrors, ThrowOnError, 'data'>(
+    {
+      responseTransformer: dashboardsGetResponseTransformer,
+      responseStyle: 'data',
+      url: '/1/dashboards/{dashboardId}',
+      ...options,
+    }
+  );
 
 /**
- * Pair a device with a pair code.
+ * Replace the name and layout of one of the current user's dashboards
  */
-export const devicePair = <ThrowOnError extends boolean = true>(
-  options: Options<DevicePairData, ThrowOnError>
-): RequestResult<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'> =>
-  (options.client ?? client).get<DevicePairResponses, DevicePairErrors, ThrowOnError, 'data'>({
+export const dashboardsUpdate = <ThrowOnError extends boolean = true>(
+  options: Options<DashboardsUpdateData, ThrowOnError>
+): RequestResult<DashboardsUpdateResponses, DashboardsUpdateErrors, ThrowOnError, 'data'> =>
+  (options.client ?? client).put<
+    DashboardsUpdateResponses,
+    DashboardsUpdateErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseTransformer: dashboardsUpdateResponseTransformer,
     responseStyle: 'data',
-    url: '/1/device/pair/{pairCode}',
+    url: '/1/dashboards/{dashboardId}',
     ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });
 
 /**

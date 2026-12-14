@@ -1,0 +1,390 @@
+<script lang="ts">
+  import { m } from '#lib/paraglide/messages.js';
+  import { Check, Ellipsis, LayoutDashboard, Pencil, Plus, Trash2, Type, X } from '@lucide/svelte';
+  import { beforeNavigate, goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import {
+    Container,
+    EmptyState,
+    PageHeader,
+    PageLoading,
+  } from '@openshock/svelte-core/components';
+  import { dialog } from '@openshock/svelte-core/components/dialog-manager';
+  import { Button } from '@openshock/svelte-core/components/ui/button';
+  import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
+  import { cn } from '@openshock/svelte-core/utils';
+  import { buildCatalog } from '#lib/dashboards/catalog.js';
+  import {
+    type DashboardLayout,
+    type Widget,
+    appendWidget,
+    cloneLayout,
+    defaultWidgetSize,
+    emptyLayout,
+    layoutsEqual,
+    removeWidget,
+  } from '#lib/dashboards/layout.js';
+  import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+  import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
+  import {
+    MAX_DASHBOARDS,
+    createDashboard,
+    dashboardsState,
+    deleteDashboard,
+    refreshDashboards,
+    saveDashboard,
+  } from '#lib/state/dashboards-state.svelte.js';
+  import { ownHubs, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
+  import { liveConnections, registerHubShockers } from '#lib/state/live-control-state.svelte.js';
+  import { refreshSharedHubs, sharedHubsState } from '#lib/state/shared-hubs-state.svelte.js';
+  import { onMount } from 'svelte';
+  import { toast } from 'svelte-sonner';
+  import DashboardGrid from './dashboard-grid.svelte';
+  import DialogDashboardName from './dialog-dashboard-name.svelte';
+  import DialogWidgetConfig, { type WidgetConfig } from './dialog-widget-config.svelte';
+
+  registerBreadcrumbs(() => [{ label: m.dashboards_title() }]);
+
+  let loading = $state(true);
+
+  onMount(async () => {
+    const results = await Promise.allSettled([
+      refreshDashboards(),
+      refreshOwnHubs(),
+      refreshSharedHubs(),
+    ]);
+    // Hub/share stores report their own errors; only the dashboard list is ours to surface.
+    if (results[0].status === 'rejected') await handleApiError(results[0].reason);
+    loading = false;
+  });
+
+  const catalog = $derived(buildCatalog(ownHubs, sharedHubsState.value));
+
+  // Make every controllable hub available to live control, like the shocker pages do.
+  $effect(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- scratch set, never read reactively
+    const hubIds = new Set<string>();
+    for (const [hubId, hub] of ownHubs) {
+      hubIds.add(hubId);
+      registerHubShockers(
+        hubId,
+        hub.shockers.map((s) => ({ id: s.id, isPaused: s.isPaused }))
+      );
+    }
+    for (const owner of sharedHubsState.value) {
+      for (const device of owner.devices) {
+        if (hubIds.has(device.id)) continue;
+        hubIds.add(device.id);
+        registerHubShockers(
+          device.id,
+          device.shockers
+            .filter((s) => s.permissions.live)
+            .map((s) => ({ id: s.id, isPaused: s.isPaused }))
+        );
+      }
+    }
+    for (const [hubId, conn] of liveConnections) {
+      if (!hubIds.has(hubId)) {
+        conn.disconnect();
+        liveConnections.delete(hubId);
+      }
+    }
+  });
+
+  const dashboards = $derived(dashboardsState.list);
+  const selectedId = $derived(page.url.searchParams.get('d'));
+  const current = $derived(dashboards.find((d) => d.id === selectedId) ?? dashboards[0] ?? null);
+  const atLimit = $derived(dashboards.length >= MAX_DASHBOARDS);
+
+  let editing = $state(false);
+  let draft = $state<DashboardLayout | null>(null);
+  let saving = $state(false);
+  let narrow = $state(false);
+
+  const layout = $derived(editing && draft ? draft : (current?.layout ?? emptyLayout()));
+  const dirty = $derived(editing && !!draft && !!current && !layoutsEqual(draft, current.layout));
+
+  function select(id: string) {
+    if (editing) return;
+    goto(resolve(`dashboards?d=${id}`), { replace: true, reset: false });
+  }
+
+  function startEditing() {
+    if (!current) return;
+    draft = cloneLayout(current.layout);
+    editing = true;
+  }
+
+  function stopEditing() {
+    editing = false;
+    draft = null;
+  }
+
+  async function save() {
+    if (!current || !draft) return;
+    saving = true;
+    try {
+      await saveDashboard(current.id, current.name, draft);
+      stopEditing();
+      toast.success(m.dashboards_toast_saved());
+    } catch (error) {
+      await handleApiError(error);
+    } finally {
+      saving = false;
+    }
+  }
+
+  beforeNavigate(({ cancel, type }) => {
+    // Switching dashboards only rewrites the query string, which never happens while editing.
+    if (dirty && type !== 'leave' && !confirm(m.dashboards_unsaved_changes())) cancel();
+  });
+
+  function onBeforeUnload(event: BeforeUnloadEvent) {
+    if (dirty) event.preventDefault();
+  }
+
+  // ---- Dashboards --------------------------------------------------------------------------
+
+  function askName(title: string, confirmText: string, initialName: string) {
+    return dialog.createDialog<string | undefined>((resolve) => ({
+      content: DialogDashboardName,
+      props: { title, confirmText, initialName, resolve, close: () => resolve(undefined) },
+      resolve,
+    }));
+  }
+
+  async function create() {
+    if (atLimit) {
+      toast.error(m.dashboards_limit_reached({ max: MAX_DASHBOARDS }));
+      return;
+    }
+    const name = await askName(
+      m.dashboards_name_dialog_create_title(),
+      m.common_create(),
+      dashboards.length === 0 ? m.dashboards_default_name() : ''
+    );
+    if (!name) return;
+    try {
+      const created = await createDashboard(name, emptyLayout());
+      toast.success(m.dashboards_toast_created());
+      await goto(resolve(`dashboards?d=${created.id}`), { replace: true, reset: false });
+      startEditing();
+    } catch (error) {
+      await handleApiError(error);
+    }
+  }
+
+  async function rename() {
+    if (!current) return;
+    const name = await askName(
+      m.dashboards_name_dialog_rename_title(),
+      m.common_save(),
+      current.name
+    );
+    if (!name || name === current.name) return;
+    try {
+      // Only the name changes; an in-progress layout draft stays a draft.
+      await saveDashboard(current.id, name, current.layout);
+    } catch (error) {
+      await handleApiError(error);
+    }
+  }
+
+  async function remove() {
+    if (!current) return;
+    const target = current;
+    const result = await dialog.confirm({
+      title: m.dashboards_delete_confirm_title({ name: target.name }),
+      desc: m.dashboards_delete_confirm_desc(),
+      confirmButtonText: m.common_delete(),
+    });
+    if (!result.confirmed) return;
+    try {
+      await deleteDashboard(target.id);
+      stopEditing();
+      toast.success(m.dashboards_toast_deleted());
+      await goto(resolve('dashboards'), { replace: true, reset: false });
+    } catch (error) {
+      await handleApiError(error);
+    }
+  }
+
+  // ---- Blocks ------------------------------------------------------------------------------
+
+  function configureDialog(initial?: WidgetConfig) {
+    return dialog.createDialog<WidgetConfig | undefined>((resolve) => ({
+      content: DialogWidgetConfig,
+      props: { catalog, initial, resolve, close: () => resolve(undefined) },
+      resolve,
+    }));
+  }
+
+  async function addBlock() {
+    if (!current) return;
+    const config = await configureDialog();
+    if (!config) return;
+    if (!editing) startEditing();
+    if (!draft) return;
+    draft = appendWidget(draft, {
+      id: crypto.randomUUID(),
+      ...config,
+      ...defaultWidgetSize(config.source, config.mode),
+    });
+  }
+
+  async function configureBlock(id: string) {
+    const widget = draft?.widgets.find((w) => w.id === id);
+    if (!widget) return;
+    const config = await configureDialog({
+      title: widget.title,
+      source: widget.source,
+      mode: widget.mode,
+    });
+    if (!config || !draft) return;
+    draft = {
+      ...draft,
+      widgets: draft.widgets.map((w) => (w.id === id ? { ...w, ...config } : w)),
+    };
+  }
+
+  function removeBlock(id: string) {
+    if (draft) draft = removeWidget(draft, id);
+  }
+
+  function onGridChange(widgets: Widget[]) {
+    if (draft) draft = { ...draft, widgets };
+  }
+</script>
+
+<svelte:window onbeforeunload={onBeforeUnload} />
+
+<Container>
+  {#if loading}
+    <PageLoading />
+  {:else}
+    <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>
+      {#if current}
+        <div class="flex flex-wrap items-center gap-1">
+          {#if editing}
+            <Button variant="secondary" size="sm" onclick={addBlock}>
+              <Plus class="size-4" />
+              {m.dashboards_add_block()}
+            </Button>
+            <Button variant="ghost" size="sm" onclick={stopEditing} disabled={saving}>
+              <X class="size-4" />
+              {m.common_cancel()}
+            </Button>
+            <Button size="sm" onclick={save} disabled={saving || !dirty}>
+              <Check class="size-4" />
+              {saving ? m.common_saving() : m.common_save()}
+            </Button>
+          {:else}
+            <Button variant="secondary" size="sm" onclick={startEditing}>
+              <Pencil class="size-4" />
+              {m.dashboards_edit_layout()}
+            </Button>
+          {/if}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  variant="ghost"
+                  size="sm"
+                  aria-label={m.dashboards_more_actions()}
+                >
+                  <Ellipsis class="size-4" />
+                </Button>
+              {/snippet}
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content align="end">
+              <DropdownMenu.Item class="cursor-pointer" onclick={rename}>
+                <Type class="size-4" />
+                {m.dashboards_rename()}
+              </DropdownMenu.Item>
+              <DropdownMenu.Separator />
+              <DropdownMenu.Item class="text-destructive cursor-pointer" onclick={remove}>
+                <Trash2 class="size-4" />
+                {m.dashboards_delete()}
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
+        </div>
+      {/if}
+    </PageHeader>
+
+    {#if !current}
+      <EmptyState
+        icon={LayoutDashboard}
+        title={m.dashboards_empty_title()}
+        description={m.dashboards_empty_desc()}
+      >
+        <Button size="lg" onclick={create}>
+          <Plus class="size-4" />
+          {m.dashboards_create_first()}
+        </Button>
+      </EmptyState>
+    {:else}
+      <!-- Dashboard tabs -->
+      <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
+        {#each dashboards as dashboard (dashboard.id)}
+          {@const active = dashboard.id === current.id}
+          <Button
+            role="tab"
+            aria-selected={active}
+            variant={active ? 'secondary' : 'ghost'}
+            size="sm"
+            class={cn('shrink-0', !active && 'text-muted-foreground')}
+            disabled={editing && !active}
+            onclick={() => select(dashboard.id)}
+          >
+            {dashboard.name}
+          </Button>
+        {/each}
+        <Button
+          variant="ghost"
+          size="sm"
+          class="shrink-0"
+          aria-label={m.dashboards_create()}
+          title={atLimit
+            ? m.dashboards_limit_reached({ max: MAX_DASHBOARDS })
+            : m.dashboards_create()}
+          disabled={editing || atLimit}
+          onclick={create}
+        >
+          <Plus class="size-4" />
+        </Button>
+      </div>
+
+      {#if editing}
+        <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
+          {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
+        </p>
+      {/if}
+
+      {#if layout.widgets.length === 0}
+        <EmptyState
+          icon={LayoutDashboard}
+          title={m.dashboards_empty_layout_title()}
+          description={m.dashboards_empty_layout_desc()}
+        >
+          <Button size="lg" onclick={addBlock}>
+            <Plus class="size-4" />
+            {m.dashboards_add_block()}
+          </Button>
+        </EmptyState>
+      {:else}
+        <DashboardGrid
+          widgets={layout.widgets}
+          {catalog}
+          {editing}
+          bind:narrow
+          onchange={onGridChange}
+          onConfigure={configureBlock}
+          onRemove={removeBlock}
+        />
+      {/if}
+    {/if}
+  {/if}
+</Container>
