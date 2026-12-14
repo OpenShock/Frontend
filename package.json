@@ -50,6 +50,7 @@
 		"@typescript/native": "npm:typescript@~7.0.2",
 		"bits-ui": "2.24.0",
 		"boxen": "^9.0.0",
+		"cf": "^1.1.0",
 		"chalk": "^6.0.1",
 		"clsx": "^2.1.1",
 		"cross-env": "^10.1.0",
