@@ -1,6 +1,6 @@
 <script lang="ts">
   import { afterNavigate } from '$app/navigation';
-  import { asset, resolve } from '$app/paths';
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { PUBLIC_SITE_NAME } from '$app/env/public';
   import {
@@ -9,7 +9,7 @@
     TwitterSummaryTags,
   } from '@openshock/svelte-core/components/metadata';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import { isValidRedirectURL } from '#lib/utils/url.js';
+  import { getSiteAssetURL, isValidRedirectURL } from '#lib/utils/url.js';
   import { openGraphLocale } from '#lib/i18n/open-graph.js';
   import { m } from '#lib/paraglide/messages.js';
 
@@ -34,7 +34,7 @@
   const meta = {
     title: m.error_meta_title(),
     description: m.error_meta_description(),
-    image: { src: asset('logo.svg'), alt: m.error_meta_logo_alt() },
+    image: { src: getSiteAssetURL('icon-512.png').href, alt: m.error_meta_logo_alt() },
   };
 </script>
 

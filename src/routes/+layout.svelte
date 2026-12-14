@@ -45,6 +45,8 @@
 <BasicTags title={pageTitle.current ?? meta.title} description={meta.description} />
 <OpenGraphTags {...meta} siteName={PUBLIC_SITE_NAME} metaLocale={openGraphLocale()} />
 <svelte:head>
+  <!-- Discord colours the side of link embeds with this; it matches the logo. -->
+  <meta name="theme-color" content="#e14a6d" />
   {#if meta.type === 'profile' && meta.username}
     <meta property="profile:username" content={meta.username} />
   {/if}
