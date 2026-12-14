@@ -17,6 +17,9 @@ export default defineConfig({
   // against the test's own budget, so the 30s default leaves too little for the test itself.
   timeout: 60 * 1000,
   retries: process.env.CI ? 1 : 0,
+  // A broken stack or fixture fails every test slowly, so stop early and report it
+  // before the CI job hits its own timeout.
+  maxFailures: process.env.CI ? 10 : 0,
   globalSetup: './e2e/integration/lib/global-setup.ts',
   globalTeardown: './e2e/integration/lib/global-teardown.ts',
   webServer: {

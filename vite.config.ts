@@ -284,20 +284,38 @@ function resolveServerConfig(
 // origin, so there is no CORS either. The API's `Secure` / `SameSite=None`
 // cookie attributes are stripped on the way back so the browser keeps the
 // session cookie over plain HTTP.
+function isLoopbackUrl(url: string): boolean {
+  const { hostname } = new URL(url);
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+}
+
 function resolveIntegrationServer(): LocalServer {
   const vars = { ...env, ...loadEnv('integration', process.cwd(), ['PUBLIC_', 'VITE_']) };
   const target = vars.VITE_API_PROXY_TARGET ?? 'http://localhost:5001';
   // Playwright probes TEST_FRONTEND_URL for readiness and the browser loads it, so the server has
   // to listen where that URL points or the run waits out the webServer timeout.
   const frontendUrl = new URL(process.env.TEST_FRONTEND_URL ?? 'http://localhost:5173');
+  const rewriteOrigin = isTruthy(vars.VITE_API_PROXY_REWRITE_ORIGIN);
   const proxy: Record<string, ProxyOptions> = {
     '^/(1|2)(/.*)?$': {
       target,
       changeOrigin: true,
+      // A locally run API (`pnpm dev:local-api`) serves HTTPS with a self-signed dev certificate.
+      // Only skip certificate checks for loopback targets, never for a remote API.
+      secure: !isLoopbackUrl(target),
       // The SignalR client is WebSockets-only with negotiation skipped, and its hub lives under
       // /1 as well. Without this the upgrade is never forwarded and realtime silently stays down.
       ws: true,
       configure: (proxy) => {
+        if (rewriteOrigin) {
+          // A locally run API trusts only its configured frontend URL for sign-in. Requests from this
+          // dev page are re-labelled as coming from the API's own origin, which it always trusts;
+          // requests from any other origin pass through untouched and are still refused.
+          const apiOrigin = new URL(target).origin;
+          proxy.on('proxyReq', (proxyReq, req) => {
+            if (req.headers.origin === frontendUrl.origin) proxyReq.setHeader('origin', apiOrigin);
+          });
+        }
         proxy.on('proxyRes', (proxyRes) => {
           const setCookie = proxyRes.headers['set-cookie'];
           if (setCookie) {
