@@ -61,6 +61,7 @@
       "description": "Cloudflare: wrangler, the adapter and Cloudflare's packages pin each other as peers, so a bump to one alone fails install. One PR, majors included",
       "matchPackageNames": [
         "wrangler",
+        "cf",
         "miniflare",
         "@cloudflare/**",
         "@sveltejs/adapter-cloudflare"

@@ -190,7 +190,7 @@ If you host your own instance, set `PUBLIC_SECURITY_CONTACT` and `PUBLIC_SECURIT
 ## Selfhosting
 
 A guide to selfhost can be found [on the wiki.](https://wiki.openshock.org/guides/selfhosting)
-Alternatively you can deploy it to cloudflare workers using wrangler (or forking it).
+Alternatively you can deploy it to Cloudflare Workers using the [`cf` CLI](https://developers.cloudflare.com/cf/) (or forking it).
 
 ## Contributing
 
