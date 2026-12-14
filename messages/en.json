@@ -689,6 +689,7 @@
   "profile_avatar_desc": "Shown next to your name across OpenShock.",
   "profile_avatar_upload": "Upload image",
   "profile_avatar_remove": "Remove avatar",
+  "profile_avatar_remove_confirm_desc": "Your profile shows your Gravatar again, or the OpenShock icon if Gravatar is turned off.",
   "profile_avatar_hint": "PNG, JPEG, GIF or WebP.",
   "profile_avatar_gravatar_toggle": "Use my Gravatar",
   "profile_avatar_gravatar_hint": "Shown while you have no avatar of your own. When off, the OpenShock icon is shown.",

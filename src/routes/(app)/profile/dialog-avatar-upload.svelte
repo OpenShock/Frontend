@@ -11,6 +11,7 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
   import { authenticatedAccountUploadAvatar } from '#lib/api/index.js';
+  import type { DialogContentProps } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Dialog from '@openshock/svelte-core/components/ui/dialog';
   import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
@@ -19,24 +20,23 @@
   import { toast } from 'svelte-sonner';
   import AvatarCropper from './avatar-cropper.svelte';
 
-  interface Props {
-    open: boolean;
-    selection: AvatarSelection | null;
+  interface Props extends DialogContentProps {
+    selection: AvatarSelection;
+    /** Called on success, also when the dialog was dismissed while the upload was running. */
     onUploaded: (image: string) => void;
   }
 
-  let { open = $bindable(false), selection, onUploaded }: Props = $props();
+  let { selection, onUploaded, resolve, close }: Props = $props();
 
   let uploading = $state(false);
-  // Starts over from the centered square for each picked image, the cropper then moves it.
-  let crop = $derived<CropRect>(
-    selection
-      ? centeredCrop(selection.image.naturalWidth, selection.image.naturalHeight)
-      : { x: 0, y: 0, size: 1 }
+  // Starts as the centered square, the cropper then moves it.
+  // svelte-ignore state_referenced_locally
+  let crop = $state<CropRect>(
+    centeredCrop(selection.image.naturalWidth, selection.image.naturalHeight)
   );
 
   async function upload() {
-    if (!selection || uploading) return;
+    if (uploading) return;
     uploading = true;
     try {
       // An animation is sent as it is, the API crops it to a centered square.
@@ -46,7 +46,7 @@
       const { image } = await authenticatedAccountUploadAvatar({ body: { file } });
       onUploaded(image);
       toast.success(m.profile_avatar_toast_uploaded());
-      open = false;
+      resolve();
     } catch (error) {
       await handleApiError(error);
     } finally {
@@ -55,45 +55,39 @@
   }
 </script>
 
-<Dialog.Root bind:open={() => open, (o) => !uploading && (open = o)}>
-  <Dialog.Content>
-    <Dialog.Header>
-      <Dialog.Title>{m.profile_avatar_dialog_title()}</Dialog.Title>
-      <Dialog.Description>
-        {selection?.animated
-          ? m.profile_avatar_dialog_animated_desc()
-          : m.profile_avatar_dialog_crop_desc()}
-      </Dialog.Description>
-    </Dialog.Header>
+<Dialog.Header>
+  <Dialog.Title>{m.profile_avatar_dialog_title()}</Dialog.Title>
+  <Dialog.Description>
+    {selection.animated
+      ? m.profile_avatar_dialog_animated_desc()
+      : m.profile_avatar_dialog_crop_desc()}
+  </Dialog.Description>
+</Dialog.Header>
 
-    {#if selection}
-      {#if selection.animated}
-        <div class="flex justify-center">
-          <img
-            src={selection.url}
-            alt=""
-            class="bg-muted size-48 rounded-full object-cover object-center"
-          />
-        </div>
-      {:else}
-        <AvatarCropper
-          src={selection.url}
-          width={selection.image.naturalWidth}
-          height={selection.image.naturalHeight}
-          bind:crop
-          disabled={uploading}
-        />
-      {/if}
-    {/if}
+{#if selection.animated}
+  <div class="flex justify-center">
+    <img
+      src={selection.url}
+      alt=""
+      class="bg-muted size-48 rounded-full object-cover object-center"
+    />
+  </div>
+{:else}
+  <AvatarCropper
+    src={selection.url}
+    width={selection.image.naturalWidth}
+    height={selection.image.naturalHeight}
+    bind:crop
+    disabled={uploading}
+  />
+{/if}
 
-    <Dialog.Footer>
-      <Button variant="outline" disabled={uploading} onclick={() => (open = false)}>
-        {m.common_cancel()}
-      </Button>
-      <Button disabled={!selection || uploading} onclick={upload}>
-        {#if uploading}<Spinner class="size-4" />{/if}
-        {m.profile_avatar_upload_confirm()}
-      </Button>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>
+<Dialog.Footer>
+  <Button variant="outline" disabled={uploading} onclick={close}>
+    {m.common_cancel()}
+  </Button>
+  <Button disabled={uploading} onclick={upload}>
+    {#if uploading}<Spinner class="size-4" />{/if}
+    {m.profile_avatar_upload_confirm()}
+  </Button>
+</Dialog.Footer>

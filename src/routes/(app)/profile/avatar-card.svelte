@@ -13,6 +13,7 @@
     authenticatedAccountSetUseGravatar,
   } from '#lib/api/index.js';
   import { Trash2, Upload } from '@lucide/svelte';
+  import { dialog, type DialogRenderProps } from '@openshock/svelte-core/components/dialog-manager';
   import * as Avatar from '@openshock/svelte-core/components/ui/avatar';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
@@ -29,7 +30,6 @@
     isAnimatedImage,
     sniffImageFormat,
   } from '#lib/utils/avatar-image.js';
-  import { onDestroy } from 'svelte';
   import { toast } from 'svelte-sonner';
   import AvatarUploadDialog, { type AvatarSelection } from './dialog-avatar-upload.svelte';
 
@@ -46,17 +46,8 @@
   const visible = $derived(uploadEnabled || gravatarEnabled || settings.hasAvatar);
 
   let fileInput = $state<HTMLInputElement | null>(null);
-  let selection = $state.raw<AvatarSelection | null>(null);
-  let dialogOpen = $state(false);
   let removing = $state(false);
   let savingGravatar = $state(false);
-
-  function releaseSelection() {
-    if (selection) URL.revokeObjectURL(selection.url);
-    selection = null;
-  }
-
-  onDestroy(releaseSelection);
 
   async function onFilePicked(e: Event & { currentTarget: HTMLInputElement }) {
     const input = e.currentTarget;
@@ -96,9 +87,14 @@
       return;
     }
 
-    releaseSelection();
-    selection = { file, url, image, animated };
-    dialogOpen = true;
+    try {
+      await dialog.open<AvatarSelection>({
+        data: { file, url, image, animated },
+        contentSnippet: uploadSnippet,
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   function onUploaded(image: string) {
@@ -108,6 +104,12 @@
 
   async function remove() {
     if (removing) return;
+    const { confirmed } = await dialog.confirm({
+      title: m.profile_avatar_remove(),
+      desc: m.profile_avatar_remove_confirm_desc(),
+      confirmButtonText: m.common_remove(),
+    });
+    if (!confirmed) return;
     removing = true;
     try {
       const { image } = await authenticatedAccountRemoveAvatar();
@@ -137,6 +139,10 @@
     }
   }
 </script>
+
+{#snippet uploadSnippet({ data, resolve, close }: DialogRenderProps<AvatarSelection>)}
+  <AvatarUploadDialog selection={data} {onUploaded} {resolve} {close} />
+{/snippet}
 
 {#if visible}
   <Card.Root>
@@ -195,6 +201,4 @@
       {/if}
     </Card.Content>
   </Card.Root>
-
-  <AvatarUploadDialog bind:open={dialogOpen} {selection} {onUploaded} />
 {/if}
