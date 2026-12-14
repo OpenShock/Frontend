@@ -74,3 +74,57 @@ export function toMetaAvatarUrl(image: string): string {
     return image;
   }
 }
+
+/** The logo pink, used for the browser theme colour and Discord embed accents. */
+export const BRAND_COLOR = '#e14a6d';
+
+/** Discord's limit for a component embed payload, escape sequences included. */
+const DISCORD_EMBED_MAX_BYTES = 3000;
+
+/** Escapes Discord markdown so names and bios show as plain text. */
+function escapeDiscordMarkdown(text: string): string {
+  return text.replace(/[\\*_~`|>#[\]()<:-]/g, '\\$&').replace(/@/g, '@\u200b');
+}
+
+/**
+ * The `<script>` tag Discord reads for a component embed link preview, built from the same
+ * data as the Open Graph tags. Undefined when the payload would exceed Discord's size limit,
+ * in which case Discord falls back to the Open Graph preview.
+ * See https://docs.discord.com/developers/link-previews/component-embeds
+ */
+export function buildDiscordComponentEmbed(
+  meta: ReturnType<typeof buildMetaData>,
+  siteName: string
+): string | undefined {
+  const title = escapeDiscordMarkdown(meta.title);
+  const description = escapeDiscordMarkdown(meta.description);
+  const payload = {
+    component: {
+      type: 17,
+      accent_color: parseInt(BRAND_COLOR.slice(1), 16),
+      components: [
+        {
+          type: 9,
+          components: [{ type: 10, content: `# ${title}\n${description}` }],
+          accessory: {
+            type: 11,
+            media: { url: meta.image.src },
+            description: meta.image.alt.slice(0, 1024),
+          },
+        },
+        { type: 14, spacing: 1 },
+        {
+          type: 1,
+          components: [
+            { type: 2, style: 5, label: m.discord_embed_open({ siteName }), url: meta.url },
+          ],
+        },
+      ],
+    },
+  };
+
+  // `<` is escaped so text in the payload can never close the script tag.
+  const json = JSON.stringify(payload).replace(/</g, '\\u003c');
+  if (new TextEncoder().encode(json).length > DISCORD_EMBED_MAX_BYTES) return undefined;
+  return `<script id="discord:component-embed" type="application/json">${json}</script>`;
+}
