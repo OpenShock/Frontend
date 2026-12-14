@@ -4,7 +4,8 @@ import { PUBLIC_SITE_DESCRIPTION, PUBLIC_SITE_NAME } from '$app/env/public';
 import type { ReadonlyURL } from '$app/state';
 import { getSiteAssetURL } from './utils/url';
 
-const LogoSvgAssetURL = getSiteAssetURL('logo.svg');
+// Square PNG: Discord and other crawlers don't render SVG preview images.
+const IconPngAssetURL = getSiteAssetURL('icon-512.png');
 
 /**
  * `PUBLIC_SITE_DESCRIPTION` is used verbatim for every locale when set.
@@ -35,7 +36,7 @@ export function buildMetaData(url: ReadonlyURL, pageMeta?: PageMeta) {
     return { ...pageMeta, url: url.href };
   }
 
-  const image = { src: LogoSvgAssetURL.href, alt: 'OpenShock Logo' };
+  const image = { src: IconPngAssetURL.href, alt: 'OpenShock Logo' };
 
   return {
     type: 'website' as const,
