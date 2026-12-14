@@ -21,13 +21,22 @@ async function expectOk(res: Response, label: string): Promise<void> {
   throw new Error(`${label} failed: ${res.status} ${res.statusText} — ${await readBody(res)}`);
 }
 
-export async function signup(creds: Credentials): Promise<void> {
+/**
+ * Starts a signup and returns the cookies that hold it.
+ * The account does not exist until `activateAccount` completes it with these cookies.
+ */
+export async function signup(creds: Credentials): Promise<AuthCookies> {
   const res = await fetch(`${BACKEND_URL}/2/account/signup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...creds, turnstileResponse: TURNSTILE_BYPASS }),
   });
   await expectOk(res, 'signup');
+  const setCookies = res.headers.getSetCookie();
+  if (setCookies.length === 0) {
+    throw new Error('signup succeeded but returned no Set-Cookie header, cannot activate');
+  }
+  return setCookies;
 }
 
 // Signup does not send the activation mail, it only queues it: the API writes an email_outbox
@@ -36,10 +45,10 @@ export async function signup(creds: Credentials): Promise<void> {
 // outlast that hop (Redis nudge -> Hangfire pickup -> SMTP).
 const ACTIVATION_MAIL_TIMEOUT_MS = Number(process.env.TEST_MAIL_TIMEOUT_MS ?? 30_000);
 
-/** Fetches the activation token from Mailpit and calls the API to activate the account. */
-export async function activateAccount(email: string): Promise<void> {
+/** Fetches the activation code from Mailpit and completes the signup held by `signupCookies`. */
+export async function activateAccount(email: string, signupCookies: AuthCookies): Promise<void> {
   const deadline = Date.now() + ACTIVATION_MAIL_TIMEOUT_MS;
-  let token: string | null = null;
+  let code: string | null = null;
   let sawMail = false;
 
   while (Date.now() < deadline) {
@@ -56,11 +65,9 @@ export async function activateAccount(email: string): Promise<void> {
           const msgData = (await msg.json()) as { Text?: string; HTML?: string };
           // The mail itself is a single HTML part; Text is the plaintext Mailpit renders from it,
           // which is the cleaner thing to match. Fall back to the markup if that ever stops.
-          // The token alphabet is the API's business, so take everything up to the end of the
-          // query value rather than guessing at a character class.
-          const match = (msgData.Text || msgData.HTML || '').match(/[?&]token=([^\s"'<&]+)/);
+          const match = (msgData.Text || msgData.HTML || '').match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
           if (match) {
-            token = match[1];
+            code = match[0];
             break;
           }
         }
@@ -69,18 +76,22 @@ export async function activateAccount(email: string): Promise<void> {
     await new Promise((r) => setTimeout(r, 500));
   }
 
-  if (!token) {
+  if (!code) {
     // "Nothing was delivered" (the Cron host is not draining the outbox) and "mail arrived but
-    // carried no token" (a changed template or link) have nothing to do with each other, so say
+    // carried no code" (a changed template or code format) have nothing to do with each other, so say
     // which one happened rather than making the next person find out.
     throw new Error(
       sawMail
-        ? `activateAccount: mail for ${email} arrived in Mailpit but contained no activation token`
+        ? `activateAccount: mail for ${email} arrived in Mailpit but contained no activation code`
         : `activateAccount: no activation email for ${email} in Mailpit within ${ACTIVATION_MAIL_TIMEOUT_MS}ms`
     );
   }
 
-  const res = await fetch(`${BACKEND_URL}/1/account/activate?token=${token}`, { method: 'POST' });
+  const res = await fetch(`${BACKEND_URL}/1/account/activate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: joinCookieHeader(signupCookies) },
+    body: JSON.stringify({ code }),
+  });
   await expectOk(res, 'activate');
 }
 
