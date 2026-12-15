@@ -37,6 +37,11 @@ export const ProblemTypes = {
   'Account.Deactivate.Unauthorized': { title: 'You are not allowed to do this' },
   'Account.Deactivated': { title: 'This account has been deactivated' },
   'Account.Email.AlreadyInUse': { title: 'That email address is already in use' },
+  'Account.Email.CodeInvalid': {
+    title: 'The code is not correct',
+    description:
+      'It may have been entered wrong too often. Request the change again if this keeps happening.',
+  },
   'Account.Email.Invalid': { title: 'That email address is not valid' },
   'Account.Email.Taken': { title: 'That email address is already in use' },
   'Account.Email.TooManyRequests': {
@@ -45,8 +50,8 @@ export const ProblemTypes = {
   },
   'Account.Email.Unchanged': { title: 'That is already your email address' },
   'Account.Email.VerifyNotFound': {
-    title: 'Verification link is invalid',
-    description: 'The link may have expired or already been used.',
+    title: 'No email change is waiting',
+    description: 'It may have expired, been replaced or already been confirmed.',
   },
   'Account.OAuthOnly': {
     title: 'This account has no password',
@@ -208,9 +213,14 @@ export const ProblemTypes = {
   'OAuth.Provider.Unsupported': { title: 'This sign-in provider is not supported' },
 
   'Pair.CodeNotFound': { title: 'Pair code not found' },
+  'PasswordReset.CodeInvalid': {
+    title: 'The reset code is not correct',
+    description:
+      'It may have expired or been entered wrong too often. Ask for a new reset if this keeps happening.',
+  },
   'PasswordReset.NotFound': {
-    title: 'Password reset link is invalid',
-    description: 'The link may have expired or already been used.',
+    title: 'No password reset is waiting',
+    description: 'This browser has not asked for a password reset.',
   },
   'Session.NotFound': { title: 'Session not found' },
 

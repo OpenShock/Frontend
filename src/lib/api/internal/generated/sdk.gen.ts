@@ -70,14 +70,17 @@ import type {
   AccountGetPendingActivationData,
   AccountGetPendingActivationErrors,
   AccountGetPendingActivationResponses,
+  AccountGetPendingPasswordResetData,
+  AccountGetPendingPasswordResetErrors,
+  AccountGetPendingPasswordResetResponses,
   AccountLoginV2Data,
   AccountLoginV2Errors,
   AccountLoginV2Responses,
   AccountLogoutData,
   AccountLogoutResponses,
-  AccountPasswordResetCheckValidData,
-  AccountPasswordResetCheckValidErrors,
-  AccountPasswordResetCheckValidResponses,
+  AccountPasswordResetCheckCodeData,
+  AccountPasswordResetCheckCodeErrors,
+  AccountPasswordResetCheckCodeResponses,
   AccountPasswordResetCompleteData,
   AccountPasswordResetCompleteErrors,
   AccountPasswordResetCompleteResponses,
@@ -245,12 +248,12 @@ import type {
   AuthenticatedAccountDeactivateResponses,
   AuthenticatedAccountEmailVerifyData,
   AuthenticatedAccountEmailVerifyErrors,
-  AuthenticatedAccountEmailVerifyLegacyData,
-  AuthenticatedAccountEmailVerifyLegacyErrors,
-  AuthenticatedAccountEmailVerifyLegacyResponses,
   AuthenticatedAccountEmailVerifyResponses,
   AuthenticatedAccountGetAuditLogData,
   AuthenticatedAccountGetAuditLogResponses,
+  AuthenticatedAccountGetPendingEmailChangeData,
+  AuthenticatedAccountGetPendingEmailChangeErrors,
+  AuthenticatedAccountGetPendingEmailChangeResponses,
   AuthenticatedAccountGetProfileData,
   AuthenticatedAccountGetProfileResponses,
   AuthenticatedAccountGetSelfData,
@@ -2931,8 +2934,9 @@ export const adminRemoveWebhook = <ThrowOnError extends boolean = true>(
  * The signup this browser holds and can complete, if any
  *
  * The cookie that marks a browser as holding a signup is not readable by script, so this is how a
- * frontend finds out whether to offer the code form, which address the code went to, and whether a
- * new code can be requested yet.
+ * frontend finds out whether to offer the code form, which address the code went to, whether a new
+ * code can be requested yet, and whether a link from an activation mail was opened in this browser
+ * (the link carries the id).
  */
 export const accountGetPendingActivation = <ThrowOnError extends boolean = true>(
   options?: Options<AccountGetPendingActivationData, ThrowOnError>
@@ -3027,29 +3031,68 @@ export const accountLogout = <ThrowOnError extends boolean = true>(
   });
 
 /**
- * Check if a password reset is in progress
+ * The password reset this browser asked for, if any
+ *
+ * The cookie that marks the browser is not readable by script, so this is how a frontend finds out
+ * whether to offer the code form, and whether a link from a reset mail was opened in the browser that
+ * asked for that reset (the link carries the id), so it can go straight on instead of asking first. A browser that asked for a reset of an address with
+ * no account gets an id too, which no mail will ever carry.
  */
-export const accountPasswordResetCheckValid = <ThrowOnError extends boolean = true>(
-  options: Options<AccountPasswordResetCheckValidData, ThrowOnError>
+export const accountGetPendingPasswordReset = <ThrowOnError extends boolean = true>(
+  options?: Options<AccountGetPendingPasswordResetData, ThrowOnError>
 ): RequestResult<
-  AccountPasswordResetCheckValidResponses,
-  AccountPasswordResetCheckValidErrors,
+  AccountGetPendingPasswordResetResponses,
+  AccountGetPendingPasswordResetErrors,
   ThrowOnError,
   'data'
 > =>
-  (options.client ?? client).get<
-    AccountPasswordResetCheckValidResponses,
-    AccountPasswordResetCheckValidErrors,
+  (options?.client ?? client).get<
+    AccountGetPendingPasswordResetResponses,
+    AccountGetPendingPasswordResetErrors,
     ThrowOnError,
     'data'
   >({
     responseStyle: 'data',
-    url: '/1/account/password-reset/{passwordResetId}/{secret}',
+    url: '/1/account/password-reset',
     ...options,
   });
 
 /**
- * Complete a password reset process
+ * Check the mailed code of a password reset, without using it up
+ *
+ * Lets a frontend check the code before asking for a new password. The reset is the one named by
+ * `id` (from the mail's link), or else the one this browser asked for. A wrong code counts as an attempt.
+ */
+export const accountPasswordResetCheckCode = <ThrowOnError extends boolean = true>(
+  options: Options<AccountPasswordResetCheckCodeData, ThrowOnError>
+): RequestResult<
+  AccountPasswordResetCheckCodeResponses,
+  AccountPasswordResetCheckCodeErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options.client ?? client).post<
+    AccountPasswordResetCheckCodeResponses,
+    AccountPasswordResetCheckCodeErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/password-reset/check',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Complete a password reset with the mailed code
+ *
+ * The reset is the one named by `id`, which the mail's link carries, or else the one this browser
+ * asked for. Reading the mail is what proves control of the account, so the link works in any browser;
+ * a frontend offers that as a choice when it is not the browser that asked.
+ * A wrong code counts as an attempt. Every session of the account is signed out; this call does not sign in.
  */
 export const accountPasswordResetComplete = <ThrowOnError extends boolean = true>(
   options: Options<AccountPasswordResetCompleteData, ThrowOnError>
@@ -3066,7 +3109,7 @@ export const accountPasswordResetComplete = <ThrowOnError extends boolean = true
     'data'
   >({
     responseStyle: 'data',
-    url: '/1/account/password-reset/{passwordResetId}/{secret}/complete',
+    url: '/1/account/password-reset/complete',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -3076,6 +3119,10 @@ export const accountPasswordResetComplete = <ThrowOnError extends boolean = true
 
 /**
  * Initiate a password reset
+ *
+ * Mails a code and a link to the address if it has an account. This browser is marked by a cookie, so
+ * the code can be entered here, and the link can tell whether it was opened here. The cookie is set
+ * whether or not the address has an account, so the response says nothing about that.
  */
 export const accountPasswordResetInitiateV2 = <ThrowOnError extends boolean = true>(
   options: Options<AccountPasswordResetInitiateV2Data, ThrowOnError>
@@ -3225,8 +3272,36 @@ export const authenticatedAccountSetUseGravatar = <ThrowOnError extends boolean 
   });
 
 /**
- * Initiate an email change for the current user. A verification link is sent to the new
- * address; the change is not applied until that link is opened.
+ * The current user's newest email change that can still be confirmed
+ *
+ * Tells a frontend whether to offer the code form, and whether a link from the verification mail was
+ * opened in the browser that asked for the change (the link carries the id).
+ */
+export const authenticatedAccountGetPendingEmailChange = <ThrowOnError extends boolean = true>(
+  options?: Options<AuthenticatedAccountGetPendingEmailChangeData, ThrowOnError>
+): RequestResult<
+  AuthenticatedAccountGetPendingEmailChangeResponses,
+  AuthenticatedAccountGetPendingEmailChangeErrors,
+  ThrowOnError,
+  'data'
+> =>
+  (options?.client ?? client).get<
+    AuthenticatedAccountGetPendingEmailChangeResponses,
+    AuthenticatedAccountGetPendingEmailChangeErrors,
+    ThrowOnError,
+    'data'
+  >({
+    responseStyle: 'data',
+    url: '/1/account/email-change',
+    ...options,
+  });
+
+/**
+ * Initiate an email change for the current user. A code is mailed to the new address; the change
+ * is not applied until it is confirmed with POST /1/account/email-change/verify.
+ *
+ * This browser is marked by a cookie, so the mail's link can confirm the change right away when it
+ * is opened here, and show the code to enter here when it is opened anywhere else.
  */
 export const authenticatedAccountChangeEmail = <ThrowOnError extends boolean = true>(
   options: Options<AuthenticatedAccountChangeEmailData, ThrowOnError>
@@ -3449,21 +3524,21 @@ export const authenticatedAccountUpdateProfile = <ThrowOnError extends boolean =
   });
 
 /**
- * Verify a pending email change of the current user using the token from the verification email.
+ * Confirm a pending email change of the current user with the code mailed to the new address
  *
- * Requires a session of the account that requested the change. The link is mailed to an address the
- * account does not own yet, so opening it proves nothing about the account: accepted anonymously, a
- * stranger's click would put their address on someone else's account.
+ * Requires a session of the account that requested the change. The code is mailed to an address the
+ * account does not own yet, so it proves nothing about the account: accepted anonymously, a stranger
+ * entering it would put their address on someone else's account. A wrong code counts as an attempt.
  */
 export const authenticatedAccountEmailVerify = <ThrowOnError extends boolean = true>(
-  options?: Options<AuthenticatedAccountEmailVerifyData, ThrowOnError>
+  options: Options<AuthenticatedAccountEmailVerifyData, ThrowOnError>
 ): RequestResult<
   AuthenticatedAccountEmailVerifyResponses,
   AuthenticatedAccountEmailVerifyErrors,
   ThrowOnError,
   'data'
 > =>
-  (options?.client ?? client).post<
+  (options.client ?? client).post<
     AuthenticatedAccountEmailVerifyResponses,
     AuthenticatedAccountEmailVerifyErrors,
     ThrowOnError,
@@ -3472,28 +3547,8 @@ export const authenticatedAccountEmailVerify = <ThrowOnError extends boolean = t
     responseStyle: 'data',
     url: '/1/account/email-change/verify',
     ...options,
-  });
-
-/**
- * Verify a pending email change of the current user. Deprecated: use POST /email-change/verify instead.
- *
- * @deprecated
- */
-export const authenticatedAccountEmailVerifyLegacy = <ThrowOnError extends boolean = true>(
-  options?: Options<AuthenticatedAccountEmailVerifyLegacyData, ThrowOnError>
-): RequestResult<
-  AuthenticatedAccountEmailVerifyLegacyResponses,
-  AuthenticatedAccountEmailVerifyLegacyErrors,
-  ThrowOnError,
-  'data'
-> =>
-  (options?.client ?? client).post<
-    AuthenticatedAccountEmailVerifyLegacyResponses,
-    AuthenticatedAccountEmailVerifyLegacyErrors,
-    ThrowOnError,
-    'data'
-  >({
-    responseStyle: 'data',
-    url: '/1/account/verify-email',
-    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
   });

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { authenticatedAccountChangeEmail } from '#lib/api/index.js';
   import KeyRound from '@lucide/svelte/icons/key-round';
   import Mail from '@lucide/svelte/icons/mail';
@@ -42,6 +44,8 @@
       toast.success(m.account_email_toast_sent({ email }));
 
       open = false;
+      // This browser asked for the change, so the mailed code is entered here.
+      await goto(resolve('verify-email'));
     } catch (e) {
       await handleApiError(e);
     } finally {

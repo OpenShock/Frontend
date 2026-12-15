@@ -80,10 +80,8 @@ describe('mapLegacyHashRoute', () => {
       expect(mapLegacyHashRoute(`/dashboard/devices/${guid}/ota`)).toBe(`/hubs/${guid}/update`);
     });
 
-    it('maps /account/password/recover/{token}/{token} → /reset-password/{id}/{secret}', () => {
-      expect(mapLegacyHashRoute('/account/password/recover/abc123/xyz456')).toBe(
-        '/reset-password/abc123/xyz456'
-      );
+    it('maps /account/password/recover/{token}/{token} → /reset-password', () => {
+      expect(mapLegacyHashRoute('/account/password/recover/abc123/xyz456')).toBe('/reset-password');
     });
 
     it('maps /account/activate/{token}/{token} → /activate', () => {

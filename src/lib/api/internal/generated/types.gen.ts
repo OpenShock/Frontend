@@ -3,8 +3,7 @@
 import { Temporal } from 'temporal-polyfill';
 
 export type ClientOptions = {
-  baseUrl:
-    'https://api.openshock.app' | 'https://api.openshock.dev' | 'https://localhost' | (string & {});
+  baseUrl: 'https://api.openshock.app' | 'https://api.openshock.dev' | (string & {});
 };
 
 export type ActivateRequest = {
@@ -195,6 +194,28 @@ export type AdminUserRefDto = {
   email: string;
 };
 
+export type AdminUsersView = {
+  id: string;
+  name: string;
+  email: string;
+  passwordHashType: null | PasswordHashingAlgorithm;
+  roles: Array<RoleType>;
+  createdAt: Temporal.Instant;
+  activatedAt: null | Temporal.Instant;
+  createdByAutomationTokenId: null | string;
+  deactivatedAt: null | Temporal.Instant;
+  deactivatedByUserId: null | string;
+  apiTokenCount: number;
+  passwordResetCount: number;
+  shockerUserShareCount: number;
+  shockerPublicShareCount: number;
+  emailChangeRequestCount: number;
+  nameChangeRequestCount: number;
+  deviceCount: number;
+  shockerCount: number;
+  shockerControlLogCount: number;
+};
+
 export type AdminUserView = {
   id: string;
   name: string;
@@ -269,28 +290,6 @@ export type AdminUserViewUserDeactivation = {
 export type AdminUserViewUserRef = {
   id: string;
   name: string;
-};
-
-export type AdminUsersView = {
-  id: string;
-  name: string;
-  email: string;
-  passwordHashType: null | PasswordHashingAlgorithm;
-  roles: Array<RoleType>;
-  createdAt: Temporal.Instant;
-  activatedAt: null | Temporal.Instant;
-  createdByAutomationTokenId: null | string;
-  deactivatedAt: null | Temporal.Instant;
-  deactivatedByUserId: null | string;
-  apiTokenCount: number;
-  passwordResetCount: number;
-  shockerUserShareCount: number;
-  shockerPublicShareCount: number;
-  emailChangeRequestCount: number;
-  nameChangeRequestCount: number;
-  deviceCount: number;
-  shockerCount: number;
-  shockerControlLogCount: number;
 };
 
 export const AuditAction = {
@@ -444,15 +443,15 @@ export type AuditMetadataAutomationTokenUsedMetadata = {
   flow: string;
 };
 
-export type AuditMetadataEmailChangeRequestedMetadata = {
-  t?: 'emailChangeRequested';
-  newEmail: string;
-};
-
 export type AuditMetadataEmailChangedMetadata = {
   t?: 'emailChanged';
   old: string;
   new: string;
+};
+
+export type AuditMetadataEmailChangeRequestedMetadata = {
+  t?: 'emailChangeRequested';
+  newEmail: string;
 };
 
 export type AuditMetadataLoginMetadata = {
@@ -700,6 +699,17 @@ export type ControlStatChangesResponse = {
   users: Array<UserControlStatTotals>;
 };
 
+export type ControlStatsResponse = {
+  /**
+   * Activity on shockers you own.
+   */
+  received: ReceivedControlStats;
+  /**
+   * Activity you sent to shockers, your own included.
+   */
+  given: GivenControlStats;
+};
+
 /**
  * Aggregated activity of one control type, split by whether it was live control.
  */
@@ -716,17 +726,6 @@ export type ControlStatTotals = {
    */
   averageIntensity: number;
   maxIntensity: number;
-};
-
-export type ControlStatsResponse = {
-  /**
-   * Activity on shockers you own.
-   */
-  received: ReceivedControlStats;
-  /**
-   * Activity you sent to shockers, your own included.
-   */
-  given: GivenControlStats;
 };
 
 export const ControlType = {
@@ -749,6 +748,17 @@ export type CreateAutomationTokenDto = {
   autoCleanupAfter?: null | string;
 };
 
+export type CreatedAutomationTokenDto = {
+  id: string;
+  name: string;
+  secret: string;
+  types: Array<AutomationTokenType>;
+  createdAt: Temporal.Instant;
+  lastRotatedAt?: null | Temporal.Instant;
+  autoCleanupUsers?: boolean;
+  autoCleanupAfter?: null | string;
+};
+
 export type CreateShareRequest = {
   shockers: Array<ShockerPermLimitPairWithId>;
   user?: null | string;
@@ -762,17 +772,6 @@ export type CreateTokenRequestV2 = {
    * Per-token shocker control configuration. Required: a request without it is rejected.
    */
   shockerControl: ShockerControlSettings;
-};
-
-export type CreatedAutomationTokenDto = {
-  id: string;
-  name: string;
-  secret: string;
-  types: Array<AutomationTokenType>;
-  createdAt: Temporal.Instant;
-  lastRotatedAt?: null | Temporal.Instant;
-  autoCleanupUsers?: boolean;
-  autoCleanupAfter?: null | string;
 };
 
 export type DailyControlStats = {
@@ -1001,14 +1000,14 @@ export type LegacyDataResponseOfArrayOfLogEntry = {
   data: Array<LogEntry>;
 };
 
-export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
-  message: string;
-  data: Array<OwnPublicShareResponse>;
-};
-
 export type LegacyDataResponseOfArrayOfOwnerShockerResponse = {
   message: string;
   data: Array<OwnerShockerResponse>;
+};
+
+export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
+  message: string;
+  data: Array<OwnPublicShareResponse>;
 };
 
 export type LegacyDataResponseOfArrayOfShareCodeInfo = {
@@ -1029,6 +1028,11 @@ export type LegacyDataResponseOfArrayOfShockerResponse = {
 export type LegacyDataResponseOfBackendInfoResponse = {
   message: string;
   data: BackendInfoResponse;
+};
+
+export type LegacyDataResponseOfboolean = {
+  message: string;
+  data: boolean;
 };
 
 export type LegacyDataResponseOfDeviceSelfResponse = {
@@ -1091,11 +1095,6 @@ export type LegacyDataResponseOfShockerWithDevice = {
 export type LegacyDataResponseOfStatsResponse = {
   message: string;
   data: StatsResponse;
-};
-
-export type LegacyDataResponseOfboolean = {
-  message: string;
-  data: boolean;
 };
 
 export type LegacyDataResponseOfstring = {
@@ -1240,6 +1239,13 @@ export const OtaUpdateStatus = {
 
 export type OtaUpdateStatus = (typeof OtaUpdateStatus)[keyof typeof OtaUpdateStatus];
 
+export type OwnerShockerResponse = {
+  id: string;
+  name: string;
+  image: string;
+  devices: Array<SharedDevice>;
+};
+
 export type OwnPublicShareResponse = {
   id: string;
   name: string;
@@ -1255,13 +1261,6 @@ export type OwnUserProfileResponse = {
   bio: null | string;
   socials: Array<UserProfileSocial>;
   defaultPublicShareId: null | string;
-};
-
-export type OwnerShockerResponse = {
-  id: string;
-  name: string;
-  image: string;
-  devices: Array<SharedDevice>;
 };
 
 /**
@@ -1339,7 +1338,26 @@ export const PasswordHashingAlgorithm = {
 export type PasswordHashingAlgorithm =
   (typeof PasswordHashingAlgorithm)[keyof typeof PasswordHashingAlgorithm];
 
-export type PasswordResetProcessData = {
+export type PasswordResetCodeRequest = {
+  /**
+   * The reset, as the mail's link names it. Left out, the one this browser asked for.
+   */
+  id?: null | string;
+  /**
+   * The code from the password reset email. Case and the dash do not matter.
+   */
+  code: string;
+};
+
+export type PasswordResetCompleteRequest = {
+  /**
+   * The reset, as the mail's link names it. Left out, the one this browser asked for.
+   */
+  id?: null | string;
+  /**
+   * The code from the password reset email. Case and the dash do not matter.
+   */
+  code: string;
   password: string;
 };
 
@@ -1373,6 +1391,10 @@ export type PauseUserShareShockersResponse = {
 
 export type PendingActivationResponse = {
   /**
+   * The id the activation mail's link carries.
+   */
+  id: string;
+  /**
    * The address the code was mailed to.
    */
   email: string;
@@ -1385,6 +1407,28 @@ export type PendingActivationResponse = {
    * How many more codes can be requested today. At zero a resend is refused whatever the time.
    */
   resendsRemaining: number;
+};
+
+export type PendingEmailChangeResponse = {
+  /**
+   * The id the verification mail's link carries.
+   */
+  id: string;
+  /**
+   * The address the code went to.
+   */
+  newEmail: string;
+  /**
+   * Whether this browser asked for the change.
+   */
+  requestedInThisBrowser: boolean;
+};
+
+export type PendingPasswordResetResponse = {
+  /**
+   * The id the reset mail's link carries.
+   */
+  id: string;
 };
 
 export const PermissionType = {
@@ -1606,6 +1650,20 @@ export type ShareCodeInfo = {
   createdOn: Temporal.Instant;
 };
 
+export type SharedDevice = {
+  id: string;
+  name: string;
+  shockers: Array<SharedShocker>;
+};
+
+export type SharedShocker = {
+  id: string;
+  name: string;
+  isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
+};
+
 export type ShareInfo = {
   sharedWith: BasicUserInfo;
   createdOn: Temporal.Instant;
@@ -1620,20 +1678,6 @@ export type ShareInviteBaseDetails = {
   createdAt: Temporal.Instant;
   owner: BasicUserInfo;
   sharedWith: null | BasicUserInfo;
-};
-
-export type SharedDevice = {
-  id: string;
-  name: string;
-  shockers: Array<SharedShocker>;
-};
-
-export type SharedShocker = {
-  id: string;
-  name: string;
-  isPaused: boolean;
-  permissions: ShockerPermissions;
-  limits: ShockerLimits;
 };
 
 /**
@@ -1674,6 +1718,13 @@ export const ShockerModelType = {
 
 export type ShockerModelType = (typeof ShockerModelType)[keyof typeof ShockerModelType];
 
+export type ShockerPermissions = {
+  vibrate: boolean;
+  sound: boolean;
+  shock: boolean;
+  live?: boolean;
+};
+
 export type ShockerPermLimitPair = {
   permissions: ShockerPermissions;
   limits: ShockerLimits;
@@ -1690,13 +1741,6 @@ export type ShockerPermLimitPairWithIdAndName = {
   id?: string;
   permissions: ShockerPermissions;
   limits: ShockerLimits;
-};
-
-export type ShockerPermissions = {
-  vibrate: boolean;
-  sound: boolean;
-  shock: boolean;
-  live?: boolean;
 };
 
 export type ShockerResponse = {
@@ -1790,6 +1834,15 @@ export type TokenResponseV2 = {
   shockerControl: ShockerControlSettings;
 };
 
+export type UserControlStats = {
+  /**
+   * Null for guests (public shares).
+   */
+  userId: null | string;
+  user: null | BasicUserInfo;
+  stats: Array<ControlStatTotals>;
+};
+
 /**
  * Lifetime totals of one user, the same views as ControlStatsResponse without breakdowns.
  */
@@ -1805,14 +1858,13 @@ export type UserControlStatTotals = {
   given: Array<ControlStatTotals>;
 };
 
-export type UserControlStats = {
-  /**
-   * Null for guests (public shares).
-   */
-  userId: null | string;
-  user: null | BasicUserInfo;
-  stats: Array<ControlStatTotals>;
-};
+export const UsernameAvailability = {
+  Available: 'Available',
+  Taken: 'Taken',
+  Invalid: 'Invalid',
+} as const;
+
+export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
 
 export type UserNameBlacklistDto = {
   id: string;
@@ -1820,6 +1872,27 @@ export type UserNameBlacklistDto = {
   matchType: MatchTypeEnum;
   createdAt: Temporal.Instant;
 };
+
+export type UsernameCheckResponse = {
+  availability: UsernameAvailability;
+  error?: null | UsernameError;
+};
+
+export type UsernameError = {
+  message: string;
+  type: UsernameErrorType;
+};
+
+export const UsernameErrorType = {
+  TooShort: 'TooShort',
+  TooLong: 'TooLong',
+  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
+  ResembleEmail: 'ResembleEmail',
+  ObnoxiousCharacters: 'ObnoxiousCharacters',
+  Blacklisted: 'Blacklisted',
+} as const;
+
+export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type UserPatchDto = {
   name?: null | string;
@@ -1885,35 +1958,6 @@ export type UserShareInfo = {
   paused: number;
 };
 
-export const UsernameAvailability = {
-  Available: 'Available',
-  Taken: 'Taken',
-  Invalid: 'Invalid',
-} as const;
-
-export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
-
-export type UsernameCheckResponse = {
-  availability: UsernameAvailability;
-  error?: null | UsernameError;
-};
-
-export type UsernameError = {
-  message: string;
-  type: UsernameErrorType;
-};
-
-export const UsernameErrorType = {
-  TooShort: 'TooShort',
-  TooLong: 'TooLong',
-  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
-  ResembleEmail: 'ResembleEmail',
-  ObnoxiousCharacters: 'ObnoxiousCharacters',
-  Blacklisted: 'Blacklisted',
-} as const;
-
-export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
-
 export type V2UserShares = {
   outgoing: Array<V2UserSharesListItem>;
   incoming: Array<V2UserSharesListItem>;
@@ -1924,6 +1968,17 @@ export type V2UserSharesListItem = {
   name: string;
   image: string;
   shares: Array<UserShareInfo>;
+};
+
+export type VerifyEmailChangeRequest = {
+  /**
+   * The email change to confirm, as `GET /1/account/email-change` or the mail's link gives it.
+   */
+  id: string;
+  /**
+   * The code from the verification email. Case and the dash do not matter.
+   */
+  code: string;
 };
 
 export type WebhookDto = {
@@ -5349,61 +5404,79 @@ export type AccountLogoutResponses = {
   200: unknown;
 };
 
-export type AccountPasswordResetCheckValidData = {
+export type AccountGetPendingPasswordResetData = {
   body?: never;
-  path: {
-    /**
-     * The id of the password reset
-     */
-    passwordResetId: string;
-    /**
-     * The secret of the password reset
-     */
-    secret: string;
-  };
+  path?: never;
   query?: never;
-  url: '/1/account/password-reset/{passwordResetId}/{secret}';
+  url: '/1/account/password-reset';
 };
 
-export type AccountPasswordResetCheckValidErrors = {
+export type AccountGetPendingPasswordResetErrors = {
   /**
-   * Password reset process not found
+   * This browser asked for no password reset, or from another country
    */
   404: OpenShockProblem;
 };
 
-export type AccountPasswordResetCheckValidError =
-  AccountPasswordResetCheckValidErrors[keyof AccountPasswordResetCheckValidErrors];
+export type AccountGetPendingPasswordResetError =
+  AccountGetPendingPasswordResetErrors[keyof AccountGetPendingPasswordResetErrors];
 
-export type AccountPasswordResetCheckValidResponses = {
+export type AccountGetPendingPasswordResetResponses = {
   /**
-   * Valid password reset process
+   * This browser asked for a password reset
    */
-  200: LegacyEmptyResponse;
+  200: PendingPasswordResetResponse;
 };
 
-export type AccountPasswordResetCheckValidResponse =
-  AccountPasswordResetCheckValidResponses[keyof AccountPasswordResetCheckValidResponses];
+export type AccountGetPendingPasswordResetResponse =
+  AccountGetPendingPasswordResetResponses[keyof AccountGetPendingPasswordResetResponses];
+
+export type AccountPasswordResetCheckCodeData = {
+  body: PasswordResetCodeRequest;
+  path?: never;
+  query?: never;
+  url: '/1/account/password-reset/check';
+};
+
+export type AccountPasswordResetCheckCodeErrors = {
+  /**
+   * The code is wrong, or the reset has expired or was guessed at too often
+   */
+  400: OpenShockProblem;
+  /**
+   * No id was given and this browser asked for no password reset
+   */
+  404: OpenShockProblem;
+};
+
+export type AccountPasswordResetCheckCodeError =
+  AccountPasswordResetCheckCodeErrors[keyof AccountPasswordResetCheckCodeErrors];
+
+export type AccountPasswordResetCheckCodeResponses = {
+  /**
+   * The code is right
+   */
+  200: unknown;
+};
 
 export type AccountPasswordResetCompleteData = {
-  body: PasswordResetProcessData;
-  path: {
-    /**
-     * The id of the password reset
-     */
-    passwordResetId: string;
-    /**
-     * The secret of the password reset
-     */
-    secret: string;
-  };
+  body: PasswordResetCompleteRequest;
+  path?: never;
   query?: never;
-  url: '/1/account/password-reset/{passwordResetId}/{secret}/complete';
+  url: '/1/account/password-reset/complete';
 };
 
 export type AccountPasswordResetCompleteErrors = {
   /**
-   * Password reset process not found
+   * The code is wrong, or the reset has expired or was guessed at too often
+   */
+  400: OpenShockProblem;
+  /**
+   * The account has been deactivated
+   */
+  401: OpenShockProblem;
+  /**
+   * No id was given and this browser asked for no password reset
    */
   404: OpenShockProblem;
 };
@@ -5415,11 +5488,8 @@ export type AccountPasswordResetCompleteResponses = {
   /**
    * Password successfully changed
    */
-  200: LegacyEmptyResponse;
+  200: unknown;
 };
-
-export type AccountPasswordResetCompleteResponse =
-  AccountPasswordResetCompleteResponses[keyof AccountPasswordResetCompleteResponses];
 
 export type AccountPasswordResetInitiateV2Data = {
   body: PasswordResetRequestV2;
@@ -5581,6 +5651,33 @@ export type AuthenticatedAccountSetUseGravatarResponses = {
 
 export type AuthenticatedAccountSetUseGravatarResponse =
   AuthenticatedAccountSetUseGravatarResponses[keyof AuthenticatedAccountSetUseGravatarResponses];
+
+export type AuthenticatedAccountGetPendingEmailChangeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/account/email-change';
+};
+
+export type AuthenticatedAccountGetPendingEmailChangeErrors = {
+  /**
+   * There is no pending email change
+   */
+  400: OpenShockProblem;
+};
+
+export type AuthenticatedAccountGetPendingEmailChangeError =
+  AuthenticatedAccountGetPendingEmailChangeErrors[keyof AuthenticatedAccountGetPendingEmailChangeErrors];
+
+export type AuthenticatedAccountGetPendingEmailChangeResponses = {
+  /**
+   * There is a pending email change
+   */
+  200: PendingEmailChangeResponse;
+};
+
+export type AuthenticatedAccountGetPendingEmailChangeResponse =
+  AuthenticatedAccountGetPendingEmailChangeResponses[keyof AuthenticatedAccountGetPendingEmailChangeResponses];
 
 export type AuthenticatedAccountChangeEmailData = {
   body: ChangeEmailRequest;
@@ -5865,17 +5962,15 @@ export type AuthenticatedAccountUpdateProfileResponse =
   AuthenticatedAccountUpdateProfileResponses[keyof AuthenticatedAccountUpdateProfileResponses];
 
 export type AuthenticatedAccountEmailVerifyData = {
-  body?: never;
+  body: VerifyEmailChangeRequest;
   path?: never;
-  query?: {
-    token?: string;
-  };
+  query?: never;
   url: '/1/account/email-change/verify';
 };
 
 export type AuthenticatedAccountEmailVerifyErrors = {
   /**
-   * Token is invalid, already used, expired, or belongs to another account
+   * The code is wrong, or the change is gone, expired or belongs to another account
    */
   400: OpenShockProblem;
   /**
@@ -5888,36 +5983,6 @@ export type AuthenticatedAccountEmailVerifyError =
   AuthenticatedAccountEmailVerifyErrors[keyof AuthenticatedAccountEmailVerifyErrors];
 
 export type AuthenticatedAccountEmailVerifyResponses = {
-  /**
-   * Email change verified and applied
-   */
-  200: unknown;
-};
-
-export type AuthenticatedAccountEmailVerifyLegacyData = {
-  body?: never;
-  path?: never;
-  query?: {
-    token?: string;
-  };
-  url: '/1/account/verify-email';
-};
-
-export type AuthenticatedAccountEmailVerifyLegacyErrors = {
-  /**
-   * Token is invalid, already used, expired, or belongs to another account
-   */
-  400: OpenShockProblem;
-  /**
-   * The new email address was claimed by another account before verification completed
-   */
-  409: OpenShockProblem;
-};
-
-export type AuthenticatedAccountEmailVerifyLegacyError =
-  AuthenticatedAccountEmailVerifyLegacyErrors[keyof AuthenticatedAccountEmailVerifyLegacyErrors];
-
-export type AuthenticatedAccountEmailVerifyLegacyResponses = {
   /**
    * Email change verified and applied
    */

@@ -16,7 +16,7 @@
 
   registerBreadcrumbs(() => [{ label: m.auth_forgot_breadcrumb() }]);
 
-  // Without a mail provider the reset link can never be delivered, so the flow is unavailable.
+  // Without a mail provider the reset code can never be delivered, so the flow is unavailable.
   let mailEnabled = $derived(backendMetadata.state?.isMailEnabled ?? true);
 
   let email = $state<string>('');
@@ -35,7 +35,8 @@
     accountPasswordResetInitiateV2({ body: { email, turnstileResponse } })
       .then(() => {
         toast.success(m.auth_forgot_toast_sent());
-        goto(resolve('login'));
+        // This browser now holds the reset, so the mailed code is entered here.
+        goto(resolve('reset-password'));
       })
       .catch((error) => {
         turnstile?.reset();

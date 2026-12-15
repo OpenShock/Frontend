@@ -43,6 +43,10 @@ export const ProblemMessages: {
   'Account.Deactivate.Unauthorized': { title: m.problem_account_deactivate_unauthorized_title },
   'Account.Deactivated': { title: m.problem_account_deactivated_title },
   'Account.Email.AlreadyInUse': { title: m.problem_account_email_already_in_use_title },
+  'Account.Email.CodeInvalid': {
+    title: m.problem_account_email_code_invalid_title,
+    description: m.problem_account_email_code_invalid_desc,
+  },
   'Account.Email.Invalid': { title: m.problem_account_email_invalid_title },
   'Account.Email.Taken': { title: m.problem_account_email_taken_title },
   'Account.Email.TooManyRequests': {
@@ -192,6 +196,10 @@ export const ProblemMessages: {
   },
   'OAuth.Provider.Unsupported': { title: m.problem_o_auth_provider_unsupported_title },
   'Pair.CodeNotFound': { title: m.problem_pair_code_not_found_title },
+  'PasswordReset.CodeInvalid': {
+    title: m.problem_password_reset_code_invalid_title,
+    description: m.problem_password_reset_code_invalid_desc,
+  },
   'PasswordReset.NotFound': {
     title: m.problem_password_reset_not_found_title,
     description: m.problem_password_reset_not_found_desc,

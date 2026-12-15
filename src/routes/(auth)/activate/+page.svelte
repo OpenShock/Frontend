@@ -9,10 +9,18 @@
   } from '#lib/api/index.js';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
-  import * as InputOTP from '@openshock/svelte-core/components/ui/input-otp';
+  import MailCodeDisplay from '#lib/components/auth/MailCodeDisplay.svelte';
+  import MailCodeInput, {
+    MAIL_CODE_LENGTH,
+    formatMailCode,
+  } from '#lib/components/auth/MailCodeInput.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
-  import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'bits-ui';
+  import {
+    type MailFlowLink,
+    forgetMailFlowLink,
+    takeMailFlowLink,
+  } from '#lib/utils/mail-flow-link.js';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import { m } from '#lib/paraglide/messages.js';
@@ -20,15 +28,16 @@
 
   registerBreadcrumbs(() => [{ label: m.auth_activate_breadcrumb() }]);
 
-  // Two groups of four letters and digits, mailed as `ABCD-1234`.
-  // The API ignores case and the dash, so only the eight characters are kept here.
-  const GROUP_LENGTH = 4;
-  const CODE_LENGTH = GROUP_LENGTH * 2;
-
   // 'none': this browser holds no signup. 'gone': the email or username was taken while it waited.
+  // 'elsewhere': opened from the mail's link in a browser that does not hold the signup.
   // 'error': the signup could not be looked up, so whether it exists is unknown.
-  let status = $state<'loading' | 'ready' | 'none' | 'gone' | 'error'>('loading');
+  let status = $state<'loading' | 'ready' | 'elsewhere' | 'none' | 'gone' | 'error'>('loading');
   let pending = $state<PendingActivationResponse | null>(null);
+
+  // The link from the activation mail this tab was opened with, if any.
+  let link: MailFlowLink | null = null;
+  // Its code, shown for entering in the browser that holds the signup.
+  let elsewhereCode = $state<string | null>(null);
 
   let code = $state('');
   let codeError = $state<string | null>(null);
@@ -49,6 +58,17 @@
     try {
       pending = await accountGetPendingActivation();
       status = 'ready';
+      if (link !== null) {
+        // The link activates right away in the browser that holds its signup, and is used up by trying.
+        // Opened here for another signup, the one this browser holds comes first.
+        const ownLink = pending.id === link.id ? link : null;
+        link = null;
+        forgetMailFlowLink('activate');
+        if (ownLink !== null) {
+          code = ownLink.code.replace('-', '');
+          await submit();
+        }
+      }
     } catch (error) {
       let notFound = false;
       await handleApiError(error, {
@@ -58,7 +78,8 @@
       });
       if (notFound) {
         pending = null;
-        status = 'none';
+        elsewhereCode = link?.code ?? null;
+        status = elsewhereCode !== null ? 'elsewhere' : 'none';
       } else if (pending === null) {
         status = 'error';
       }
@@ -72,13 +93,12 @@
   }
 
   async function submit() {
-    if (code.length !== CODE_LENGTH || submitting) return;
+    if (code.length !== MAIL_CODE_LENGTH || submitting) return;
     submitting = true;
     codeError = null;
     try {
-      await accountActivate({
-        body: { code: `${code.slice(0, GROUP_LENGTH)}-${code.slice(GROUP_LENGTH)}` },
-      });
+      await accountActivate({ body: { code: formatMailCode(code) } });
+      forgetMailFlowLink('activate');
       toast.success(m.auth_activate_toast_success());
       // Activating creates the account but does not sign in.
       await goto(resolve('login'));
@@ -129,6 +149,7 @@
   }
 
   onMount(() => {
+    link = takeMailFlowLink('activate');
     void load();
     const timer = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(timer);
@@ -147,6 +168,8 @@
             <span class="text-foreground font-medium break-all">{@render children?.()}</span>
           {/snippet}
         </ParaglideMessage>
+      {:else if status === 'elsewhere'}
+        {m.auth_activate_elsewhere()}
       {:else if status === 'gone'}
         {m.auth_activate_gone()}
       {:else if status === 'error'}
@@ -165,32 +188,13 @@
           void submit();
         }}
       >
-        <InputOTP.Root
-          maxlength={CODE_LENGTH}
-          pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
-          pasteTransformer={(text) => text.replace(/[^a-z0-9]/gi, '')}
-          bind:value={() => code, (v) => (code = v.toUpperCase())}
-          onComplete={() => void submit()}
+        <MailCodeInput
+          bind:value={code}
+          label={m.auth_activate_code_label()}
+          invalid={codeError !== null}
           disabled={submitting}
-          autocomplete="one-time-code"
-          aria-label={m.auth_activate_code_label()}
-          aria-invalid={codeError !== null}
-          autofocus
-        >
-          {#snippet children({ cells })}
-            <InputOTP.Group>
-              {#each cells.slice(0, GROUP_LENGTH) as cell, i (i)}
-                <InputOTP.Slot {cell} class="font-mono" aria-invalid={codeError !== null} />
-              {/each}
-            </InputOTP.Group>
-            <InputOTP.Separator />
-            <InputOTP.Group>
-              {#each cells.slice(GROUP_LENGTH) as cell, i (i)}
-                <InputOTP.Slot {cell} class="font-mono" aria-invalid={codeError !== null} />
-              {/each}
-            </InputOTP.Group>
-          {/snippet}
-        </InputOTP.Root>
+          onComplete={() => void submit()}
+        />
 
         {#if codeError}
           <p class="text-destructive text-center text-sm" role="alert">{codeError}</p>
@@ -198,7 +202,11 @@
           <p class="text-muted-foreground text-center text-sm">{m.auth_activate_code_hint()}</p>
         {/if}
 
-        <Button type="submit" class="w-full" disabled={code.length !== CODE_LENGTH || submitting}>
+        <Button
+          type="submit"
+          class="w-full"
+          disabled={code.length !== MAIL_CODE_LENGTH || submitting}
+        >
           {m.auth_activate_submit()}
         </Button>
 
@@ -219,6 +227,14 @@
           </Button>
         {/if}
       </form>
+    </Card.Content>
+  {:else if status === 'elsewhere' && elsewhereCode !== null}
+    <Card.Content class="flex flex-col gap-4">
+      <MailCodeDisplay code={elsewhereCode} />
+      <p class="text-muted-foreground text-center text-sm">{m.auth_activate_elsewhere_hint()}</p>
+      <Button variant="outline" class="w-full" href={resolve('login')}>
+        {m.auth_activate_elsewhere_sign_in()}
+      </Button>
     </Card.Content>
   {:else if status === 'none' || status === 'gone'}
     <Card.Content class="flex flex-col gap-2">

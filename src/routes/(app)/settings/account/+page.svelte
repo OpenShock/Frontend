@@ -5,6 +5,9 @@
   import Mail from '@lucide/svelte/icons/mail';
   import User from '@lucide/svelte/icons/user';
   import { PUBLIC_SIGNOZ_LOGS_ENABLED } from '$app/env/public';
+  import { resolve } from '$app/paths';
+  import { authenticatedAccountGetPendingEmailChange } from '#lib/api/index.js';
+  import { onMount } from 'svelte';
   import { Container, PageHeader, PageLoading } from '@openshock/svelte-core/components';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import { ToggleGroup, ToggleGroupItem } from '@openshock/svelte-core/components/ui/toggle-group';
@@ -61,6 +64,16 @@
   let usernameDialogOpen = $state(false);
   let emailDialogOpen = $state(false);
   let passwordDialogOpen = $state(false);
+
+  // The address a change waits to be confirmed for, if any.
+  // Not knowing only hides the hint, so a failed lookup stays quiet.
+  let pendingEmail = $state<string | null>(null);
+  onMount(() => {
+    authenticatedAccountGetPendingEmailChange().then(
+      (pending) => (pendingEmail = pending.newEmail),
+      () => (pendingEmail = null)
+    );
+  });
 </script>
 
 {#if account}
@@ -90,6 +103,14 @@
             {m.account_email_label()}
           </div>
           <div class="text-muted-foreground">{account.email}</div>
+          {#if pendingEmail}
+            <div class="text-muted-foreground text-sm">
+              {m.account_email_pending({ email: pendingEmail })}
+              <a class="text-primary underline" href={resolve('verify-email')}>
+                {m.account_email_pending_enter_code()}
+              </a>
+            </div>
+          {/if}
         </div>
         <Button
           type="button"
