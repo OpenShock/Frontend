@@ -1,8 +1,14 @@
 <script lang="ts" module>
-  import { XLogo, DiscordLogo, GoogleLogo } from '@openshock/svelte-core/components/svg';
+  import {
+    XLogo,
+    DiscordLogo,
+    GithubIcon,
+    GoogleLogo,
+  } from '@openshock/svelte-core/components/svg';
 
   const providerDetails: Record<string, { icon: typeof XLogo; label: string }> = {
     discord: { icon: DiscordLogo, label: 'Discord' },
+    github: { icon: GithubIcon, label: 'GitHub' },
     twitter: { icon: XLogo, label: 'X (Twitter)' },
     google: { icon: GoogleLogo, label: 'Google' },
   };

@@ -1,26 +1,9 @@
 <script lang="ts" module>
   import { PermissionType } from '#lib/api/index.js';
-  import { permissionActionLabel, permissionCategoryLabel } from '#lib/i18n/token-permissions.js';
+  import { permissionCategoryIcon, permissionDescription } from '#lib/i18n/token-permissions.js';
   import type { ValidationResult } from '@openshock/svelte-core/types';
 
-  type PermissionCategory = {
-    name: string;
-    perms: { name: string; key: string }[];
-  };
-
-  const permissionCategories = Object.values(PermissionType).reduce(
-    (acc: PermissionCategory[], v) => {
-      const [category, perm] = v.split('.');
-      const cat = acc.find((c) => c.name === category);
-      if (cat) {
-        cat.perms.push({ name: perm, key: v });
-      } else {
-        acc.push({ name: category, perms: [{ name: perm, key: v }] });
-      }
-      return acc;
-    },
-    []
-  );
+  const permissionOrder = Object.values(PermissionType);
 
   function nameValidation(name: string): ValidationResult {
     if (name.length === 0) return { valid: false, message: m.token_name_required() };
@@ -37,22 +20,30 @@
   import { ControlLimitMode, tokensCreateTokenV2 } from '#lib/api/index.js';
   import type { ShockerControlSettings } from '#lib/api/index.js';
   import { Container, CopyInput } from '@openshock/svelte-core/components';
-  import ExpirationPicker from '#lib/components/ExpirationPicker.svelte';
-  import { TextInput } from '@openshock/svelte-core/components/input';
   import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { isValidTokenRedirectUri } from '#lib/utils/url.js';
+  import { intlLocale } from '#lib/i18n/intl.js';
+  import { Collapsible } from 'bits-ui';
+  import { userState } from '#lib/state/user-state.svelte.js';
+  import LogoMark from '#lib/components/svg/LogoMark.svelte';
+  import * as Avatar from '@openshock/svelte-core/components/ui/avatar';
+  import AppWindow from '@lucide/svelte/icons/app-window';
+  import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import Clock from '@lucide/svelte/icons/clock';
   import KeyRound from '@lucide/svelte/icons/key-round';
   import { toast } from 'svelte-sonner';
-  import ShockerControlSettingsEditor, {
+  import {
     defaultShockerControl,
     durationRange,
     intensityRange,
   } from '../shocker-control-settings.svelte';
+  import TokenEditor from '../token-editor.svelte';
 
   registerBreadcrumbs(() => [
     { label: m.sidebar_group_settings(), href: 'settings/account' },
@@ -76,6 +67,37 @@
 
   let isExternal = $derived(redirectUri !== null);
   let nameValidationResult = $derived(nameValidation(name));
+
+  // The requesting app's name, frozen at load so editing the token name doesn't rename the app.
+  let appName = $state('');
+
+  let grantedConsent = $derived(
+    permissionOrder
+      .filter((key) => permissions.includes(key))
+      .map((key) => ({
+        key,
+        icon: permissionCategoryIcon(key.split('.')[0]),
+        label: permissionDescription(key),
+      }))
+  );
+  let limitsSummary = $derived(
+    m.token_consent_limits({
+      intensityMin: shockerControl.intensity.min,
+      intensityMax: shockerControl.intensity.max,
+      durationMin: (shockerControl.duration.min / 1000).toFixed(1),
+      durationMax: (shockerControl.duration.max / 1000).toFixed(1),
+    })
+  );
+  let expirySummary = $derived(
+    expireInstant
+      ? m.token_consent_expires({
+          date: expireInstant.toLocaleString(intlLocale(), {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }),
+        })
+      : m.token_consent_never_expires()
+  );
 
   function clampInt(value: string | null, min: number, max: number, fallback: number): number {
     if (value === null) return fallback;
@@ -113,7 +135,7 @@
       return;
     }
 
-    if (qName) name = qName;
+    if (qName) name = appName = qName;
 
     if (qPermissions) {
       const requested = qPermissions.split(',').filter(Boolean);
@@ -191,7 +213,11 @@
 </script>
 
 <Container class="items-center-safe justify-center-safe overflow-y-auto">
-  <Card.Root class="w-lg max-w-2xl shrink-0">
+  <Card.Root
+    class={isExternal && !tokenSecret && !parseError
+      ? 'w-md max-w-full shrink-0'
+      : 'w-lg max-w-2xl shrink-0'}
+  >
     {#if parseError}
       <Card.Header>
         <Card.Title class="text-2xl"><h1>{m.token_request_title()}</h1></Card.Title>
@@ -244,66 +270,141 @@
       <Card.Footer class="flex justify-end">
         <Button href={resolve('settings/api-tokens')}>{m.common_done()}</Button>
       </Card.Footer>
+    {:else if isExternal}
+      <Card.Header class="flex flex-col items-center gap-4 text-center">
+        <div class="flex items-center gap-3" aria-hidden="true">
+          <div class="bg-muted flex size-14 items-center justify-center rounded-2xl border">
+            <AppWindow class="text-muted-foreground size-7" />
+          </div>
+          <ArrowLeftRight class="text-muted-foreground size-5" />
+          <div class="bg-muted flex size-14 items-center justify-center rounded-2xl border">
+            <LogoMark class="h-8" />
+          </div>
+        </div>
+        <Card.Title class="text-xl font-normal">
+          <h1>
+            <ParaglideMessage message={m.token_consent_title} inputs={{ name: appName }}>
+              {#snippet b({ children })}<b class="font-semibold break-all">
+                  {@render children?.()}
+                </b>{/snippet}
+            </ParaglideMessage>
+          </h1>
+        </Card.Title>
+        {#if userState.self}
+          <div
+            class="text-muted-foreground flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-xs"
+          >
+            <Avatar.Root class="size-6">
+              <Avatar.Image src={userState.self.avatar} alt={m.common_user_avatar()} />
+              <Avatar.Fallback>{userState.self.name.slice(0, 1).toUpperCase()}</Avatar.Fallback>
+            </Avatar.Root>
+            <span>
+              <ParaglideMessage
+                message={m.token_consent_signed_in_as}
+                inputs={{ user: userState.self.name }}
+              >
+                {#snippet b({ children })}<b class="text-foreground">
+                    {@render children?.()}
+                  </b>{/snippet}
+              </ParaglideMessage>
+            </span>
+          </div>
+        {/if}
+      </Card.Header>
+
+      <Card.Content class="flex flex-col gap-4">
+        <div class="border-t pt-4">
+          <p class="mb-3 text-sm">
+            <ParaglideMessage message={m.token_consent_will_allow} inputs={{ name: appName }}>
+              {#snippet b({ children })}<b class="break-all">{@render children?.()}</b>{/snippet}
+            </ParaglideMessage>
+          </p>
+          <ul class="flex flex-col gap-3">
+            {#each grantedConsent as perm (perm.key)}
+              <li class="flex items-start gap-3">
+                <div class="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+                  <perm.icon class="size-4" />
+                </div>
+                <div class="flex min-h-8 flex-col justify-center">
+                  <span class="text-sm">{perm.label}</span>
+                  {#if perm.key === PermissionType.ShockersUse}
+                    <span class="text-muted-foreground text-xs">{limitsSummary}</span>
+                    {#if shockerControl.paused}
+                      <span class="text-muted-foreground text-xs">
+                        {m.token_consent_limits_paused()}
+                      </span>
+                    {/if}
+                  {/if}
+                </div>
+              </li>
+            {:else}
+              <li class="text-muted-foreground text-sm">{m.token_consent_no_permissions()}</li>
+            {/each}
+            <li class="flex items-center gap-3">
+              <div class="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+                <Clock class="size-4" />
+              </div>
+              <span class="text-sm">{expirySummary}</span>
+            </li>
+          </ul>
+        </div>
+
+        <Collapsible.Root class="group/advanced border-t pt-3">
+          <Collapsible.Trigger
+            class="text-muted-foreground hover:text-foreground flex w-full cursor-pointer items-center gap-2 text-xs"
+          >
+            {m.token_consent_customize()}
+            <ChevronDown
+              class="ml-auto size-4 transition-transform group-data-[state=open]/advanced:rotate-180"
+            />
+          </Collapsible.Trigger>
+          <Collapsible.Content class="flex flex-col space-y-4 pt-4">
+            <p class="text-muted-foreground text-xs">{m.token_consent_customize_desc()}</p>
+            <TokenEditor
+              bind:name
+              {nameValidationResult}
+              bind:permissions
+              bind:shockerControl
+              bind:expire
+              bind:expireInstant
+              showExpiration
+            />
+          </Collapsible.Content>
+        </Collapsible.Root>
+
+        <div class="flex flex-col gap-2">
+          <Button
+            class="w-full"
+            onclick={createToken}
+            disabled={creating || !nameValidationResult.valid}
+            color="yellow"
+          >
+            {#if creating}<Spinner />{:else}{m.token_allow()}{/if}
+          </Button>
+          <Button class="w-full" href={resolve('')} variant="outline">{m.common_cancel()}</Button>
+        </div>
+
+        <p class="text-muted-foreground text-center text-xs">
+          <ParaglideMessage message={m.token_consent_redirect} inputs={{ uri: redirectUri ?? '' }}>
+            {#snippet b({ children })}<b class="break-all">{@render children?.()}</b>{/snippet}
+          </ParaglideMessage>
+        </p>
+      </Card.Content>
     {:else}
       <Card.Header>
-        <Card.Title class="text-2xl">
-          <h1>{isExternal ? m.token_request_title() : m.token_new_title()}</h1>
-        </Card.Title>
-        <Card.Description>
-          {#if isExternal}
-            {m.token_external_desc()}
-          {:else}
-            {m.token_new_desc()}
-          {/if}
-        </Card.Description>
+        <Card.Title class="text-2xl"><h1>{m.token_new_title()}</h1></Card.Title>
+        <Card.Description>{m.token_new_desc()}</Card.Description>
       </Card.Header>
       <Card.Content class="flex flex-col space-y-4">
-        {#if isExternal}
-          <span>
-            <ParaglideMessage
-              message={m.token_external_requesting}
-              inputs={{ name, uri: redirectUri ?? '' }}
-            >
-              {#snippet b({ children })}<b>{@render children?.()}</b>{/snippet}
-            </ParaglideMessage>
-          </span>
-        {/if}
-
-        <TextInput
-          label={m.token_name_label()}
-          placeholder={m.token_name_placeholder()}
-          bind:value={name}
-          validationResult={nameValidationResult}
+        <TokenEditor
+          bind:name
+          {nameValidationResult}
+          bind:permissions
+          bind:shockerControl
+          bind:expire
+          bind:expireInstant
+          showExpiration
         />
-
-        <ExpirationPicker bind:option={expire} bind:instant={expireInstant} />
-
-        <div>
-          <h2>{m.token_permissions()}</h2>
-          <div class="mt-3 flex flex-col space-y-4 rounded-md border p-4">
-            {#each permissionCategories as permission (permission.name)}
-              <span>{permissionCategoryLabel(permission.name)}</span>
-              {#each permission.perms as perm (perm.key)}
-                <label class="mt-0! ml-4">
-                  <input
-                    type="checkbox"
-                    class="checkbox"
-                    value={perm.key}
-                    bind:group={permissions}
-                  />
-                  {permissionActionLabel(perm.name)}
-                </label>
-              {/each}
-            {/each}
-          </div>
-        </div>
-
-        <div>
-          <h2>{m.token_shocker_control()}</h2>
-          <div class="mt-3">
-            <ShockerControlSettingsEditor bind:settings={shockerControl} />
-          </div>
-        </div>
       </Card.Content>
       <Card.Footer class="flex justify-end space-x-2">
         <Button
@@ -311,16 +412,10 @@
           disabled={creating || !nameValidationResult.valid}
           color="yellow"
         >
-          {#if creating}
-            <Spinner />
-          {:else if isExternal}
-            {m.token_allow()}
-          {:else}
-            {m.token_generate()}
-          {/if}
+          {#if creating}<Spinner />{:else}{m.token_generate()}{/if}
         </Button>
-        <Button href={isExternal ? resolve('') : resolve('settings/api-tokens')} variant="outline">
-          {isExternal ? m.token_deny() : m.common_cancel()}
+        <Button href={resolve('settings/api-tokens')} variant="outline">
+          {m.common_cancel()}
         </Button>
       </Card.Footer>
     {/if}
