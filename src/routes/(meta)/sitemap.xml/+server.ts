@@ -4,6 +4,10 @@ import { PUBLIC_DISABLE_SITEMAP } from '$app/env/public';
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
+// Generated at build time, as it only depends on the routes and the site URL. Left to the server
+// when disabled, since a 404 can't be prerendered.
+export const prerender = !PUBLIC_DISABLE_SITEMAP;
+
 export const GET: RequestHandler = ({ setHeaders }) => {
   if (PUBLIC_DISABLE_SITEMAP) error(404);
 
@@ -12,7 +16,9 @@ export const GET: RequestHandler = ({ setHeaders }) => {
     'cache-control': 'public, max-age=3600',
   });
 
-  const lastmod = Temporal.Now.plainDateISO('UTC').toString();
+  // The build date, as `YYYY-MM-DD` in UTC. `Date`, not `Temporal`: the polyfill is only
+  // loaded in the browser (hooks.client.ts).
+  const lastmod = new Date().toISOString().slice(0, 10);
   const urls = publicRoutes
     .map((path) => `  <url><loc>${getSiteURL(path).href}</loc><lastmod>${lastmod}</lastmod></url>`)
     .join('\n');

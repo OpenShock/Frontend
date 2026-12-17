@@ -10,6 +10,10 @@ import {
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
+// Generated at build time, as it only depends on the routes and build-time settings. Left to the
+// server when disabled, since a 404 can't be prerendered.
+export const prerender = !PUBLIC_DISABLE_LLMS_TXT;
+
 // Internal-only top-level segments we don't want to disclose to crawlers.
 const HIDDEN_SEGMENTS: ReadonlySet<string> = new Set(['admin', 'hangfire']);
 
