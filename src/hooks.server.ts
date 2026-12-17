@@ -2,8 +2,10 @@ import '#lib/i18n/preferred-locale.js';
 import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { isShortLinkOrigin } from '#lib/utils/url.js';
+import { version } from '$app/env';
 import { PRIVATE_BACKEND_TLS_INSECURE } from '$app/env/private';
 import { PUBLIC_GITHUB_PROJECT_URL, PUBLIC_SITE_URL } from '$app/env/public';
+import { SIDEBAR_COOKIE_NAME } from '@openshock/svelte-core/components/ui/sidebar/constants.js';
 import { initCoreI18n } from '@openshock/svelte-core/i18n';
 import { redirect } from '@sveltejs/kit';
 import { type Handle, type ServerInit, sequence } from '@sveltejs/kit/hooks';
@@ -82,7 +84,69 @@ const securityHeadersHandle: Handle = async ({ event, resolve }) => {
   return response;
 };
 
-export const handle = sequence(shortLinkDomainHandle, i18nHandle, securityHeadersHandle);
+/**
+ * Pages whose HTML depends only on the locale and the sidebar cookie, never on who is asking.
+ * Their own `cache-control` sets how long a copy lives.
+ */
+const EDGE_CACHED_ROUTES = new Set(['/']);
+
+/** Cloudflare's per-colo cache, or undefined off Cloudflare (Node adapter, dev). */
+function edgeCache(): Cache | undefined {
+  return typeof caches !== 'undefined' && 'default' in caches
+    ? (caches as CacheStorage & { default: Cache }).default
+    : undefined;
+}
+
+/**
+ * Serves public pages from Cloudflare's cache instead of rendering them on every request.
+ *
+ * A Worker runs in front of the CDN cache, so a `cache-control` header on its response alone
+ * never saves a render. This stores the rendered page through the Cache API, keyed by everything
+ * the HTML varies on. It relies on the CSP using hashes rather than nonces (see vite.config.ts),
+ * since a cached page would otherwise hand the same nonce to every visitor.
+ */
+const edgeCacheHandle: Handle = async ({ event, resolve }) => {
+  const cache = edgeCache();
+  if (
+    !cache ||
+    event.request.method !== 'GET' ||
+    event.isDataRequest ||
+    event.url.search ||
+    !EDGE_CACHED_ROUTES.has(event.route.id ?? '')
+  ) {
+    return resolve(event);
+  }
+
+  const keyUrl = new URL(event.url.pathname, event.url.origin);
+  // The build, so a deploy never serves a page that points at the previous build's JS and CSS.
+  keyUrl.searchParams.set('v', version);
+  keyUrl.searchParams.set('locale', getLocale());
+  keyUrl.searchParams.set('sidebar', String(event.cookies.get(SIDEBAR_COOKIE_NAME) === 'true'));
+  const key = new Request(keyUrl);
+
+  const hit = await cache.match(key);
+  if (hit) {
+    // Copied, as SvelteKit may still add headers and cached responses can't be changed.
+    const response = new Response(hit.body, hit);
+    response.headers.set('X-Edge-Cache', 'HIT');
+    return response;
+  }
+
+  const response = await resolve(event);
+  if (response.status === 200 && !response.headers.has('set-cookie')) {
+    // Awaited, as the adapter exposes no `waitUntil`. Only a miss pays for it.
+    await cache.put(key, response.clone());
+  }
+  response.headers.set('X-Edge-Cache', 'MISS');
+  return response;
+};
+
+export const handle = sequence(
+  shortLinkDomainHandle,
+  i18nHandle,
+  edgeCacheHandle,
+  securityHeadersHandle
+);
 
 /**
  * Runs once when the SvelteKit server boots (Node adapter), before any request

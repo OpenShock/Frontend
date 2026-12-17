@@ -154,7 +154,9 @@ function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
       base: getSvelteBasePath(dotenv),
     },
     csp: {
-      mode: 'nonce',
+      // Hashes, not nonces: hooks.server.ts serves some pages from Cloudflare's cache, and a
+      // cached page would hand the same nonce to every visitor.
+      mode: 'hash',
       // Cast: several sources are runtime strings (PUBLIC_* env), which can't be checked
       // against the HostSource template-literal types at compile time.
       directives: {
