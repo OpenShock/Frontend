@@ -1,11 +1,14 @@
 import { publicGetOnlineDevicesStatistics } from '#lib/api/index.js';
+import { sidebarData } from '#lib/sidebar/cookie.server.js';
 
-type ResponseType = Promise<{ ok: false; error: string } | { ok: true; deviceCount: number }>;
+type ResponseType = Promise<
+  ({ ok: false; error: string } | { ok: true; deviceCount: number }) & { sidebarOpen: boolean }
+>;
 
 export const ssr = true;
 export const prerender = false;
 
-export async function load({ setHeaders }): ResponseType {
+export async function load({ setHeaders, cookies }): ResponseType {
   setHeaders({
     'cache-control': 'public, max-age=300',
     // The page is rendered in the request's language. The Paraglide middleware adds `Vary: Cookie`
@@ -20,9 +23,9 @@ export async function load({ setHeaders }): ResponseType {
       credentials: 'omit',
     });
 
-    return { ok: true, deviceCount: Number(data.devicesOnline) };
+    return { ok: true, deviceCount: Number(data.devicesOnline), ...sidebarData(cookies) };
   } catch (e) {
     console.error(e);
-    return { ok: false, error: 'Failed to fetch device count' };
+    return { ok: false, error: 'Failed to fetch device count', ...sidebarData(cookies) };
   }
 }

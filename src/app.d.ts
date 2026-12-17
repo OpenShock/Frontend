@@ -10,6 +10,8 @@ declare global {
     // interface Locals {}
     interface PageData {
       meta?: PageMeta;
+      /** Set by the server loads of server-rendered pages, see #lib/sidebar/cookie.server.ts. */
+      sidebarOpen?: boolean;
     }
     // interface PageState {}
     // interface Platform {}
