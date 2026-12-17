@@ -18,6 +18,8 @@ import {
 } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import mkcert from 'vite-plugin-mkcert';
+// The same parser src/env.ts uses, so `yes` / `on` mean the same thing here as in the app.
+import { isTruthy as isTruthyEnv } from './packages/svelte-core/src/lib/utils/parse.ts';
 import { localDevChecksPlugin } from './vite-plugins/local-dev-checks.ts';
 
 type PublicEnv = ReturnType<typeof loadPublicEnv>;
@@ -135,6 +137,17 @@ function getSvelteBasePath(dotenv: PublicEnv): '' | `/${string}` {
 
 const commitHash = getGitHash();
 
+/**
+ * Whether SvelteKit records server spans. Must agree with the check in
+ * src/instrumentation.server.ts, which reads the same two variables.
+ */
+function serverTracesEnabled(dotenv: PublicEnv): boolean {
+  return (
+    isTruthyEnv(dotenv.PUBLIC_SIGNOZ_LOGS_ENABLED) &&
+    isTruthyEnv(dotenv.PUBLIC_SIGNOZ_SERVER_TRACES_ENABLED)
+  );
+}
+
 // kit options sit at the top level here — the only layout difference to svelte.config.js.
 function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
   return {
@@ -225,8 +238,8 @@ function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
       name: commitHash,
     },
     // Server-side OpenTelemetry spans for handle/load/form actions, collected by
-    // src/instrumentation.server.ts, which kit picks up automatically when it exists.
-    tracing: { server: true },
+    // src/instrumentation.server.ts. Opt-in, see PUBLIC_SIGNOZ_SERVER_TRACES_ENABLED in src/env.ts.
+    tracing: { server: serverTracesEnabled(dotenv) },
   };
 }
 

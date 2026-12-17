@@ -354,6 +354,16 @@ export const variables = defineEnvVars({
       'consent prompt is shown and nothing is shipped.',
     schema: isTruthy,
   },
+  PUBLIC_SIGNOZ_SERVER_TRACES_ENABLED: {
+    public: true,
+    static: true,
+    description:
+      'Records SvelteKit server spans (handle, load, form actions) and ships them to SigNoz. Also ' +
+      'needs PUBLIC_SIGNOZ_LOGS_ENABLED. Leave off on Cloudflare: the spans cost Worker CPU on ' +
+      'every request, the exporter rarely gets to flush there, and Workers traces already cover ' +
+      'each request.',
+    schema: isTruthy,
+  },
   PUBLIC_SIGNOZ_LOGS_URL: {
     public: true,
     static: true,
