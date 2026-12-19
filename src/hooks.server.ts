@@ -1,6 +1,7 @@
 import '#lib/i18n/preferred-locale.js';
 import { getLocale, getTextDirection, setLocale } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { cloudflareCspHandle } from '#lib/server/cloudflare-csp.js';
 import { isShortLinkOrigin } from '#lib/utils/url.js';
 import { version } from '$app/env';
 import { PRIVATE_BACKEND_TLS_INSECURE } from '$app/env/private';
@@ -144,6 +145,7 @@ const edgeCacheHandle: Handle = async ({ event, resolve }) => {
 export const handle = sequence(
   shortLinkDomainHandle,
   i18nHandle,
+  cloudflareCspHandle,
   edgeCacheHandle,
   securityHeadersHandle
 );

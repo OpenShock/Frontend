@@ -1,4 +1,4 @@
-import { defineConfig } from 'cf/config';
+import { bindings, defineConfig } from 'cf/config';
 
 /**
  * Cloudflare Workers configuration (Workers Builds, WORKERS_CI=1).
@@ -16,6 +16,11 @@ export default defineConfig(() => {
     worker: {
       // openshock.app is deployed from `master`, openshock.dev from `develop`.
       name: isProduction ? 'openshock-app' : 'openshock-app-dev',
+      env: {
+        PRIVATE_CLOUDFLARE_CSP_NONCE: bindings.text(
+          process.env.PRIVATE_CLOUDFLARE_CSP_NONCE ?? String(isProduction)
+        ),
+      },
       compatibilityDate: '2026-07-24',
       compatibilityFlags: ['nodejs_compat'],
       // Served only on the custom domains attached in the dashboard.

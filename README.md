@@ -192,6 +192,10 @@ If you host your own instance, set `PUBLIC_SECURITY_CONTACT` and `PUBLIC_SECURIT
 A guide to selfhost can be found [on the wiki.](https://wiki.openshock.org/guides/selfhosting)
 Alternatively you can deploy it to Cloudflare Workers using the [`cf` CLI](https://developers.cloudflare.com/cf/) (or forking it).
 
+If Cloudflare injects [JavaScript Detections](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/) on your domain, set `PRIVATE_CLOUDFLARE_CSP_NONCE=true` in the Node or Docker runtime environment. For Workers, set it in the build environment to override the default (`true` on `master`, `false` otherwise).
+
+This adds a fresh nonce to the CSP header after the Worker cache lookup. Keep shared HTML caching disabled downstream of the app so visitors never share a nonce. Leave the option off if you only use Turnstile.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

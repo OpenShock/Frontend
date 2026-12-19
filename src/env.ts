@@ -263,6 +263,11 @@ export const variables = defineEnvVars({
       'are hidden when left empty. Its host must allow this site to frame it (frame-ancestors).',
     schema: optionalUrl('PUBLIC_HUB_SIMULATOR_URL'),
   },
+  PRIVATE_CLOUDFLARE_CSP_NONCE: {
+    description:
+      'Add a per-response CSP nonce for Cloudflare JavaScript Detections. Disabled by default.',
+    schema: isTruthy,
+  },
   PRIVATE_BACKEND_TLS_INSECURE: {
     description:
       "INSECURE. Disables TLS certificate validation for the server's own outgoing requests, " +
