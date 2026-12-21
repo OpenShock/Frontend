@@ -904,7 +904,6 @@
   "invite_toast_cancelled_for": "Запрошення для {{name}} ({{id}}) скасовано",
   "invite_toast_cancelled": "Запрошення {{id}} скасовано",
   "invite_cancel_title": "Скасувати запрошення",
-  "invite_cancel": "Скасувати",
   "invite_cancel_for_desc": "Точно скасувати запрошення для <strong>{{name}}</strong>?",
   "invite_cancel_code_desc": "Точно скасувати запрошення з кодом <strong>{{code}}</strong>?",
   "invite_cancel_outstanding": "Скасувати активне запрошення",

@@ -889,7 +889,6 @@
   "invite_toast_cancelled_for": "{{name}}（{{id}}）への招待を取り消しました",
   "invite_toast_cancelled": "招待 {{id}} を取り消しました",
   "invite_cancel_title": "招待を取り消す",
-  "invite_cancel": "取り消し",
   "invite_cancel_for_desc": "<strong>{{name}}</strong> への招待を取り消してもよろしいですか？",
   "invite_cancel_code_desc": "コード <strong>{{code}}</strong> の招待を取り消してもよろしいですか？",
   "invite_cancel_outstanding": "未処理の招待を取り消す",

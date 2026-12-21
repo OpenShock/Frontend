@@ -894,7 +894,6 @@
   "invite_toast_cancelled_for": "Käyttäjän {{name}} kutsu peruttiin ({{id}})",
   "invite_toast_cancelled": "Kutsu {{id}} peruttiin",
   "invite_cancel_title": "Peru kutsu",
-  "invite_cancel": "Peru",
   "invite_cancel_for_desc": "Haluatko varmasti perua käyttäjän <strong>{{name}}</strong> kutsun?",
   "invite_cancel_code_desc": "Haluatko varmasti perua kutsun, jonka koodi on <strong>{{code}}</strong>?",
   "invite_cancel_outstanding": "Peru odottava kutsu",

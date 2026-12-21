@@ -894,7 +894,6 @@
   "invite_toast_cancelled_for": "Einladung für {{name}} zurückgezogen ({{id}})",
   "invite_toast_cancelled": "Einladung {{id}} zurückgezogen",
   "invite_cancel_title": "Einladung zurückziehen",
-  "invite_cancel": "Zurückziehen",
   "invite_cancel_for_desc": "Möchtest du die Einladung für <strong>{{name}}</strong> wirklich zurückziehen?",
   "invite_cancel_code_desc": "Möchtest du die Einladung mit dem Code <strong>{{code}}</strong> wirklich zurückziehen?",
   "invite_cancel_outstanding": "Offene Einladung zurückziehen",

@@ -894,7 +894,6 @@
   "invite_toast_cancelled_for": "Drog tillbaka inbjudan till {{name}} ({{id}})",
   "invite_toast_cancelled": "Drog tillbaka inbjudan {{id}}",
   "invite_cancel_title": "Dra tillbaka inbjudan",
-  "invite_cancel": "Dra tillbaka",
   "invite_cancel_for_desc": "Är du säker på att du vill dra tillbaka inbjudan till <strong>{{name}}</strong>?",
   "invite_cancel_code_desc": "Är du säker på att du vill dra tillbaka inbjudan med koden <strong>{{code}}</strong>?",
   "invite_cancel_outstanding": "Dra tillbaka väntande inbjudan",

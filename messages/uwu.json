@@ -894,7 +894,6 @@
   "invite_toast_cancelled_for": "Took back {{name}}'s invite ({{id}})",
   "invite_toast_cancelled": "Took back invite {{id}}",
   "invite_cancel_title": "Take back invite?",
-  "invite_cancel": "Take back",
   "invite_cancel_for_desc": "Really take back <strong>{{name}}</strong>'s invite?",
   "invite_cancel_code_desc": "Really take back the invite with code <strong>{{code}}</strong>?",
   "invite_cancel_outstanding": "Take back this invite",

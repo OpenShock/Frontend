@@ -894,7 +894,6 @@
   "invite_toast_cancelled_for": "Invitation pour {{name}} annulée ({{id}})",
   "invite_toast_cancelled": "Invitation {{id}} annulée",
   "invite_cancel_title": "Annuler l'invitation",
-  "invite_cancel": "Retirer",
   "invite_cancel_for_desc": "Voulez-vous vraiment annuler l'invitation pour <strong>{{name}}</strong> ?",
   "invite_cancel_code_desc": "Voulez-vous vraiment annuler l'invitation avec le code <strong>{{code}}</strong> ?",
   "invite_cancel_outstanding": "Annuler l'invitation en attente",

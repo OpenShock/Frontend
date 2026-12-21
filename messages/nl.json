@@ -894,7 +894,6 @@
   "invite_toast_cancelled_for": "Uitnodiging voor {{name}} ingetrokken ({{id}})",
   "invite_toast_cancelled": "Uitnodiging {{id}} ingetrokken",
   "invite_cancel_title": "Uitnodiging intrekken",
-  "invite_cancel": "Intrekken",
   "invite_cancel_for_desc": "Weet je zeker dat je de uitnodiging voor <strong>{{name}}</strong> wilt intrekken?",
   "invite_cancel_code_desc": "Weet je zeker dat je de uitnodiging met code <strong>{{code}}</strong> wilt intrekken?",
   "invite_cancel_outstanding": "Openstaande uitnodiging intrekken",
