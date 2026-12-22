@@ -14,5 +14,12 @@
   },
   // `sv migrate` narrowed this to `src`; keep the config and plugin sources that
   // the pre-migration setup type-checked as well.
-  "include": ["src", "e2e", "vite-plugins", "vite.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "e2e",
+    "vite-plugins",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "cloudflare.config.ts"
+  ]
 }

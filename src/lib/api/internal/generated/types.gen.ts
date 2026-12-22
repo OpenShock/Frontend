@@ -50,6 +50,46 @@ export type AddWebhookDto = {
   url: string;
 };
 
+export type AdminHubDto = {
+  id: string;
+  name: string;
+  createdAt: Temporal.Instant;
+  owner: AdminUserRefDto;
+  shockers: Array<AdminShockerRefDto>;
+  online: null | AdminHubOnlineDto;
+};
+
+/**
+ * Live connection details of a hub that is currently online.
+ */
+export type AdminHubOnlineDto = {
+  gateway: string;
+  /**
+   * SemVer
+   */
+  firmwareVersion: string;
+  connectedAt: Temporal.Instant;
+  bootedAt: Temporal.Instant;
+  userAgent: null | string;
+  latencyMs: null | number;
+  rssi: null | number;
+  country: null | string;
+  /**
+   * IpAddress
+   *
+   * An IPv4 or IPv6 address in its textual form.
+   */
+  ip: null | string;
+  asn: null | bigint;
+  asnOrg: null | string;
+};
+
+export type AdminHubRefDto = {
+  id: string;
+  name: string;
+  createdAt: Temporal.Instant;
+};
+
 export type AdminOnlineDeviceResponse = {
   id: string;
   name: string;
@@ -89,6 +129,70 @@ export type AdminOnlineGatewayResponse = {
   load: number;
   environment: string;
   connectedHubs: number;
+};
+
+/**
+ * What an id turned out to be, and the ids and account it leads to.
+ */
+export type AdminResolvedIdDto = {
+  id: string;
+  type: AdminResolvedIdType;
+  /**
+   * The name of the thing itself. Null for kinds without one (share invites and share codes).
+   */
+  displayName: null | string;
+  /**
+   * The account the id belongs to.
+   */
+  userId: string;
+  userName: string;
+  userEmail: string;
+  /**
+   * Set when the id is a hub or something attached to one.
+   */
+  hubId: null | string;
+  /**
+   * Set when the id is a shocker or something attached to one.
+   */
+  shockerId: null | string;
+};
+
+export const AdminResolvedIdType = {
+  User: 'User',
+  Hub: 'Hub',
+  Shocker: 'Shocker',
+  ApiToken: 'ApiToken',
+  PublicShare: 'PublicShare',
+  UserShareInvite: 'UserShareInvite',
+  ShockerShareCode: 'ShockerShareCode',
+} as const;
+
+export type AdminResolvedIdType = (typeof AdminResolvedIdType)[keyof typeof AdminResolvedIdType];
+
+export type AdminShockerDto = {
+  id: string;
+  name: string;
+  model: ShockerModelType;
+  rfId: number;
+  isPaused: boolean;
+  createdAt: Temporal.Instant;
+  hub: AdminHubRefDto;
+  owner: AdminUserRefDto;
+};
+
+export type AdminShockerRefDto = {
+  id: string;
+  name: string;
+  model: ShockerModelType;
+  rfId: number;
+  isPaused: boolean;
+  createdAt: Temporal.Instant;
+};
+
+export type AdminUserRefDto = {
+  id: string;
+  name: string;
+  email: string;
 };
 
 export type AdminUsersView = {
@@ -208,6 +312,8 @@ export const AuditAction = {
   AutomationTokenRotated: 'AutomationTokenRotated',
   AutomationTokenDeleted: 'AutomationTokenDeleted',
   AutomationTokenUsed: 'AutomationTokenUsed',
+  AvatarChanged: 'AvatarChanged',
+  AvatarRemoved: 'AvatarRemoved',
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -396,6 +502,13 @@ export const AutomationTokenType = {
  */
 export type AutomationTokenType = (typeof AutomationTokenType)[keyof typeof AutomationTokenType];
 
+export type AvatarResponse = {
+  /**
+   * The image now shown for the user: the avatar they uploaded, their Gravatar, or the OpenShock icon.
+   */
+  image: string;
+};
+
 export type BackendInfoResponse = {
   version: string;
   commit: string;
@@ -410,6 +523,15 @@ export type BackendInfoResponse = {
    * change) can complete.
    */
   isMailEnabled: boolean;
+  /**
+   * False when the instance has nowhere to keep avatars. Uploading one is then refused.
+   */
+  isAvatarUploadEnabled: boolean;
+  /**
+   * False when the instance shows nobody's Gravatar. Users without an avatar are then shown the
+   * OpenShock icon, whatever they chose for themselves.
+   */
+  isGravatarEnabled: boolean;
   isUserAuthenticated: boolean;
 };
 
@@ -832,6 +954,8 @@ export type HubCreateRequest = {
 export type HubEditRequest = {
   name: string;
 };
+
+export type IFormFile = Blob | File;
 
 export type IntensityLimitSettings = {
   min: number;
@@ -1439,6 +1563,10 @@ export type RemoveUserSharesResponse = {
   affectedRecords: number;
 };
 
+export type RenameShockerRequestBody = {
+  name: string;
+};
+
 export type ReportTokensRequest = {
   turnstileResponse: string;
   secrets: Array<string>;
@@ -1477,6 +1605,13 @@ export type SetTokenPausedRequest = {
    * When true, the token is paused and may not send shocker control messages.
    */
   paused: boolean;
+};
+
+export type SetUseGravatarRequest = {
+  /**
+   * Whether the user's Gravatar is shown while they have no avatar of their own.
+   */
+  enabled: boolean;
 };
 
 export type SetUserEmailRequestBody = {
@@ -1769,6 +1904,16 @@ export type UserSelfResponse = {
   name: string;
   email: string;
   image: string;
+  /**
+   * Whether Uri UserSelfResponse.Image is an avatar the user uploaded, which they can remove, rather than their Gravatar or the OpenShock icon.
+   */
+  hasAvatar: boolean;
+  /**
+   * Whether the user's Gravatar is shown while they have no avatar, instead of the OpenShock icon. On
+   * unless they turned it off. Has no effect on an instance that has Gravatar turned off, see
+   * `isGravatarEnabled` of the backend info.
+   */
+  useGravatar: boolean;
   roles: Array<RoleType>;
   hasPassword: boolean;
 };
@@ -4264,6 +4409,214 @@ export type AdminModifyUserResponses = {
   200: unknown;
 };
 
+export type AdminDeleteHubData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminDeleteHubErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminDeleteHubError = AdminDeleteHubErrors[keyof AdminDeleteHubErrors];
+
+export type AdminDeleteHubResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminGetHubByIdData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminGetHubByIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminGetHubByIdError = AdminGetHubByIdErrors[keyof AdminGetHubByIdErrors];
+
+export type AdminGetHubByIdResponses = {
+  /**
+   * Hub info
+   */
+  200: AdminHubDto;
+};
+
+export type AdminGetHubByIdResponse = AdminGetHubByIdResponses[keyof AdminGetHubByIdResponses];
+
+export type AdminRenameHubData = {
+  body: HubEditRequest;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}';
+};
+
+export type AdminRenameHubErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRenameHubError = AdminRenameHubErrors[keyof AdminRenameHubErrors];
+
+export type AdminRenameHubResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminRotateHubTokenData = {
+  body?: never;
+  path: {
+    hubId: string;
+  };
+  query?: never;
+  url: '/1/admin/hubs/{hubId}/token';
+};
+
+export type AdminRotateHubTokenErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRotateHubTokenError = AdminRotateHubTokenErrors[keyof AdminRotateHubTokenErrors];
+
+export type AdminRotateHubTokenResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminDeleteShockerData = {
+  body?: never;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminDeleteShockerErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminDeleteShockerError = AdminDeleteShockerErrors[keyof AdminDeleteShockerErrors];
+
+export type AdminDeleteShockerResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
+export type AdminGetShockerByIdData = {
+  body?: never;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminGetShockerByIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminGetShockerByIdError = AdminGetShockerByIdErrors[keyof AdminGetShockerByIdErrors];
+
+export type AdminGetShockerByIdResponses = {
+  /**
+   * Shocker info
+   */
+  200: AdminShockerDto;
+};
+
+export type AdminGetShockerByIdResponse =
+  AdminGetShockerByIdResponses[keyof AdminGetShockerByIdResponses];
+
+export type AdminRenameShockerData = {
+  body: RenameShockerRequestBody;
+  path: {
+    shockerId: string;
+  };
+  query?: never;
+  url: '/1/admin/shockers/{shockerId}';
+};
+
+export type AdminRenameShockerErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRenameShockerError = AdminRenameShockerErrors[keyof AdminRenameShockerErrors];
+
+export type AdminRenameShockerResponses = {
+  /**
+   * OK
+   */
+  200: unknown;
+};
+
 export type AdminBulkRequeueEmailOutboxData = {
   body: EmailOutboxBulkRequest;
   path?: never;
@@ -4738,6 +5091,69 @@ export type AdminReactivateUserResponses = {
    */
   200: unknown;
 };
+
+export type AdminRemoveUserAvatarData = {
+  body?: never;
+  path: {
+    userId: string;
+  };
+  query?: {
+    reason?: string;
+  };
+  url: '/1/admin/users/{userId}/avatar';
+};
+
+export type AdminRemoveUserAvatarErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not found
+   */
+  404: ProblemDetails;
+};
+
+export type AdminRemoveUserAvatarError =
+  AdminRemoveUserAvatarErrors[keyof AdminRemoveUserAvatarErrors];
+
+export type AdminRemoveUserAvatarResponses = {
+  /**
+   * The user has no avatar, whether or not they had one before
+   */
+  200: unknown;
+};
+
+export type AdminResolveIdData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/1/admin/resolve/{id}';
+};
+
+export type AdminResolveIdErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+  /**
+   * Not an id of any of these kinds
+   */
+  404: ProblemDetails;
+};
+
+export type AdminResolveIdError = AdminResolveIdErrors[keyof AdminResolveIdErrors];
+
+export type AdminResolveIdResponses = {
+  /**
+   * What the id is and what it leads to
+   */
+  200: AdminResolvedIdDto;
+};
+
+export type AdminResolveIdResponse = AdminResolveIdResponses[keyof AdminResolveIdResponses];
 
 export type AdminSetUserEmailData = {
   body: SetUserEmailRequestBody;
@@ -5246,6 +5662,80 @@ export type AccountSignUpV2Responses = {
    */
   200: unknown;
 };
+
+export type AuthenticatedAccountRemoveAvatarData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/account/avatar';
+};
+
+export type AuthenticatedAccountRemoveAvatarResponses = {
+  /**
+   * The user has no avatar, whether or not they had one before
+   */
+  200: AvatarResponse;
+};
+
+export type AuthenticatedAccountRemoveAvatarResponse =
+  AuthenticatedAccountRemoveAvatarResponses[keyof AuthenticatedAccountRemoveAvatarResponses];
+
+export type AuthenticatedAccountUploadAvatarData = {
+  /**
+   * The image
+   */
+  body: {
+    file?: IFormFile;
+  };
+  path?: never;
+  query?: never;
+  url: '/1/account/avatar';
+};
+
+export type AuthenticatedAccountUploadAvatarErrors = {
+  /**
+   * The file is not an image that can be used, has too many pixels, or is too long an animation
+   */
+  400: OpenShockProblem;
+  /**
+   * The file is too large
+   */
+  413: OpenShockProblem;
+  /**
+   * This instance takes no avatars
+   */
+  503: OpenShockProblem;
+};
+
+export type AuthenticatedAccountUploadAvatarError =
+  AuthenticatedAccountUploadAvatarErrors[keyof AuthenticatedAccountUploadAvatarErrors];
+
+export type AuthenticatedAccountUploadAvatarResponses = {
+  /**
+   * The avatar was replaced
+   */
+  200: AvatarResponse;
+};
+
+export type AuthenticatedAccountUploadAvatarResponse =
+  AuthenticatedAccountUploadAvatarResponses[keyof AuthenticatedAccountUploadAvatarResponses];
+
+export type AuthenticatedAccountSetUseGravatarData = {
+  body: SetUseGravatarRequest;
+  path?: never;
+  query?: never;
+  url: '/1/account/gravatar';
+};
+
+export type AuthenticatedAccountSetUseGravatarResponses = {
+  /**
+   * The choice was saved
+   */
+  200: AvatarResponse;
+};
+
+export type AuthenticatedAccountSetUseGravatarResponse =
+  AuthenticatedAccountSetUseGravatarResponses[keyof AuthenticatedAccountSetUseGravatarResponses];
 
 export type AuthenticatedAccountChangeEmailData = {
   body: ChangeEmailRequest;

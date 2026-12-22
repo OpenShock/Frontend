@@ -18,6 +18,8 @@ import {
 } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import mkcert from 'vite-plugin-mkcert';
+// The same parser src/env.ts uses, so `yes` / `on` mean the same thing here as in the app.
+import { isTruthy as isTruthyEnv } from './packages/svelte-core/src/lib/utils/parse.ts';
 import { localDevChecksPlugin } from './vite-plugins/local-dev-checks.ts';
 
 type PublicEnv = ReturnType<typeof loadPublicEnv>;
@@ -115,6 +117,12 @@ function getOrigin(url: string | undefined): string {
   }
 }
 
+/** The origin of an optional URL as a list, empty when the URL is unset or blank. */
+function getOptionalOrigin(url: string | undefined): string[] {
+  const trimmed = url?.trim();
+  return trimmed ? [getOrigin(trimmed)] : [];
+}
+
 function getSvelteBasePath(dotenv: PublicEnv): '' | `/${string}` {
   try {
     const url = new URL(dotenv.PUBLIC_SITE_URL ?? '');
@@ -128,6 +136,17 @@ function getSvelteBasePath(dotenv: PublicEnv): '' | `/${string}` {
 }
 
 const commitHash = getGitHash();
+
+/**
+ * Whether SvelteKit records server spans. Must agree with the check in
+ * src/instrumentation.server.ts, which reads the same two variables.
+ */
+function serverTracesEnabled(dotenv: PublicEnv): boolean {
+  return (
+    isTruthyEnv(dotenv.PUBLIC_SIGNOZ_LOGS_ENABLED) &&
+    isTruthyEnv(dotenv.PUBLIC_SIGNOZ_SERVER_TRACES_ENABLED)
+  );
+}
 
 // kit options sit at the top level here — the only layout difference to svelte.config.js.
 function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
@@ -148,7 +167,9 @@ function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
       base: getSvelteBasePath(dotenv),
     },
     csp: {
-      mode: 'nonce',
+      // Hashes, not nonces: hooks.server.ts serves some pages from Cloudflare's cache, and a
+      // cached page would hand the same nonce to every visitor.
+      mode: 'hash',
       // Cast: several sources are runtime strings (PUBLIC_* env), which can't be checked
       // against the HostSource template-literal types at compile time.
       directives: {
@@ -158,7 +179,17 @@ function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
         // script-src and pick up the third-party script hosts allowed there.
         'worker-src': ['self'],
         'style-src': ['self', 'unsafe-inline'],
-        'img-src': ['self', 'https://*.wp.com', 'https://www.gravatar.com'],
+        'img-src': [
+          'self',
+          // Object URL of the picked file in the avatar crop preview.
+          'blob:',
+          'https://*.wp.com',
+          'https://www.gravatar.com',
+          // The API links to the OpenShock icon here for users shown neither an avatar nor a Gravatar.
+          'https://openshock.org',
+          // Uploaded avatars.
+          ...getOptionalOrigin(dotenv.PUBLIC_AVATAR_BASE_URL),
+        ],
         'connect-src': [
           'self',
           dotenv.PUBLIC_BACKEND_API_URL,
@@ -207,8 +238,8 @@ function buildSveltekitConfig(dotenv: PublicEnv): KitConfigParam {
       name: commitHash,
     },
     // Server-side OpenTelemetry spans for handle/load/form actions, collected by
-    // src/instrumentation.server.ts, which kit picks up automatically when it exists.
-    tracing: { server: true },
+    // src/instrumentation.server.ts. Opt-in, see PUBLIC_SIGNOZ_SERVER_TRACES_ENABLED in src/env.ts.
+    tracing: { server: serverTracesEnabled(dotenv) },
   };
 }
 
@@ -268,20 +299,38 @@ function resolveServerConfig(
 // origin, so there is no CORS either. The API's `Secure` / `SameSite=None`
 // cookie attributes are stripped on the way back so the browser keeps the
 // session cookie over plain HTTP.
+function isLoopbackUrl(url: string): boolean {
+  const { hostname } = new URL(url);
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+}
+
 function resolveIntegrationServer(): LocalServer {
   const vars = { ...env, ...loadEnv('integration', process.cwd(), ['PUBLIC_', 'VITE_']) };
   const target = vars.VITE_API_PROXY_TARGET ?? 'http://localhost:5001';
   // Playwright probes TEST_FRONTEND_URL for readiness and the browser loads it, so the server has
   // to listen where that URL points or the run waits out the webServer timeout.
   const frontendUrl = new URL(process.env.TEST_FRONTEND_URL ?? 'http://localhost:5173');
+  const rewriteOrigin = isTruthy(vars.VITE_API_PROXY_REWRITE_ORIGIN);
   const proxy: Record<string, ProxyOptions> = {
     '^/(1|2)(/.*)?$': {
       target,
       changeOrigin: true,
+      // A locally run API (`pnpm dev:local-api`) serves HTTPS with a self-signed dev certificate.
+      // Only skip certificate checks for loopback targets, never for a remote API.
+      secure: !isLoopbackUrl(target),
       // The SignalR client is WebSockets-only with negotiation skipped, and its hub lives under
       // /1 as well. Without this the upgrade is never forwarded and realtime silently stays down.
       ws: true,
       configure: (proxy) => {
+        if (rewriteOrigin) {
+          // A locally run API trusts only its configured frontend URL for sign-in. Requests from this
+          // dev page are re-labelled as coming from the API's own origin, which it always trusts;
+          // requests from any other origin pass through untouched and are still refused.
+          const apiOrigin = new URL(target).origin;
+          proxy.on('proxyReq', (proxyReq, req) => {
+            if (req.headers.origin === frontendUrl.origin) proxyReq.setHeader('origin', apiOrigin);
+          });
+        }
         proxy.on('proxyRes', (proxyRes) => {
           const setCookie = proxyRes.headers['set-cookie'];
           if (setCookie) {

@@ -44,7 +44,6 @@
   async function removeInvite() {
     const result = await dialog.confirm({
       title: m.invite_cancel_title(),
-      confirmButtonText: m.invite_cancel(),
       data: shareInvite,
       descSnippet: confirmDesc,
     });

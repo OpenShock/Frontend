@@ -11,6 +11,8 @@ function makeInfo(overrides: Partial<BackendInfoResponse> = {}): BackendInfoResp
     turnstileSiteKey: null,
     oAuthProviders: [],
     isMailEnabled: true,
+    isAvatarUploadEnabled: true,
+    isGravatarEnabled: true,
     isUserAuthenticated: false,
     ...overrides,
   };

@@ -10,7 +10,7 @@
   } from '@openshock/svelte-core/components/metadata';
   import { SidebarProvider } from '@openshock/svelte-core/components/ui/sidebar';
   import { Toaster } from '@openshock/svelte-core/components/ui/sonner';
-  import { buildMetaData } from '#lib/metadata.js';
+  import { BRAND_COLOR, buildDiscordComponentEmbed, buildMetaData } from '#lib/metadata.js';
   import { pageTitle } from '#lib/state/page-title-state.svelte.js';
   import { openGraphLocale } from '#lib/i18n/open-graph.js';
   import { onMount, untrack, type Snippet } from 'svelte';
@@ -22,29 +22,55 @@
   import { IsMobile } from '@openshock/svelte-core/hooks';
   import { DialogManager } from '@openshock/svelte-core/components/dialog-manager';
   import { TooltipProvider } from '@openshock/svelte-core/components/ui/tooltip';
-  import type { LayoutData } from './$types';
+  import { readSidebarCookie } from '#lib/sidebar/cookie.js';
+  import { browser } from '$app/env';
 
   interface Props {
     children?: Snippet;
-    data: LayoutData;
   }
 
-  let { children, data }: Props = $props();
+  let { children }: Props = $props();
 
   let meta = $derived(buildMetaData(page.url, page.data.meta));
+  let discordEmbed = $derived(buildDiscordComponentEmbed(meta, PUBLIC_SITE_NAME));
 
   const mobile = new IsMobile();
-  // Seeded from the sidebar:state cookie (read in +layout.server.ts) so SSR
-  // renders the persisted state and there's no flash on hydration.
-  let sidebarOpen = $state(untrack(() => data.sidebarOpen));
+
+  /**
+   * Where the sidebar starts. Server-rendered pages get the cookie from their server load; a server
+   * load in this layout would make every browser-only page fetch `__data.json` before rendering.
+   *
+   * While hydrating, it has to start from what the server rendered, or Svelte keeps markup that
+   * disagrees with the state. Server-rendered pages without the value (error pages, /logout) render
+   * it collapsed, and the cookie is applied after mount. Browser-only pages have no server markup
+   * and read the cookie straight away, so they never flash.
+   */
+  function initialSidebarOpen(): boolean {
+    const fromServer = page.data.sidebarOpen;
+    if (!browser) return fromServer ?? false;
+    const hydrating = document.querySelector('[data-slot="sidebar-wrapper"]') !== null;
+    return hydrating ? (fromServer ?? false) : readSidebarCookie();
+  }
+
+  let sidebarOpen = $state(untrack(initialSidebarOpen));
   const isOpen = $derived(mobile.current ? false : sidebarOpen);
 
-  onMount(() => maybePromptTelemetryConsent());
+  onMount(() => {
+    sidebarOpen = readSidebarCookie();
+    maybePromptTelemetryConsent();
+  });
 </script>
 
 <BasicTags title={pageTitle.current ?? meta.title} description={meta.description} />
 <OpenGraphTags {...meta} siteName={PUBLIC_SITE_NAME} metaLocale={openGraphLocale()} />
 <svelte:head>
+  <!-- Discord colours the side of link embeds with this; it matches the logo. -->
+  <meta name="theme-color" content={BRAND_COLOR} />
+  {#if discordEmbed}
+    <!-- Built from our own meta data, with `<` escaped, so it can't break out of the tag. -->
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    {@html discordEmbed}
+  {/if}
   {#if meta.type === 'profile' && meta.username}
     <meta property="profile:username" content={meta.username} />
   {/if}

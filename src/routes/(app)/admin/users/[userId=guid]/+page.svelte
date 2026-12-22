@@ -2,24 +2,30 @@
   import { page } from '$app/state';
   import type { AdminUserView } from '#lib/api/index.js';
   import { resolve } from '$app/paths';
-  import { RoleType, adminGetUserById } from '#lib/api/index.js';
+  import { RoleType, adminGetUserById, adminRemoveUserAvatar } from '#lib/api/index.js';
   import AtSign from '@lucide/svelte/icons/at-sign';
   import Bot from '@lucide/svelte/icons/bot';
+  import ImageOff from '@lucide/svelte/icons/image-off';
   import KeyRound from '@lucide/svelte/icons/key-round';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import UserPen from '@lucide/svelte/icons/user-pen';
   import UserX from '@lucide/svelte/icons/user-x';
   import { Container, EmptyState, PageHeader } from '@openshock/svelte-core/components';
+  import { dialog, type DialogRenderProps } from '@openshock/svelte-core/components/dialog-manager';
   import { Badge } from '@openshock/svelte-core/components/ui/badge';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
+  import * as Dialog from '@openshock/svelte-core/components/ui/dialog';
+  import { Label } from '@openshock/svelte-core/components/ui/label';
   import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
+  import { Textarea } from '@openshock/svelte-core/components/ui/textarea';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { formatRelativeInstant } from '#lib/utils/datetime.js';
   import { intlLocale } from '#lib/i18n/intl.js';
   import { createNowTicker } from '@openshock/svelte-core/utils';
+  import { toast } from 'svelte-sonner';
   import SetEmailDialog from './dialog-set-email.svelte';
   import SetNameDialog from './dialog-set-name.svelte';
   import SetPasswordDialog from './dialog-set-password.svelte';
@@ -45,6 +51,7 @@
   let setNameOpen = $state(false);
   let setEmailOpen = $state(false);
   let setPasswordOpen = $state(false);
+  let removeAvatarReason = $state('');
 
   const clock = createNowTicker();
 
@@ -145,7 +152,48 @@
       },
     ];
   });
+
+  async function openRemoveAvatarDialog(target: AdminUserView) {
+    removeAvatarReason = '';
+    const reason = await dialog.open<AdminUserView, string | undefined>({
+      data: target,
+      contentSnippet: removeAvatarSnippet,
+    });
+    if (reason === undefined) return;
+    try {
+      await adminRemoveUserAvatar({
+        path: { userId: target.id },
+        query: { reason: reason.trim() || undefined },
+      });
+      toast.success('Removed avatar');
+      refresh();
+    } catch (error) {
+      await handleApiError(error);
+    }
+  }
 </script>
+
+{#snippet removeAvatarSnippet({
+  data,
+  resolve,
+  close,
+}: DialogRenderProps<AdminUserView, string | undefined>)}
+  <Dialog.Header>
+    <Dialog.Title>Remove avatar</Dialog.Title>
+    <Dialog.Description>
+      Removes the avatar <strong>{data.name}</strong> uploaded. They are shown their Gravatar again, or
+      the OpenShock icon if they turned Gravatar off. Nothing changes if they have no uploaded avatar.
+    </Dialog.Description>
+  </Dialog.Header>
+  <div class="flex flex-col gap-2">
+    <Label for="remove-avatar-reason">Reason (optional)</Label>
+    <Textarea id="remove-avatar-reason" bind:value={removeAvatarReason} />
+  </div>
+  <Dialog.Footer>
+    <Button variant="outline" onclick={close}>Cancel</Button>
+    <Button variant="destructive" onclick={() => resolve(removeAvatarReason)}>Remove avatar</Button>
+  </Dialog.Footer>
+{/snippet}
 
 {#if user}
   <SetNameDialog
@@ -202,6 +250,10 @@
         <KeyRound />
         Set password
       </Button>
+      <Button variant="outline" onclick={() => openRemoveAvatarDialog(user!)}>
+        <ImageOff />
+        Remove avatar
+      </Button>
       <Button variant="outline" onclick={refresh} disabled={isFetching}>
         <RotateCcw class={isFetching ? 'animate-spin' : ''} />
         Refresh
@@ -233,7 +285,10 @@
           <div class="flex min-w-0 flex-col gap-1 text-sm">
             <span class="font-medium">
               Deactivated {formatRelativeInstant(deactivation.deactivatedAt, clock.current)}
-              by {deactivation.deactivatedBy.name}
+              by
+              <a class="underline" href={resolve(`admin/users/${deactivation.deactivatedBy.id}`)}>
+                {deactivation.deactivatedBy.name}
+              </a>
             </span>
             <span class="text-muted-foreground">
               {#if deactivation.scheduledDeletionTime}

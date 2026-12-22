@@ -1,10 +1,4 @@
-import { PUBLIC_SIGNOZ_TRACE_PROPAGATION } from '$app/env/public';
-import { context, propagation, trace } from '@opentelemetry/api';
-import {
-  CompositePropagator,
-  W3CBaggagePropagator,
-  W3CTraceContextPropagator,
-} from '@opentelemetry/core';
+import { context, trace } from '@opentelemetry/api';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
@@ -38,11 +32,6 @@ export function initTracing(): void {
   const provider = new TracerProvider({ resource: buildResource(), spanProcessors });
   // StackContextManager: no zone.js, no global patching beyond fetch instrumentation.
   context.setGlobalContextManager(new StackContextManager().enable());
-  propagation.setGlobalPropagator(
-    new CompositePropagator({
-      propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
-    })
-  );
   trace.setGlobalTracerProvider(provider);
 
   // Trace ONLY our API: ignore every URL that does not start with the API origin. This also
@@ -55,12 +44,9 @@ export function initTracing(): void {
         ignoreUrls: [ignoreNonApi],
         clearTimingResources: true,
 
-        // Distributed tracing: attach `traceparent`/`tracestate` to API requests so the backend can
-        // continue the trace. Cross-origin, so the backend's CORS must allow those request headers.
-        // off by default to avoid breaking API calls before the backend is ready.
-        propagateTraceHeaderCorsUrls: PUBLIC_SIGNOZ_TRACE_PROPAGATION
-          ? [new RegExp(`^${escapeRegExp(API_ORIGIN)}`)]
-          : [],
+        // No trace context propagation: `traceparent`/`tracestate` are not CORS-safelisted, so
+        // attaching them to cross-origin API calls would force a preflight on every request.
+        propagateTraceHeaderCorsUrls: [],
       }),
     ],
   });

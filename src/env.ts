@@ -237,6 +237,15 @@ export const variables = defineEnvVars({
       'on a deployment.',
     schema: isTruthy,
   },
+  PUBLIC_AVATAR_BASE_URL: {
+    public: true,
+    static: true,
+    description:
+      'URL browsers load uploaded avatars from, the same value as the backend option ' +
+      'OpenShock:Avatars:PublicBaseUrl. Its origin is allowed as an image source in the CSP. ' +
+      'Leave empty when the backend takes no avatar uploads.',
+    schema: optionalUrl('PUBLIC_AVATAR_BASE_URL'),
+  },
   PUBLIC_HANGFIRE_URL: {
     public: true,
     static: true,
@@ -253,6 +262,11 @@ export const variables = defineEnvVars({
       'firmware in an emulator in the browser. Shown at /hubs/simulator; the page and its link ' +
       'are hidden when left empty. Its host must allow this site to frame it (frame-ancestors).',
     schema: optionalUrl('PUBLIC_HUB_SIMULATOR_URL'),
+  },
+  PRIVATE_CLOUDFLARE_CSP_NONCE: {
+    description:
+      'Add a per-response CSP nonce for Cloudflare JavaScript Detections. Disabled by default.',
+    schema: isTruthy,
   },
   PRIVATE_BACKEND_TLS_INSECURE: {
     description:
@@ -345,6 +359,16 @@ export const variables = defineEnvVars({
       'consent prompt is shown and nothing is shipped.',
     schema: isTruthy,
   },
+  PUBLIC_SIGNOZ_SERVER_TRACES_ENABLED: {
+    public: true,
+    static: true,
+    description:
+      'Records SvelteKit server spans (handle, load, form actions) and ships them to SigNoz. Also ' +
+      'needs PUBLIC_SIGNOZ_LOGS_ENABLED. Leave off on Cloudflare: the spans cost Worker CPU on ' +
+      'every request, the exporter rarely gets to flush there, and Workers traces already cover ' +
+      'each request.',
+    schema: isTruthy,
+  },
   PUBLIC_SIGNOZ_LOGS_URL: {
     public: true,
     static: true,
@@ -358,14 +382,6 @@ export const variables = defineEnvVars({
       'OTLP traces endpoint for API-call tracing. Defaults to the logs collector origin + ' +
       '/v1/traces when left empty.',
     schema: optionalUrl('PUBLIC_SIGNOZ_TRACES_URL'),
-  },
-  PUBLIC_SIGNOZ_TRACE_PROPAGATION: {
-    public: true,
-    static: true,
-    description:
-      'Propagates W3C trace context (traceparent/tracestate) to the backend API. Requires the ' +
-      'backend CORS config to allow those request headers, so off by default.',
-    schema: isTruthy,
   },
   PUBLIC_SIGNOZ_DEPLOYMENT_ENVIRONMENT: {
     public: true,

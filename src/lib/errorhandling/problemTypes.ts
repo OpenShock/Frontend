@@ -86,6 +86,29 @@ export const ProblemTypes = {
     description: 'No live control gateway is available right now. Please try again later.',
   },
 
+  // Avatar upload
+  'Avatar.AnimationTooLarge': {
+    title: 'The animation is too long or too large',
+    description: 'Try one with fewer or smaller frames.',
+  },
+  'Avatar.Busy': {
+    title: 'Too many avatars are being processed right now',
+    description: 'Nothing is wrong with your file. Try again in a few seconds.',
+  },
+  'Avatar.DimensionsTooLarge': {
+    title: 'The image has too many pixels',
+    description: 'Avatars can be at most 4096 pixels wide and high.',
+  },
+  'Avatar.Disabled': { title: 'Avatar uploads are not available on this instance' },
+  'Avatar.InvalidImage': {
+    title: 'This file cannot be used as an avatar',
+    description: 'Avatars must be a PNG, JPEG, GIF or WebP image.',
+  },
+  'Avatar.TooLarge': {
+    title: 'The file is too large',
+    description: 'Avatars can be at most 10 MiB.',
+  },
+
   // Authentication layer, any authenticated endpoint
   'Authentication.AccountDeactivated': { title: 'This account has been deactivated' },
   'Authentication.AccountNotActivated': { title: 'This account has not been activated' },

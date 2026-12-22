@@ -1,7 +1,14 @@
 <script lang="ts" module>
-  import { EmailStatus, type EmailStatus as EmailStatusType } from '#lib/api/index.js';
+  import {
+    EmailStatus,
+    type EmailStatus as EmailStatusType,
+    type EmailOutboxMessageDto,
+  } from '#lib/api/index.js';
+  import type { Temporal } from 'temporal-polyfill';
   import {
     CellRedNone,
+    LocaleDateTimeRenderer,
+    RenderCell,
     RenderBlueCell,
     RenderBoldCell,
     RenderCellWithTooltip,
@@ -31,6 +38,13 @@
     return RenderCellWithTooltip(short, error);
   }
 
+  function NextAttemptRenderer(instant: Temporal.Instant, message: EmailOutboxMessageDto) {
+    if (message.status !== EmailStatus.Pending && message.status !== EmailStatus.Sending) {
+      return RenderCell('—');
+    }
+    return LocaleDateTimeRenderer(instant);
+  }
+
   // Fixed presentation data — built once per module rather than per instance.
   const statusTiles: { status: EmailStatusType; label: string; color: string }[] = [
     { status: EmailStatus.Pending, label: 'Pending', color: 'text-warning' },
@@ -44,18 +58,13 @@
 <script lang="ts">
   import DataTableActions from './data-table-actions.svelte';
   import { odataAnd, odataContains, odataEq } from '#lib/utils/odata.js';
-  import {
-    CreateColumnDefs,
-    LocaleDateTimeRenderer,
-    RenderCell,
-  } from '#lib/components/Table/ColumnUtils.js';
+  import { CreateColumnDefs } from '#lib/components/Table/ColumnUtils.js';
   import type { SortingState } from '@tanstack/svelte-table';
   import {
     adminGetEmailOutbox,
     adminGetEmailOutboxStats,
     type PaginatedOfEmailOutboxMessageDto,
     type EmailOutboxStatsDto,
-    type EmailOutboxMessageDto,
   } from '#lib/api/index.js';
   import { Container, PageHeader } from '@openshock/svelte-core/components';
   import DataTable from '#lib/components/Table/DataTableTemplate.svelte';
@@ -82,7 +91,7 @@
     CreateSortableColumnDef('status', 'Status', StatusRenderer),
     CreateSortableColumnDef('attemptCount', 'Attempts', (n) => RenderCell(n.toString())),
     CreateSortableColumnDef('createdAt', 'Created', LocaleDateTimeRenderer),
-    CreateSortableColumnDef('nextAttemptAt', 'Next attempt', LocaleDateTimeRenderer),
+    CreateSortableColumnDef('nextAttemptAt', 'Next attempt', NextAttemptRenderer),
     CreateSortableColumnDef('lastError', 'Last error', LastErrorRenderer),
     CreateActionsColumnDef(DataTableActions, (message) => ({
       message,
