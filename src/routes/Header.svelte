@@ -15,8 +15,8 @@
   import { prefixBase } from '#lib/utils/url.js';
   import { resolve } from '$app/paths';
   import { LogIn, UserPlus } from '@lucide/svelte';
-  import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import { m } from '#lib/paraglide/messages.js';
+  import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
 
   let sidebar = useSidebar();
 </script>
@@ -52,7 +52,7 @@
       <LightSwitch />
 
       {#if userState.loading}
-        <Spinner class="text-muted-foreground size-8" />
+        <Skeleton class="size-8 rounded-full" />
       {:else if userState.self}
         <DropdownMenu.Root>
           <DropdownMenu.Trigger

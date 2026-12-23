@@ -18,10 +18,11 @@
   import { Badge } from '@openshock/svelte-core/components/ui/badge';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
-  import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import { createNowTicker } from '@openshock/svelte-core/utils';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { intlLocale } from '#lib/i18n/intl.js';
+  import CardsSkeleton from '#lib/components/loading/CardsSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { formatRelativeInstant } from '#lib/utils/datetime.js';
   import { toast } from 'svelte-sonner';
@@ -142,78 +143,82 @@
 
 <Container>
   {#if !hasLoaded}
-    <div class="flex items-center gap-3 p-12">
-      <Spinner class="size-5" />
-      <span class="text-muted-foreground">{m.admin_shocker_loading()}</span>
-    </div>
-  {:else if !shocker}
-    <EmptyState
-      icon={Zap}
-      title={m.admin_shocker_not_found_title()}
-      description={m.admin_shocker_not_found_desc()}
-    >
-      <Button variant="outline" href={resolve('admin/lookup')}>{m.admin_lookup_an_id()}</Button>
-    </EmptyState>
+    <CardsSkeleton header label={m.admin_shocker_loading()} />
   {:else}
-    <PageHeader
-      title={shocker.name}
-      subtitle={m.admin_shocker_subtitle({ name: shocker.owner.name })}
-    >
-      <Button variant="outline" onclick={() => (renameOpen = true)}>
-        <Pencil />
-        {m.admin_rename()}
-      </Button>
-      <Button variant="destructive" onclick={deleteShocker}>
-        <Trash2 />
-        {m.common_delete()}
-      </Button>
-      <Button variant="outline" onclick={refresh} disabled={isFetching}>
-        <RotateCcw class={isFetching ? 'animate-spin' : ''} />
-        {m.common_refresh()}
-      </Button>
-    </PageHeader>
+    <LoadedContent>
+      {#if !shocker}
+        <EmptyState
+          icon={Zap}
+          title={m.admin_shocker_not_found_title()}
+          description={m.admin_shocker_not_found_desc()}
+        >
+          <Button variant="outline" href={resolve('admin/lookup')}>{m.admin_lookup_an_id()}</Button>
+        </EmptyState>
+      {:else}
+        <PageHeader
+          title={shocker.name}
+          subtitle={m.admin_shocker_subtitle({ name: shocker.owner.name })}
+        >
+          <Button variant="outline" onclick={() => (renameOpen = true)}>
+            <Pencil />
+            {m.admin_rename()}
+          </Button>
+          <Button variant="destructive" onclick={deleteShocker}>
+            <Trash2 />
+            {m.common_delete()}
+          </Button>
+          <Button variant="outline" onclick={refresh} disabled={isFetching}>
+            <RotateCcw class={isFetching ? 'animate-spin' : ''} />
+            {m.common_refresh()}
+          </Button>
+        </PageHeader>
 
-    <div class="flex w-full min-w-0 flex-col gap-6">
-      {#if shocker.isPaused}
-        <div class="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">{m.common_paused()}</Badge>
+        <div class="flex w-full min-w-0 flex-col gap-6">
+          {#if shocker.isPaused}
+            <div class="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">{m.common_paused()}</Badge>
+            </div>
+          {/if}
+
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>{m.admin_shocker()}</Card.Title>
+            </Card.Header>
+            <Card.Content>
+              <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+                {#each details as detail (detail.label)}
+                  <div class="flex min-w-0 flex-col">
+                    <dt class="text-muted-foreground text-xs">{detail.label}</dt>
+                    <dd
+                      class="truncate text-sm {detail.mono ? 'font-mono' : ''}"
+                      title={detail.value}
+                    >
+                      {detail.value}
+                    </dd>
+                  </div>
+                {/each}
+                <div class="flex min-w-0 flex-col">
+                  <dt class="text-muted-foreground text-xs">{m.admin_hub()}</dt>
+                  <dd class="truncate text-sm">
+                    <a class="underline" href={resolve(`admin/hubs/${shocker.hub.id}`)}>
+                      {shocker.hub.name}
+                    </a>
+                  </dd>
+                </div>
+                <div class="flex min-w-0 flex-col">
+                  <dt class="text-muted-foreground text-xs">{m.common_owner()}</dt>
+                  <dd class="truncate text-sm">
+                    <a class="underline" href={resolve(`admin/users/${shocker.owner.id}`)}>
+                      {shocker.owner.name}
+                    </a>
+                    <span class="text-muted-foreground">({shocker.owner.email})</span>
+                  </dd>
+                </div>
+              </dl>
+            </Card.Content>
+          </Card.Root>
         </div>
       {/if}
-
-      <Card.Root>
-        <Card.Header>
-          <Card.Title>{m.admin_shocker()}</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-            {#each details as detail (detail.label)}
-              <div class="flex min-w-0 flex-col">
-                <dt class="text-muted-foreground text-xs">{detail.label}</dt>
-                <dd class="truncate text-sm {detail.mono ? 'font-mono' : ''}" title={detail.value}>
-                  {detail.value}
-                </dd>
-              </div>
-            {/each}
-            <div class="flex min-w-0 flex-col">
-              <dt class="text-muted-foreground text-xs">{m.admin_hub()}</dt>
-              <dd class="truncate text-sm">
-                <a class="underline" href={resolve(`admin/hubs/${shocker.hub.id}`)}>
-                  {shocker.hub.name}
-                </a>
-              </dd>
-            </div>
-            <div class="flex min-w-0 flex-col">
-              <dt class="text-muted-foreground text-xs">{m.common_owner()}</dt>
-              <dd class="truncate text-sm">
-                <a class="underline" href={resolve(`admin/users/${shocker.owner.id}`)}>
-                  {shocker.owner.name}
-                </a>
-                <span class="text-muted-foreground">({shocker.owner.email})</span>
-              </dd>
-            </div>
-          </dl>
-        </Card.Content>
-      </Card.Root>
-    </div>
+    </LoadedContent>
   {/if}
 </Container>

@@ -5,9 +5,10 @@
   import { Link2Off } from '@lucide/svelte';
   import { page } from '$app/state';
   import { browser } from '$app/env';
-  import { Container, EmptyState, PageLoading } from '@openshock/svelte-core/components';
+  import { Container, EmptyState } from '@openshock/svelte-core/components';
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+  import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
   import { profilePath } from '#lib/utils/public-share.js';
@@ -47,7 +48,7 @@
 
 <Container>
   {#await request}
-    <PageLoading />
+    <ShockerGridSkeleton />
   {:then share}
     {#if share}
       {#key share.id}

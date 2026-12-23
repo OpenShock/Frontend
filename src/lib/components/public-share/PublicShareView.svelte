@@ -5,7 +5,6 @@
   import { CircleUser, LockKeyhole, LogIn, Undo2 } from '@lucide/svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { PageLoading } from '@openshock/svelte-core/components';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
   import { Input } from '@openshock/svelte-core/components/ui/input';
@@ -22,6 +21,8 @@
   import { onMount, untrack } from 'svelte';
   import AuthorProfileCard from './AuthorProfileCard.svelte';
   import ControlView from './ControlView.svelte';
+  import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
 
   interface Props {
     share: PublicShareResponse;
@@ -113,81 +114,91 @@
 </script>
 
 {#if checkingStoredToken}
-  <PageLoading />
-{:else if entered}
-  <ControlView
-    shareLinkRoot={current}
-    {guestName}
-    {unlockToken}
-    {onConnectionLost}
-    showAuthor={showAuthorProfile}
-    showShareLink={showAuthorProfile}
-  />
+  <ShockerGridSkeleton />
 {:else}
-  <div class="flex w-full flex-1 flex-col items-center justify-center gap-4">
-    {#if showAuthorProfile && current.author.profile}
-      <AuthorProfileCard
-        class="max-w-sm"
-        user={current.author}
-        profile={current.author.profile}
-        href={resolve(profilePath(current.author.name))}
+  <LoadedContent>
+    {#if entered}
+      <ControlView
+        shareLinkRoot={current}
+        {guestName}
+        {unlockToken}
+        {onConnectionLost}
+        showAuthor={showAuthorProfile}
+        showShareLink={showAuthorProfile}
       />
-    {/if}
-    <Card.Root class="w-full max-w-sm">
-      <Card.Header class="text-center">
-        <Card.Title class="text-xl"><h1>{current.name}</h1></Card.Title>
-        <Card.Description>
-          {current.passwordRequired ? m.public_share_password_desc() : m.public_share_view_desc()}
-        </Card.Description>
-      </Card.Header>
-      <Card.Content class="flex flex-col gap-2">
-        {#if current.passwordRequired}
-          {#if accessLost}
-            <p class="text-muted-foreground text-center text-sm">
-              {m.public_share_password_changed()}
-            </p>
-          {/if}
-          <form class="flex flex-col gap-2" onsubmit={unlock}>
-            <Input
-              type="password"
-              autocomplete="off"
-              placeholder={m.public_share_password_placeholder()}
-              aria-label={m.public_share_password_label()}
-              aria-invalid={passwordError !== null}
-              bind:value={password}
-            />
-            {#if passwordError}
-              <p class="text-destructive text-xs">{passwordError}</p>
-            {/if}
-            <Button type="submit" variant="outline" disabled={unlocking || !password}>
-              {#if unlocking}<Spinner class="size-4" />{:else}<LockKeyhole />{/if}
-              {m.public_share_password_unlock()}
-            </Button>
-          </form>
-        {:else if enterAsGuestClicked}
-          <Input placeholder={m.public_share_view_guest_name()} bind:value={guestName} />
-          <span class="flex gap-2">
-            <Button class="grow" variant="outline" onclick={() => (enterAsGuestClicked = false)}>
-              <Undo2 />{m.common_back()}
-            </Button>
-
-            <Button
-              class="grow"
-              variant="outline"
-              disabled={!guestName}
-              onclick={() => (enteredAsGuest = true)}
-            >
-              <LogIn />{m.public_share_view_enter()}
-            </Button>
-          </span>
-        {:else}
-          <Button variant="outline" onclick={() => (enterAsGuestClicked = true)}>
-            <CircleUser />{m.public_share_view_enter_guest()}
-          </Button>
-
-          <Button variant="outline" href={loginUrl}><LogIn />{m.public_share_login()}</Button>
+    {:else}
+      <div class="flex w-full flex-1 flex-col items-center justify-center gap-4">
+        {#if showAuthorProfile && current.author.profile}
+          <AuthorProfileCard
+            class="max-w-sm"
+            user={current.author}
+            profile={current.author.profile}
+            href={resolve(profilePath(current.author.name))}
+          />
         {/if}
-      </Card.Content>
-    </Card.Root>
-  </div>
+        <Card.Root class="w-full max-w-sm">
+          <Card.Header class="text-center">
+            <Card.Title class="text-xl"><h1>{current.name}</h1></Card.Title>
+            <Card.Description>
+              {current.passwordRequired
+                ? m.public_share_password_desc()
+                : m.public_share_view_desc()}
+            </Card.Description>
+          </Card.Header>
+          <Card.Content class="flex flex-col gap-2">
+            {#if current.passwordRequired}
+              {#if accessLost}
+                <p class="text-muted-foreground text-center text-sm">
+                  {m.public_share_password_changed()}
+                </p>
+              {/if}
+              <form class="flex flex-col gap-2" onsubmit={unlock}>
+                <Input
+                  type="password"
+                  autocomplete="off"
+                  placeholder={m.public_share_password_placeholder()}
+                  aria-label={m.public_share_password_label()}
+                  aria-invalid={passwordError !== null}
+                  bind:value={password}
+                />
+                {#if passwordError}
+                  <p class="text-destructive text-xs">{passwordError}</p>
+                {/if}
+                <Button type="submit" variant="outline" disabled={unlocking || !password}>
+                  {#if unlocking}<Spinner class="size-4" />{:else}<LockKeyhole />{/if}
+                  {m.public_share_password_unlock()}
+                </Button>
+              </form>
+            {:else if enterAsGuestClicked}
+              <Input placeholder={m.public_share_view_guest_name()} bind:value={guestName} />
+              <span class="flex gap-2">
+                <Button
+                  class="grow"
+                  variant="outline"
+                  onclick={() => (enterAsGuestClicked = false)}
+                >
+                  <Undo2 />{m.common_back()}
+                </Button>
+
+                <Button
+                  class="grow"
+                  variant="outline"
+                  disabled={!guestName}
+                  onclick={() => (enteredAsGuest = true)}
+                >
+                  <LogIn />{m.public_share_view_enter()}
+                </Button>
+              </span>
+            {:else}
+              <Button variant="outline" onclick={() => (enterAsGuestClicked = true)}>
+                <CircleUser />{m.public_share_view_enter_guest()}
+              </Button>
+
+              <Button variant="outline" href={loginUrl}><LogIn />{m.public_share_login()}</Button>
+            {/if}
+          </Card.Content>
+        </Card.Root>
+      </div>
+    {/if}
+  </LoadedContent>
 {/if}

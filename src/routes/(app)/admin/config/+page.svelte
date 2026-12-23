@@ -36,6 +36,8 @@
 
   let data = $state<ConfigurationItemDto[]>([]);
 
+  let loading = $state(true);
+
   let addDialogOpen = $state<boolean>(false);
 
   function fetchWebhooks() {
@@ -43,7 +45,8 @@
       .then((res) => {
         data = res;
       })
-      .catch(handleApiError);
+      .catch(handleApiError)
+      .finally(() => (loading = false));
   }
 
   onMount(fetchWebhooks);
@@ -56,6 +59,6 @@
     <Button onclick={() => (addDialogOpen = true)}><Plus />Add Value</Button>
   </PageHeader>
   <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6">
-    <DataTable {data} {columns} {features} mobileColumns={['name', 'value']} />
+    <DataTable {data} {columns} {features} mobileColumns={['name', 'value']} {loading} />
   </div>
 </Container>

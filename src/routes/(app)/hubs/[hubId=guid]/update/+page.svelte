@@ -67,6 +67,8 @@
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { getConnection } from '#lib/signalr/user.svelte.js';
   import { serializeOtaInstallMessage } from '#lib/signalr/serializers/OtaInstall.js';
+  import CardsSkeleton from '#lib/components/loading/CardsSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import {
     HubOnlineState,
@@ -77,7 +79,7 @@
   import { cn, NumberToHexPadded } from '@openshock/svelte-core/utils';
   import { onMount } from 'svelte';
   import type { FirmwareChannel } from '#lib/api/firmwareCDN.js';
-  import { Container, PageHeader, PageLoading } from '@openshock/svelte-core/components';
+  import { Container, PageHeader } from '@openshock/svelte-core/components';
 
   let hubLoaded = $state(false);
   let otaLogs = $state<OtaItem[]>([]);
@@ -232,192 +234,196 @@
   <PageHeader title={m.hub_update_title({ name: hubName })} subtitle={m.hub_update_subtitle()} />
   <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
     {#if hub}
-      <!-- Status -->
-      <Card.Root>
-        <Card.Header>
-          <Card.Title class="text-base">{m.hub_update_status_title()}</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <div class="flex flex-wrap items-center gap-3">
-            {#if hub.isOnline}
-              <Badge variant="default" class="bg-success">{m.common_online()}</Badge>
-            {:else}
-              <Badge variant="destructive">{m.common_offline()}</Badge>
-            {/if}
-            {#if hub.firmwareVersion}
-              <span class="text-muted-foreground text-sm">
-                <ParaglideMessage
-                  message={m.hub_update_firmware}
-                  inputs={{ version: hub.firmwareVersion }}
-                >
-                  {#snippet mono({ children })}<span class="font-mono">
-                      {@render children?.()}
-                    </span>{/snippet}
-                </ParaglideMessage>
-              </span>
-            {/if}
-          </div>
-        </Card.Content>
-      </Card.Root>
+      <LoadedContent class="gap-6">
+        <!-- Status -->
+        <Card.Root>
+          <Card.Header>
+            <Card.Title class="text-base">{m.hub_update_status_title()}</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <div class="flex flex-wrap items-center gap-3">
+              {#if hub.isOnline}
+                <Badge variant="default" class="bg-success">{m.common_online()}</Badge>
+              {:else}
+                <Badge variant="destructive">{m.common_offline()}</Badge>
+              {/if}
+              {#if hub.firmwareVersion}
+                <span class="text-muted-foreground text-sm">
+                  <ParaglideMessage
+                    message={m.hub_update_firmware}
+                    inputs={{ version: hub.firmwareVersion }}
+                  >
+                    {#snippet mono({ children })}<span class="font-mono">
+                        {@render children?.()}
+                      </span>{/snippet}
+                  </ParaglideMessage>
+                </span>
+              {/if}
+            </div>
+          </Card.Content>
+        </Card.Root>
 
-      <!-- OTA Result -->
-      {#if hub.otaResult}
-        <div
-          class={cn(
-            'flex items-start gap-3 rounded-lg border p-4',
-            hub.otaResult.success
-              ? 'border-success/50 bg-success/10'
-              : 'border-destructive/50 bg-destructive/10'
-          )}
-        >
-          {#if hub.otaResult.success}
-            <CircleCheck class="text-success mt-0.5 size-5 shrink-0" />
-            <div class="flex flex-col gap-2">
-              <p class="text-success font-medium">{m.hub_update_success()}</p>
-              <div class="flex gap-2">
-                <Button variant="outline" size="sm" href="/hubs">{m.hub_update_back()}</Button>
+        <!-- OTA Result -->
+        {#if hub.otaResult}
+          <div
+            class={cn(
+              'flex items-start gap-3 rounded-lg border p-4',
+              hub.otaResult.success
+                ? 'border-success/50 bg-success/10'
+                : 'border-destructive/50 bg-destructive/10'
+            )}
+          >
+            {#if hub.otaResult.success}
+              <CircleCheck class="text-success mt-0.5 size-5 shrink-0" />
+              <div class="flex flex-col gap-2">
+                <p class="text-success font-medium">{m.hub_update_success()}</p>
+                <div class="flex gap-2">
+                  <Button variant="outline" size="sm" href="/hubs">{m.hub_update_back()}</Button>
+                  <Button variant="outline" size="sm" onclick={resetResult}>
+                    {m.hub_update_flash_again()}
+                  </Button>
+                </div>
+              </div>
+            {:else if hub.otaResult.rolledBack}
+              <TriangleAlert class="text-warning mt-0.5 size-5 shrink-0" />
+              <div class="flex flex-col gap-2">
+                <p class="text-warning font-medium">{m.hub_update_rolled_back()}</p>
                 <Button variant="outline" size="sm" onclick={resetResult}>
-                  {m.hub_update_flash_again()}
+                  {m.common_try_again()}
                 </Button>
               </div>
-            </div>
-          {:else if hub.otaResult.rolledBack}
-            <TriangleAlert class="text-warning mt-0.5 size-5 shrink-0" />
-            <div class="flex flex-col gap-2">
-              <p class="text-warning font-medium">{m.hub_update_rolled_back()}</p>
-              <Button variant="outline" size="sm" onclick={resetResult}>
-                {m.common_try_again()}
-              </Button>
-            </div>
-          {:else}
-            <CircleX class="text-destructive mt-0.5 size-5 shrink-0" />
-            <div class="flex flex-col gap-2">
-              <p class="text-destructive font-medium">{hub.otaResult.message}</p>
-              <Button variant="outline" size="sm" onclick={resetResult}>
-                {m.common_try_again()}
-              </Button>
-            </div>
-          {/if}
-        </div>
-      {/if}
+            {:else}
+              <CircleX class="text-destructive mt-0.5 size-5 shrink-0" />
+              <div class="flex flex-col gap-2">
+                <p class="text-destructive font-medium">{hub.otaResult.message}</p>
+                <Button variant="outline" size="sm" onclick={resetResult}>
+                  {m.common_try_again()}
+                </Button>
+              </div>
+            {/if}
+          </div>
+        {/if}
 
-      <!-- Firmware Selector + Update Button -->
-      {#if !isUpdating && !hub.otaResult}
+        <!-- Firmware Selector + Update Button -->
+        {#if !isUpdating && !hub.otaResult}
+          <Card.Root>
+            <Card.Header>
+              <Card.Title class="text-base">{m.hub_update_card_title()}</Card.Title>
+              <Card.Description>{m.hub_update_card_desc()}</Card.Description>
+            </Card.Header>
+            <Card.Content class="flex flex-col gap-4">
+              <FirmwareChannelSelector bind:channel bind:version disabled={!hub.isOnline} />
+
+              <Button
+                class="w-fit cursor-pointer"
+                onclick={() => (confirmOpen = true)}
+                disabled={getConnection() === null ||
+                  hub === null ||
+                  version === null ||
+                  !hub.isOnline}
+              >
+                <CloudDownload class="size-4" />
+                {m.hub_update_to({ version: version ?? '...' })}
+              </Button>
+
+              {#if !hub.isOnline}
+                <p class="text-muted-foreground text-sm">{m.hub_update_must_be_online()}</p>
+              {/if}
+            </Card.Content>
+          </Card.Root>
+        {/if}
+
+        <!-- Progress -->
+        {#if isUpdating}
+          <Card.Root>
+            <Card.Header>
+              <Card.Title class="text-base">
+                {m.hub_update_updating_to({ version: hub.otaInstall?.version ?? '' })}
+              </Card.Title>
+            </Card.Header>
+            <Card.Content class="flex flex-col gap-4">
+              <div class="flex flex-col gap-3">
+                <div class="grid grid-cols-[5rem_1fr] items-center gap-2">
+                  <span class="text-muted-foreground text-sm font-medium">
+                    {m.hub_update_total()}
+                  </span>
+                  <Progress value={totalProgress} />
+                </div>
+                <div class="grid grid-cols-[5rem_1fr] items-center gap-2">
+                  <span class="text-muted-foreground text-sm font-medium">
+                    {m.hub_update_task()}
+                  </span>
+                  <Progress value={taskProgress} />
+                </div>
+              </div>
+              <p class="text-muted-foreground text-sm">{currentTaskLabel}</p>
+            </Card.Content>
+          </Card.Root>
+        {/if}
+
+        <!-- Logs -->
         <Card.Root>
           <Card.Header>
-            <Card.Title class="text-base">{m.hub_update_card_title()}</Card.Title>
-            <Card.Description>{m.hub_update_card_desc()}</Card.Description>
+            <Card.Title class="flex items-center justify-between text-base">
+              {m.hub_update_history()}
+              <Button
+                variant="outline"
+                size="sm"
+                onclick={() => fetchOtaLogs(page.params.hubId)}
+                disabled={isLoading}
+              >
+                <RotateCcw class={cn('size-4', isLoading && 'animate-spin')} />
+                {m.common_refresh()}
+              </Button>
+            </Card.Title>
           </Card.Header>
-          <Card.Content class="flex flex-col gap-4">
-            <FirmwareChannelSelector bind:channel bind:version disabled={!hub.isOnline} />
-
-            <Button
-              class="w-fit cursor-pointer"
-              onclick={() => (confirmOpen = true)}
-              disabled={getConnection() === null ||
-                hub === null ||
-                version === null ||
-                !hub.isOnline}
-            >
-              <CloudDownload class="size-4" />
-              {m.hub_update_to({ version: version ?? '...' })}
-            </Button>
-
-            {#if !hub.isOnline}
-              <p class="text-muted-foreground text-sm">{m.hub_update_must_be_online()}</p>
+          <Card.Content>
+            {#if otaLogs.length === 0}
+              <p class="text-muted-foreground py-4 text-center text-sm">
+                {m.hub_update_no_history()}
+              </p>
+            {:else}
+              <Table.Root class="w-full">
+                <Table.Header>
+                  <Table.Row>
+                    <Table.Head>{m.hub_update_col_id()}</Table.Head>
+                    <Table.Head>{m.hub_update_col_started()}</Table.Head>
+                    <Table.Head>{m.common_status()}</Table.Head>
+                    <Table.Head>{m.common_version()}</Table.Head>
+                    <Table.Head>{m.hub_update_col_message()}</Table.Head>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {#each otaLogs as otaLog (otaLog.id)}
+                    <Table.Row>
+                      <Table.Cell class="text-muted-foreground font-mono text-xs">
+                        {NumberToHexPadded(otaLog.id, 8)}
+                      </Table.Cell>
+                      <Table.Cell
+                        class="text-sm"
+                        title={otaLog.startedAt.toLocaleString(intlLocale())}
+                      >
+                        {formatRelativeTime(otaLog.startedAt)}
+                      </Table.Cell>
+                      <Table.Cell>
+                        <Badge variant={getStatusBadgeVariant(otaLog.status)}>
+                          {STATUS_LABELS[otaLog.status]?.() ?? otaLog.status}
+                        </Badge>
+                      </Table.Cell>
+                      <Table.Cell class="font-mono text-sm">{otaLog.version}</Table.Cell>
+                      <Table.Cell class="text-muted-foreground max-w-xs truncate text-sm">
+                        {otaLog.message ?? '-'}
+                      </Table.Cell>
+                    </Table.Row>
+                  {/each}
+                </Table.Body>
+              </Table.Root>
             {/if}
           </Card.Content>
         </Card.Root>
-      {/if}
-
-      <!-- Progress -->
-      {#if isUpdating}
-        <Card.Root>
-          <Card.Header>
-            <Card.Title class="text-base">
-              {m.hub_update_updating_to({ version: hub.otaInstall?.version ?? '' })}
-            </Card.Title>
-          </Card.Header>
-          <Card.Content class="flex flex-col gap-4">
-            <div class="flex flex-col gap-3">
-              <div class="grid grid-cols-[5rem_1fr] items-center gap-2">
-                <span class="text-muted-foreground text-sm font-medium">
-                  {m.hub_update_total()}
-                </span>
-                <Progress value={totalProgress} />
-              </div>
-              <div class="grid grid-cols-[5rem_1fr] items-center gap-2">
-                <span class="text-muted-foreground text-sm font-medium">{m.hub_update_task()}</span>
-                <Progress value={taskProgress} />
-              </div>
-            </div>
-            <p class="text-muted-foreground text-sm">{currentTaskLabel}</p>
-          </Card.Content>
-        </Card.Root>
-      {/if}
-
-      <!-- Logs -->
-      <Card.Root>
-        <Card.Header>
-          <Card.Title class="flex items-center justify-between text-base">
-            {m.hub_update_history()}
-            <Button
-              variant="outline"
-              size="sm"
-              onclick={() => fetchOtaLogs(page.params.hubId)}
-              disabled={isLoading}
-            >
-              <RotateCcw class={cn('size-4', isLoading && 'animate-spin')} />
-              {m.common_refresh()}
-            </Button>
-          </Card.Title>
-        </Card.Header>
-        <Card.Content>
-          {#if otaLogs.length === 0}
-            <p class="text-muted-foreground py-4 text-center text-sm">
-              {m.hub_update_no_history()}
-            </p>
-          {:else}
-            <Table.Root class="w-full">
-              <Table.Header>
-                <Table.Row>
-                  <Table.Head>{m.hub_update_col_id()}</Table.Head>
-                  <Table.Head>{m.hub_update_col_started()}</Table.Head>
-                  <Table.Head>{m.common_status()}</Table.Head>
-                  <Table.Head>{m.common_version()}</Table.Head>
-                  <Table.Head>{m.hub_update_col_message()}</Table.Head>
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {#each otaLogs as otaLog (otaLog.id)}
-                  <Table.Row>
-                    <Table.Cell class="text-muted-foreground font-mono text-xs">
-                      {NumberToHexPadded(otaLog.id, 8)}
-                    </Table.Cell>
-                    <Table.Cell
-                      class="text-sm"
-                      title={otaLog.startedAt.toLocaleString(intlLocale())}
-                    >
-                      {formatRelativeTime(otaLog.startedAt)}
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Badge variant={getStatusBadgeVariant(otaLog.status)}>
-                        {STATUS_LABELS[otaLog.status]?.() ?? otaLog.status}
-                      </Badge>
-                    </Table.Cell>
-                    <Table.Cell class="font-mono text-sm">{otaLog.version}</Table.Cell>
-                    <Table.Cell class="text-muted-foreground max-w-xs truncate text-sm">
-                      {otaLog.message ?? '-'}
-                    </Table.Cell>
-                  </Table.Row>
-                {/each}
-              </Table.Body>
-            </Table.Root>
-          {/if}
-        </Card.Content>
-      </Card.Root>
+      </LoadedContent>
     {:else if isLoading}
-      <PageLoading label={m.hub_update_loading()} />
+      <CardsSkeleton label={m.hub_update_loading()} />
     {:else}
       <p class="text-muted-foreground">{m.hub_update_not_found()}</p>
     {/if}

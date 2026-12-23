@@ -13,6 +13,7 @@
   import { Container, PageHeader } from '@openshock/svelte-core/components';
   import { TextInput } from '@openshock/svelte-core/components/input';
   import { Button } from '@openshock/svelte-core/components/ui/button';
+  import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import {
     Card,
@@ -205,6 +206,11 @@
       <CardContent class="overflow-clip">
         <ScrollArea>
           <div class="space-y-2">
+            {#if isLoadingUsernames && usernameBlacklist.length === 0}
+              {#each { length: 3 }, i (i)}
+                <Skeleton class="h-8 w-full" />
+              {/each}
+            {/if}
             {#each limit(usernameBlacklist, 10) as item (item.id)}
               <div class="flex items-center justify-between text-sm">
                 <div class="flex items-center space-x-2">
@@ -250,6 +256,11 @@
       <CardContent class="overflow-clip">
         <ScrollArea>
           <div class="space-y-2">
+            {#if isLoadingEmails && emailBlacklist.length === 0}
+              {#each { length: 3 }, i (i)}
+                <Skeleton class="h-8 w-full" />
+              {/each}
+            {/if}
             {#each limit(emailBlacklist, 10) as item (item.id)}
               <div class="flex items-center justify-between text-sm">
                 <span>{item.domain}</span>
