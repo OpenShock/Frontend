@@ -17,7 +17,7 @@
 <!-- Appears after a short delay, so a fast response doesn't flash placeholders. -->
 <div
   role="status"
-  class="animate-in fade-in fill-mode-backwards w-full min-w-0 delay-150 duration-200 motion-reduce:animate-none motion-reduce:**:data-[slot=skeleton]:animate-none"
+  class="animate-in fade-in fill-mode-backwards w-full min-w-0 delay-150 duration-200 motion-reduce:animate-none"
 >
   <span class="sr-only">{label}</span>
   <div aria-hidden="true" class={cn('w-full', className)}>
