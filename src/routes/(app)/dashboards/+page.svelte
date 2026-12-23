@@ -4,12 +4,7 @@
   import { beforeNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import {
-    Container,
-    EmptyState,
-    PageHeader,
-    PageLoading,
-  } from '@openshock/svelte-core/components';
+  import { Container, EmptyState, PageHeader } from '@openshock/svelte-core/components';
   import { dialog } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
@@ -26,6 +21,8 @@
     removeWidget,
   } from '#lib/dashboards/layout.js';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
+  import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import {
     MAX_DASHBOARDS,
@@ -260,131 +257,128 @@
 <svelte:window onbeforeunload={onBeforeUnload} />
 
 <Container>
-  {#if loading}
-    <PageLoading />
-  {:else}
-    <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>
-      {#if current}
-        <div class="flex flex-wrap items-center gap-1">
-          {#if editing}
-            <Button variant="secondary" size="sm" onclick={addBlock}>
-              <Plus class="size-4" />
-              {m.dashboards_add_block()}
-            </Button>
-            <Button variant="ghost" size="sm" onclick={stopEditing} disabled={saving}>
-              <X class="size-4" />
-              {m.common_cancel()}
-            </Button>
-            <Button size="sm" onclick={save} disabled={saving || !dirty}>
-              <Check class="size-4" />
-              {saving ? m.common_saving() : m.common_save()}
-            </Button>
-          {:else}
-            <Button variant="secondary" size="sm" onclick={startEditing}>
-              <Pencil class="size-4" />
-              {m.dashboards_edit_layout()}
-            </Button>
-          {/if}
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger>
-              {#snippet child({ props })}
-                <Button
-                  {...props}
-                  variant="ghost"
-                  size="sm"
-                  aria-label={m.dashboards_more_actions()}
-                >
-                  <Ellipsis class="size-4" />
-                </Button>
-              {/snippet}
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Content align="end">
-              <DropdownMenu.Item class="cursor-pointer" onclick={rename}>
-                <Type class="size-4" />
-                {m.dashboards_rename()}
-              </DropdownMenu.Item>
-              <DropdownMenu.Separator />
-              <DropdownMenu.Item class="text-destructive cursor-pointer" onclick={remove}>
-                <Trash2 class="size-4" />
-                {m.dashboards_delete()}
-              </DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu.Root>
-        </div>
-      {/if}
-    </PageHeader>
-
-    {#if !current}
-      <EmptyState
-        icon={LayoutDashboard}
-        title={m.dashboards_empty_title()}
-        description={m.dashboards_empty_desc()}
-      >
-        <Button size="lg" onclick={create}>
-          <Plus class="size-4" />
-          {m.dashboards_create_first()}
-        </Button>
-      </EmptyState>
-    {:else}
-      <!-- Dashboard tabs -->
-      <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
-        {#each dashboards as dashboard (dashboard.id)}
-          {@const active = dashboard.id === current.id}
-          <Button
-            role="tab"
-            aria-selected={active}
-            variant={active ? 'secondary' : 'ghost'}
-            size="sm"
-            class={cn('shrink-0', !active && 'text-muted-foreground')}
-            disabled={editing && !active}
-            onclick={() => select(dashboard.id)}
-          >
-            {dashboard.name}
-          </Button>
-        {/each}
-        <Button
-          variant="ghost"
-          size="sm"
-          class="shrink-0"
-          aria-label={m.dashboards_create()}
-          title={atLimit
-            ? m.dashboards_limit_reached({ max: MAX_DASHBOARDS })
-            : m.dashboards_create()}
-          disabled={editing || atLimit}
-          onclick={create}
-        >
-          <Plus class="size-4" />
-        </Button>
-      </div>
-
-      {#if editing}
-        <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
-          {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
-        </p>
-      {/if}
-
-      {#if layout.widgets.length === 0}
-        <EmptyState
-          icon={LayoutDashboard}
-          title={m.dashboards_empty_layout_title()}
-          description={m.dashboards_empty_layout_desc()}
-        >
-          <Button size="lg" onclick={addBlock}>
+  <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>
+    {#if !loading && current}
+      <div class="flex flex-wrap items-center gap-1">
+        {#if editing}
+          <Button variant="secondary" size="sm" onclick={addBlock}>
             <Plus class="size-4" />
             {m.dashboards_add_block()}
           </Button>
+          <Button variant="ghost" size="sm" onclick={stopEditing} disabled={saving}>
+            <X class="size-4" />
+            {m.common_cancel()}
+          </Button>
+          <Button size="sm" onclick={save} disabled={saving || !dirty}>
+            <Check class="size-4" />
+            {saving ? m.common_saving() : m.common_save()}
+          </Button>
+        {:else}
+          <Button variant="secondary" size="sm" onclick={startEditing}>
+            <Pencil class="size-4" />
+            {m.dashboards_edit_layout()}
+          </Button>
+        {/if}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            {#snippet child({ props })}
+              <Button {...props} variant="ghost" size="sm" aria-label={m.dashboards_more_actions()}>
+                <Ellipsis class="size-4" />
+              </Button>
+            {/snippet}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content align="end">
+            <DropdownMenu.Item class="cursor-pointer" onclick={rename}>
+              <Type class="size-4" />
+              {m.dashboards_rename()}
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item class="text-destructive cursor-pointer" onclick={remove}>
+              <Trash2 class="size-4" />
+              {m.dashboards_delete()}
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      </div>
+    {/if}
+  </PageHeader>
+
+  {#if loading}
+    <ShockerGridSkeleton />
+  {:else}
+    <LoadedContent>
+      {#if !current}
+        <EmptyState
+          icon={LayoutDashboard}
+          title={m.dashboards_empty_title()}
+          description={m.dashboards_empty_desc()}
+        >
+          <Button size="lg" onclick={create}>
+            <Plus class="size-4" />
+            {m.dashboards_create_first()}
+          </Button>
         </EmptyState>
       {:else}
-        <DashboardGrid
-          widgets={layout.widgets}
-          {catalog}
-          {editing}
-          bind:narrow
-          onchange={onGridChange}
-          onConfigure={configureBlock}
-          onRemove={removeBlock}
-        />
+        <!-- Dashboard tabs -->
+        <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
+          {#each dashboards as dashboard (dashboard.id)}
+            {@const active = dashboard.id === current.id}
+            <Button
+              role="tab"
+              aria-selected={active}
+              variant={active ? 'secondary' : 'ghost'}
+              size="sm"
+              class={cn('shrink-0', !active && 'text-muted-foreground')}
+              disabled={editing && !active}
+              onclick={() => select(dashboard.id)}
+            >
+              {dashboard.name}
+            </Button>
+          {/each}
+          <Button
+            variant="ghost"
+            size="sm"
+            class="shrink-0"
+            aria-label={m.dashboards_create()}
+            title={atLimit
+              ? m.dashboards_limit_reached({ max: MAX_DASHBOARDS })
+              : m.dashboards_create()}
+            disabled={editing || atLimit}
+            onclick={create}
+          >
+            <Plus class="size-4" />
+          </Button>
+        </div>
+
+        {#if editing}
+          <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
+            {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
+          </p>
+        {/if}
+
+        {#if layout.widgets.length === 0}
+          <EmptyState
+            icon={LayoutDashboard}
+            title={m.dashboards_empty_layout_title()}
+            description={m.dashboards_empty_layout_desc()}
+          >
+            <Button size="lg" onclick={addBlock}>
+              <Plus class="size-4" />
+              {m.dashboards_add_block()}
+            </Button>
+          </EmptyState>
+        {:else}
+          <DashboardGrid
+            widgets={layout.widgets}
+            {catalog}
+            {editing}
+            bind:narrow
+            onchange={onGridChange}
+            onConfigure={configureBlock}
+            onRemove={removeBlock}
+          />
+        {/if}
       {/if}
-    {/if}
+    </LoadedContent>
   {/if}
 </Container>
