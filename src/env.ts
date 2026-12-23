@@ -383,14 +383,6 @@ export const variables = defineEnvVars({
       '/v1/traces when left empty.',
     schema: optionalUrl('PUBLIC_SIGNOZ_TRACES_URL'),
   },
-  PUBLIC_SIGNOZ_TRACE_PROPAGATION: {
-    public: true,
-    static: true,
-    description:
-      'Propagates W3C trace context (traceparent/tracestate) to the backend API. Requires the ' +
-      'backend CORS config to allow those request headers, so off by default.',
-    schema: isTruthy,
-  },
   PUBLIC_SIGNOZ_DEPLOYMENT_ENVIRONMENT: {
     public: true,
     static: true,
