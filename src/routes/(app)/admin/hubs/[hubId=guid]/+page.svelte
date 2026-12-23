@@ -21,10 +21,11 @@
   import { Badge } from '@openshock/svelte-core/components/ui/badge';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
-  import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import { createNowTicker } from '@openshock/svelte-core/utils';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { intlLocale } from '#lib/i18n/intl.js';
+  import CardsSkeleton from '#lib/components/loading/CardsSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { formatRelativeInstant } from '#lib/utils/datetime.js';
   import { toast } from 'svelte-sonner';
@@ -189,124 +190,128 @@
 
 <Container>
   {#if !hasLoaded}
-    <div class="flex items-center gap-3 p-12">
-      <Spinner class="size-5" />
-      <span class="text-muted-foreground">{m.admin_hub_loading()}</span>
-    </div>
-  {:else if !hub}
-    <EmptyState
-      icon={Cpu}
-      title={m.admin_hub_not_found_title()}
-      description={m.admin_hub_not_found_desc()}
-    >
-      <Button variant="outline" href={resolve('admin/lookup')}>{m.admin_lookup_an_id()}</Button>
-    </EmptyState>
+    <CardsSkeleton header label={m.admin_hub_loading()} />
   {:else}
-    <PageHeader title={hub.name} subtitle={m.admin_hub_subtitle({ name: hub.owner.name })}>
-      <Button variant="outline" onclick={() => (renameOpen = true)}>
-        <Pencil />
-        {m.admin_rename()}
-      </Button>
-      <Button variant="outline" onclick={rotateToken}>
-        <KeyRound />
-        {m.admin_hub_rotate_token()}
-      </Button>
-      <Button variant="destructive" onclick={deleteHub}>
-        <Trash2 />
-        {m.common_delete()}
-      </Button>
-      <Button variant="outline" onclick={refresh} disabled={isFetching}>
-        <RotateCcw class={isFetching ? 'animate-spin' : ''} />
-        {m.common_refresh()}
-      </Button>
-    </PageHeader>
+    <LoadedContent>
+      {#if !hub}
+        <EmptyState
+          icon={Cpu}
+          title={m.admin_hub_not_found_title()}
+          description={m.admin_hub_not_found_desc()}
+        >
+          <Button variant="outline" href={resolve('admin/lookup')}>{m.admin_lookup_an_id()}</Button>
+        </EmptyState>
+      {:else}
+        <PageHeader title={hub.name} subtitle={m.admin_hub_subtitle({ name: hub.owner.name })}>
+          <Button variant="outline" onclick={() => (renameOpen = true)}>
+            <Pencil />
+            {m.admin_rename()}
+          </Button>
+          <Button variant="outline" onclick={rotateToken}>
+            <KeyRound />
+            {m.admin_hub_rotate_token()}
+          </Button>
+          <Button variant="destructive" onclick={deleteHub}>
+            <Trash2 />
+            {m.common_delete()}
+          </Button>
+          <Button variant="outline" onclick={refresh} disabled={isFetching}>
+            <RotateCcw class={isFetching ? 'animate-spin' : ''} />
+            {m.common_refresh()}
+          </Button>
+        </PageHeader>
 
-    <div class="flex w-full min-w-0 flex-col gap-6">
-      <div class="flex flex-wrap items-center gap-2">
-        <Badge variant={hub.online ? 'default' : 'secondary'}>
-          {hub.online ? m.common_online() : m.common_offline()}
-        </Badge>
-      </div>
+        <div class="flex w-full min-w-0 flex-col gap-6">
+          <div class="flex flex-wrap items-center gap-2">
+            <Badge variant={hub.online ? 'default' : 'secondary'}>
+              {hub.online ? m.common_online() : m.common_offline()}
+            </Badge>
+          </div>
 
-      <Card.Root>
-        <Card.Header>
-          <Card.Title>{m.admin_hub()}</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-            {#each details as detail (detail.label)}
-              <div class="flex min-w-0 flex-col">
-                <dt class="text-muted-foreground text-xs">{detail.label}</dt>
-                <dd class="truncate text-sm {detail.mono ? 'font-mono' : ''}" title={detail.value}>
-                  {detail.value}
-                </dd>
-              </div>
-            {/each}
-            <div class="flex min-w-0 flex-col">
-              <dt class="text-muted-foreground text-xs">{m.common_owner()}</dt>
-              <dd class="truncate text-sm">
-                <a class="underline" href={resolve(`admin/users/${hub.owner.id}`)}>
-                  {hub.owner.name}
-                </a>
-                <span class="text-muted-foreground">({hub.owner.email})</span>
-              </dd>
-            </div>
-          </dl>
-        </Card.Content>
-      </Card.Root>
-
-      {#if hub.online}
-        <Card.Root>
-          <Card.Header>
-            <Card.Title>{m.admin_hub_connection()}</Card.Title>
-          </Card.Header>
-          <Card.Content>
-            <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-              {#each connection as detail (detail.label)}
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>{m.admin_hub()}</Card.Title>
+            </Card.Header>
+            <Card.Content>
+              <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+                {#each details as detail (detail.label)}
+                  <div class="flex min-w-0 flex-col">
+                    <dt class="text-muted-foreground text-xs">{detail.label}</dt>
+                    <dd
+                      class="truncate text-sm {detail.mono ? 'font-mono' : ''}"
+                      title={detail.value}
+                    >
+                      {detail.value}
+                    </dd>
+                  </div>
+                {/each}
                 <div class="flex min-w-0 flex-col">
-                  <dt class="text-muted-foreground text-xs">{detail.label}</dt>
-                  <dd
-                    class="truncate text-sm {detail.mono ? 'font-mono' : ''}"
-                    title={detail.value}
-                  >
-                    {detail.value}
+                  <dt class="text-muted-foreground text-xs">{m.common_owner()}</dt>
+                  <dd class="truncate text-sm">
+                    <a class="underline" href={resolve(`admin/users/${hub.owner.id}`)}>
+                      {hub.owner.name}
+                    </a>
+                    <span class="text-muted-foreground">({hub.owner.email})</span>
                   </dd>
                 </div>
-              {/each}
-            </dl>
-          </Card.Content>
-        </Card.Root>
-      {/if}
+              </dl>
+            </Card.Content>
+          </Card.Root>
 
-      <Card.Root>
-        <Card.Header>
-          <Card.Title>{m.admin_hub_shockers_count({ count: hub.shockers.length })}</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          {#if hub.shockers.length === 0}
-            <EmptyState compact icon={Zap} title={m.admin_hub_no_shockers()} />
-          {:else}
-            <ul class="divide-y rounded-md border">
-              {#each hub.shockers as shocker (shocker.id)}
-                <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-                  <Zap class="text-muted-foreground size-3.5 shrink-0" />
-                  <a
-                    class="min-w-0 flex-1 truncate text-sm underline"
-                    href={resolve(`admin/shockers/${shocker.id}`)}
-                  >
-                    {shocker.name}
-                  </a>
-                  {#if shocker.isPaused}
-                    <Badge variant="outline">{m.common_paused()}</Badge>
-                  {/if}
-                  <span class="text-muted-foreground text-xs">{shocker.model}</span>
-                  <span class="text-muted-foreground font-mono text-xs">{shocker.id}</span>
-                </li>
-              {/each}
-            </ul>
+          {#if hub.online}
+            <Card.Root>
+              <Card.Header>
+                <Card.Title>{m.admin_hub_connection()}</Card.Title>
+              </Card.Header>
+              <Card.Content>
+                <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+                  {#each connection as detail (detail.label)}
+                    <div class="flex min-w-0 flex-col">
+                      <dt class="text-muted-foreground text-xs">{detail.label}</dt>
+                      <dd
+                        class="truncate text-sm {detail.mono ? 'font-mono' : ''}"
+                        title={detail.value}
+                      >
+                        {detail.value}
+                      </dd>
+                    </div>
+                  {/each}
+                </dl>
+              </Card.Content>
+            </Card.Root>
           {/if}
-        </Card.Content>
-      </Card.Root>
-    </div>
+
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>{m.admin_hub_shockers_count({ count: hub.shockers.length })}</Card.Title>
+            </Card.Header>
+            <Card.Content>
+              {#if hub.shockers.length === 0}
+                <EmptyState compact icon={Zap} title={m.admin_hub_no_shockers()} />
+              {:else}
+                <ul class="divide-y rounded-md border">
+                  {#each hub.shockers as shocker (shocker.id)}
+                    <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+                      <Zap class="text-muted-foreground size-3.5 shrink-0" />
+                      <a
+                        class="min-w-0 flex-1 truncate text-sm underline"
+                        href={resolve(`admin/shockers/${shocker.id}`)}
+                      >
+                        {shocker.name}
+                      </a>
+                      {#if shocker.isPaused}
+                        <Badge variant="outline">{m.common_paused()}</Badge>
+                      {/if}
+                      <span class="text-muted-foreground text-xs">{shocker.model}</span>
+                      <span class="text-muted-foreground font-mono text-xs">{shocker.id}</span>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            </Card.Content>
+          </Card.Root>
+        </div>
+      {/if}
+    </LoadedContent>
   {/if}
 </Container>

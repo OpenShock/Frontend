@@ -21,6 +21,7 @@
     DataTableFeatures,
     DataTableRow,
   } from './types';
+  import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
 
   interface Props {
     data: TData[];
@@ -43,6 +44,8 @@
     /** Set when the rows arrive already sorted (server-side ordering). */
     manualSorting?: boolean;
     onRowClick?: (row: TData) => void;
+    /** Shows placeholder rows instead of "no results" while there is nothing to show yet. */
+    loading?: boolean;
     class?: string;
   }
 
@@ -54,6 +57,7 @@
     sorting = $bindable(),
     manualSorting = false,
     onRowClick,
+    loading = false,
     class: className,
   }: Props = $props();
 
@@ -127,6 +131,8 @@
   let hasCollapsed = $derived(collapsedColumns.length > 0);
   let rows = $derived(table.getRowModel().rows as DataTableRow<TFeatures, TData>[]);
 
+  let showSkeleton = $derived(loading && rows.length === 0);
+
   // The chevron column is rendered outside the column defs, so it has to be
   // counted back in for the detail row to span the full width.
   let detailColspan = $derived(table.getVisibleLeafColumns().length + 1);
@@ -179,7 +185,7 @@
     className
   )}
 >
-  <Table.Root>
+  <Table.Root aria-busy={loading}>
     <Table.Header>
       {#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
         <Table.Row>
@@ -196,58 +202,73 @@
         </Table.Row>
       {/each}
     </Table.Header>
-    <Table.Body>
-      {#each rows as row (row.id)}
-        <Table.Row
-          class={onRowClick ? 'cursor-pointer' : undefined}
-          onclick={(e) => handleRowClick(row.original, e)}
-        >
-          {#if hasCollapsed}
-            <Table.Cell class="pr-0">
-              <button
-                class="text-muted-foreground flex items-center"
-                aria-expanded={row.getIsExpanded()}
-                aria-label={row.getIsExpanded() ? m.table_hide_details() : m.table_show_details()}
-                onclick={() => row.toggleExpanded()}
-              >
-                <ChevronRight
-                  class="size-4 transition-transform {row.getIsExpanded() ? 'rotate-90' : ''}"
-                />
-              </button>
-            </Table.Cell>
-          {/if}
-          {#each row.getVisibleCells() as cell (cell.id)}
-            <Table.Cell>
-              <FlexRender {cell} />
-            </Table.Cell>
-          {/each}
-        </Table.Row>
-        {#if hasCollapsed && row.getIsExpanded()}
-          <Table.Row class="hover:bg-transparent">
-            <!-- Cells are `whitespace-nowrap` so the columns stay legible; the
+    {#if showSkeleton}
+      <!-- Delayed like `LoadingSkeleton`, so a fast response doesn't flash placeholders. -->
+      <Table.Body
+        class="animate-in fade-in fill-mode-backwards delay-150 duration-200 motion-reduce:animate-none"
+      >
+        {#each { length: 8 }, i (i)}
+          <Table.Row class="hover:bg-transparent" aria-hidden="true">
+            {#each { length: table.getVisibleLeafColumns().length + (hasCollapsed ? 1 : 0) }, column (column)}
+              <Table.Cell><Skeleton class="h-5 w-3/4" /></Table.Cell>
+            {/each}
+          </Table.Row>
+        {/each}
+      </Table.Body>
+    {:else}
+      <Table.Body class="animate-in fade-in duration-200 motion-reduce:animate-none">
+        {#each rows as row (row.id)}
+          <Table.Row
+            class={onRowClick ? 'cursor-pointer' : undefined}
+            onclick={(e) => handleRowClick(row.original, e)}
+          >
+            {#if hasCollapsed}
+              <Table.Cell class="pr-0">
+                <button
+                  class="text-muted-foreground flex items-center"
+                  aria-expanded={row.getIsExpanded()}
+                  aria-label={row.getIsExpanded() ? m.table_hide_details() : m.table_show_details()}
+                  onclick={() => row.toggleExpanded()}
+                >
+                  <ChevronRight
+                    class="size-4 transition-transform {row.getIsExpanded() ? 'rotate-90' : ''}"
+                  />
+                </button>
+              </Table.Cell>
+            {/if}
+            {#each row.getVisibleCells() as cell (cell.id)}
+              <Table.Cell>
+                <FlexRender {cell} />
+              </Table.Cell>
+            {/each}
+          </Table.Row>
+          {#if hasCollapsed && row.getIsExpanded()}
+            <Table.Row class="hover:bg-transparent">
+              <!-- Cells are `whitespace-nowrap` so the columns stay legible; the
                  panel undoes that, since a long value wrapping is the whole
                  point of not making the row scroll sideways. -->
-            <Table.Cell colspan={detailColspan} class="bg-muted/30 pl-8 whitespace-normal">
-              <!-- The panel carries its own vertical padding, since the density
+              <Table.Cell colspan={detailColspan} class="bg-muted/30 pl-8 whitespace-normal">
+                <!-- The panel carries its own vertical padding, since the density
                    rule above reaches this cell too. -->
-              <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1 py-1">
-                {#each collapsedEntries(row) as { column, cell } (column.id)}
-                  <dt class="text-muted-foreground text-xs">{columnLabel(column)}</dt>
-                  <dd class="min-w-0 break-words">
-                    <FlexRender {cell} />
-                  </dd>
-                {/each}
-              </dl>
+                <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1 py-1">
+                  {#each collapsedEntries(row) as { column, cell } (column.id)}
+                    <dt class="text-muted-foreground text-xs">{columnLabel(column)}</dt>
+                    <dd class="min-w-0 break-words">
+                      <FlexRender {cell} />
+                    </dd>
+                  {/each}
+                </dl>
+              </Table.Cell>
+            </Table.Row>
+          {/if}
+        {:else}
+          <Table.Row>
+            <Table.Cell colspan={columns.length} class="h-24 text-center">
+              {m.table_no_results()}
             </Table.Cell>
           </Table.Row>
-        {/if}
-      {:else}
-        <Table.Row>
-          <Table.Cell colspan={columns.length} class="h-24 text-center">
-            {m.table_no_results()}
-          </Table.Cell>
-        </Table.Row>
-      {/each}
-    </Table.Body>
+        {/each}
+      </Table.Body>
+    {/if}
   </Table.Root>
 </div>

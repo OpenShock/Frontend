@@ -7,15 +7,11 @@
   import KeyRound from '@lucide/svelte/icons/key-round';
   import Plus from '@lucide/svelte/icons/plus';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import {
-    Container,
-    EmptyState,
-    PageError,
-    PageHeader,
-    PageLoading,
-  } from '@openshock/svelte-core/components';
+  import { Container, EmptyState, PageError, PageHeader } from '@openshock/svelte-core/components';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
+  import ListSkeleton from '#lib/components/loading/ListSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { toast } from 'svelte-sonner';
   import TokenActions from './token-actions.svelte';
@@ -64,45 +60,47 @@
   <Card.Content class="flex w-full flex-col space-y-4">
     <svelte:boundary onerror={(error: unknown) => handleApiError(error)}>
       {await initialLoad}
-      {#if tokens.length === 0}
-        <EmptyState
-          icon={KeyRound}
-          title={m.tokens_empty_title()}
-          description={m.tokens_empty_desc()}
-        />
-      {:else}
-        <div class="divide-y rounded-md border">
-          {#each tokens as token (token.id)}
-            {@const lastUsed = formatRelativeInstantOrNull(token.lastUsed, clock.current)}
-            {@const expires = formatRelativeInstantOrNull(token.validUntil, clock.current)}
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-              <div class="flex min-w-0 flex-1 items-center gap-2">
-                <span class="truncate font-medium">{token.name}</span>
-              </div>
-              <div
-                class="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-4 text-sm"
-              >
-                <span>
-                  {m.tokens_created_on({
-                    date: token.createdOn.toLocaleString(intlLocale(), { dateStyle: 'short' }),
-                  })}
-                </span>
-                <span>
-                  {lastUsed ? m.tokens_last_used({ time: lastUsed }) : m.common_never_used()}
-                </span>
-                <span>
-                  {expires ? m.common_expires({ time: expires }) : m.tokens_never_expires()}
-                </span>
-              </div>
+      <LoadedContent>
+        {#if tokens.length === 0}
+          <EmptyState
+            icon={KeyRound}
+            title={m.tokens_empty_title()}
+            description={m.tokens_empty_desc()}
+          />
+        {:else}
+          <div class="divide-y rounded-md border">
+            {#each tokens as token (token.id)}
+              {@const lastUsed = formatRelativeInstantOrNull(token.lastUsed, clock.current)}
+              {@const expires = formatRelativeInstantOrNull(token.validUntil, clock.current)}
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                <div class="flex min-w-0 flex-1 items-center gap-2">
+                  <span class="truncate font-medium">{token.name}</span>
+                </div>
+                <div
+                  class="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-4 text-sm"
+                >
+                  <span>
+                    {m.tokens_created_on({
+                      date: token.createdOn.toLocaleString(intlLocale(), { dateStyle: 'short' }),
+                    })}
+                  </span>
+                  <span>
+                    {lastUsed ? m.tokens_last_used({ time: lastUsed }) : m.common_never_used()}
+                  </span>
+                  <span>
+                    {expires ? m.common_expires({ time: expires }) : m.tokens_never_expires()}
+                  </span>
+                </div>
 
-              <TokenActions {token} {onEdit} {onDeleted} />
-            </div>
-          {/each}
-        </div>
-      {/if}
+                <TokenActions {token} {onEdit} {onDeleted} />
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </LoadedContent>
 
       {#snippet pending()}
-        <PageLoading />
+        <ListSkeleton actions={2} />
       {/snippet}
 
       {#snippet failed(_error: unknown, reset: () => void)}

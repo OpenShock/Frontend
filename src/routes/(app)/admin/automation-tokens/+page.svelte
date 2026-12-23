@@ -1,12 +1,7 @@
 <script lang="ts">
   import { adminListAutomationTokens } from '#lib/api/index.js';
   import { Bot, Plus, RotateCcw } from '@lucide/svelte';
-  import {
-    Container,
-    EmptyState,
-    PageHeader,
-    PageLoading,
-  } from '@openshock/svelte-core/components';
+  import { Container, EmptyState, PageHeader } from '@openshock/svelte-core/components';
   import DataTable from '#lib/components/Table/DataTableTemplate.svelte';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
@@ -58,9 +53,7 @@
   </PageHeader>
 
   <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6">
-    {#if !hasLoaded}
-      <PageLoading />
-    {:else if data.length === 0}
+    {#if hasLoaded && data.length === 0}
       <EmptyState
         icon={Bot}
         title="No automation tokens"
@@ -72,7 +65,14 @@
         </Button>
       </EmptyState>
     {:else}
-      <DataTable {data} {columns} {features} mobileColumns={['name', 'useCount']} class="w-full" />
+      <DataTable
+        {data}
+        {columns}
+        {features}
+        mobileColumns={['name', 'useCount']}
+        class="w-full"
+        loading={!hasLoaded}
+      />
     {/if}
   </div>
 </Container>

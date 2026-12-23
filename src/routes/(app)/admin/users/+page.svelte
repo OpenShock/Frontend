@@ -145,6 +145,7 @@
       mobileColumns={['name', 'email']}
       bind:sorting
       manualSorting
+      loading={isFetching}
       onRowClick={(user) => goto(resolve(`admin/users/${user.id}`))}
     />
     <PaginationFooter
