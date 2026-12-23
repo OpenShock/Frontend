@@ -52,7 +52,7 @@
       <LightSwitch />
 
       {#if userState.loading}
-        <Skeleton class="size-8 rounded-full" />
+        <Skeleton class="size-8 rounded-full" role="status" aria-label={m.common_loading()} />
       {:else if userState.self}
         <DropdownMenu.Root>
           <DropdownMenu.Trigger

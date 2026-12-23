@@ -205,7 +205,7 @@
     {#if showSkeleton}
       <!-- Delayed like `LoadingSkeleton`, so a fast response doesn't flash placeholders. -->
       <Table.Body
-        class="animate-in fade-in fill-mode-backwards delay-150 duration-200 motion-reduce:animate-none motion-reduce:**:data-[slot=skeleton]:animate-none"
+        class="animate-in fade-in fill-mode-backwards delay-150 duration-200 motion-reduce:animate-none"
       >
         {#each { length: 8 }, i (i)}
           <Table.Row class="hover:bg-transparent" aria-hidden="true">
