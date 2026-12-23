@@ -2,7 +2,7 @@
   import { Plus, RotateCcw } from '@lucide/svelte';
   import { adminListWebhooks } from '#lib/api/index.js';
   import type { WebhookDto } from '#lib/api/index.js';
-  import { Container, PageError, PageHeader, PageLoading } from '@openshock/svelte-core/components';
+  import { Container, PageError, PageHeader } from '@openshock/svelte-core/components';
   import {
     CreateColumnDefs,
     LocaleDateTimeRenderer,
@@ -65,7 +65,7 @@
       <DataTable {data} {columns} {features} mobileColumns={['name']} />
 
       {#snippet pending()}
-        <PageLoading />
+        <DataTable data={[]} {columns} {features} mobileColumns={['name']} loading />
       {/snippet}
 
       {#snippet failed(_error: unknown, reset: () => void)}

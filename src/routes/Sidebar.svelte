@@ -6,6 +6,7 @@
     IdCard,
     KeyRound,
     Link,
+    Logs,
     MonitorSmartphone,
     Router,
     ScrollText,
@@ -88,6 +89,7 @@
     if (isAuthenticated) {
       menus.push(
         { title: m.sidebar_shockers(), Icon: Zap, href: 'shockers/own' },
+        { title: m.shocker_logs_title(), Icon: Logs, href: 'shockers/logs' },
         { title: m.sidebar_shocker_stats(), Icon: ChartColumn, href: 'shockers/stats' },
         {
           title: m.sidebar_shared_shockers(),

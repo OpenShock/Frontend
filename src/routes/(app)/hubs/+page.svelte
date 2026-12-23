@@ -8,6 +8,10 @@
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Table from '@openshock/svelte-core/components/ui/table';
   import { IsMobile } from '@openshock/svelte-core/hooks';
+  import ListSkeleton from '#lib/components/loading/ListSkeleton.svelte';
+  import LoadingSkeleton from '#lib/components/loading/LoadingSkeleton.svelte';
+  import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import {
     onlineHubs,
@@ -24,13 +28,7 @@
 
   import * as Dialog from '@openshock/svelte-core/components/ui/dialog';
   import { TextInput } from '@openshock/svelte-core/components/input';
-  import {
-    PageHeader,
-    Container,
-    EmptyState,
-    PageError,
-    PageLoading,
-  } from '@openshock/svelte-core/components';
+  import { PageHeader, Container, EmptyState, PageError } from '@openshock/svelte-core/components';
 
   const isMobile = new IsMobile();
 
@@ -97,6 +95,18 @@
   </Button>
 {/snippet}
 
+{#snippet tableHeader()}
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>{m.common_name()}</Table.Head>
+      <Table.Head>{m.common_status()}</Table.Head>
+      <Table.Head>{m.common_version()}</Table.Head>
+      <Table.Head>{m.common_created()}</Table.Head>
+      <Table.Head class="w-0"></Table.Head>
+    </Table.Row>
+  </Table.Header>
+{/snippet}
+
 <Container class="w-full">
   <PageHeader title={m.hubs_title()} subtitle={m.hubs_subtitle()}>
     <Button onclick={openCreateHubDialog}>
@@ -118,62 +128,76 @@
   {#if !ownHubsStatus.loaded && ownHubsStatus.failed}
     <PageError message={m.hubs_load_failed()} onRetry={refreshOwnHubs} />
   {:else if !ownHubsStatus.loaded}
-    <PageLoading />
-  {:else if data.length === 0}
-    <EmptyState icon={Router} title={m.hubs_empty_title()} description={m.hubs_empty_desc()}>
-      <Button size="lg" onclick={openCreateHubDialog}><Plus />{m.hubs_add()}</Button>
-    </EmptyState>
-  {:else if isMobile.current}
-    <div class="grid w-full gap-6">
-      {#each data as hub (hub.id)}
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <Router class="size-8" />
-            <div class="flex flex-col">
-              <strong>{hub.name}</strong>
-              {#if hub.is_online && hub.firmware_version}
-                <span>{hub.firmware_version}</span>
-              {:else}
-                <span class="text-destructive">{m.common_offline()}</span>
-              {/if}
-            </div>
-          </div>
-          <DataTableActions {hub} />
-        </div>
-      {/each}
-    </div>
+    {#if isMobile.current}
+      <ListSkeleton />
+    {:else}
+      <LoadingSkeleton>
+        <Table.Root>
+          {@render tableHeader()}
+          <Table.Body>
+            {#each { length: 4 }, row (row)}
+              <Table.Row>
+                {#each { length: 4 }, column (column)}
+                  <Table.Cell><Skeleton class="h-5 w-24" /></Table.Cell>
+                {/each}
+                <Table.Cell><Skeleton class="size-8" /></Table.Cell>
+              </Table.Row>
+            {/each}
+          </Table.Body>
+        </Table.Root>
+      </LoadingSkeleton>
+    {/if}
   {:else}
-    <Table.Root>
-      <Table.Header>
-        <Table.Row>
-          <Table.Head>{m.common_name()}</Table.Head>
-          <Table.Head>{m.common_status()}</Table.Head>
-          <Table.Head>{m.common_version()}</Table.Head>
-          <Table.Head>{m.common_created()}</Table.Head>
-          <Table.Head class="w-0"></Table.Head>
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {#each data as hub (hub.id)}
-          <Table.Row>
-            <Table.Cell>{hub.name}</Table.Cell>
-            <Table.Cell>
-              {#if hub.is_online}
-                <span class="text-success">{m.common_online()}</span>
-              {:else}
-                <span class="text-destructive">{m.common_offline()}</span>
-              {/if}
-            </Table.Cell>
-            <Table.Cell>{hub.firmware_version ?? '—'}</Table.Cell>
-            <Table.Cell>
-              {hub.created_at.toLocaleString(intlLocale(), { dateStyle: 'short' })}
-            </Table.Cell>
-            <Table.Cell>
+    <LoadedContent>
+      {#if data.length === 0}
+        <EmptyState icon={Router} title={m.hubs_empty_title()} description={m.hubs_empty_desc()}>
+          <Button size="lg" onclick={openCreateHubDialog}><Plus />{m.hubs_add()}</Button>
+        </EmptyState>
+      {:else if isMobile.current}
+        <div class="grid w-full gap-6">
+          {#each data as hub (hub.id)}
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <Router class="size-8" />
+                <div class="flex flex-col">
+                  <strong>{hub.name}</strong>
+                  {#if hub.is_online && hub.firmware_version}
+                    <span>{hub.firmware_version}</span>
+                  {:else}
+                    <span class="text-destructive">{m.common_offline()}</span>
+                  {/if}
+                </div>
+              </div>
               <DataTableActions {hub} />
-            </Table.Cell>
-          </Table.Row>
-        {/each}
-      </Table.Body>
-    </Table.Root>
+            </div>
+          {/each}
+        </div>
+      {:else}
+        <Table.Root>
+          {@render tableHeader()}
+          <Table.Body>
+            {#each data as hub (hub.id)}
+              <Table.Row>
+                <Table.Cell>{hub.name}</Table.Cell>
+                <Table.Cell>
+                  {#if hub.is_online}
+                    <span class="text-success">{m.common_online()}</span>
+                  {:else}
+                    <span class="text-destructive">{m.common_offline()}</span>
+                  {/if}
+                </Table.Cell>
+                <Table.Cell>{hub.firmware_version ?? '—'}</Table.Cell>
+                <Table.Cell>
+                  {hub.created_at.toLocaleString(intlLocale(), { dateStyle: 'short' })}
+                </Table.Cell>
+                <Table.Cell>
+                  <DataTableActions {hub} />
+                </Table.Cell>
+              </Table.Row>
+            {/each}
+          </Table.Body>
+        </Table.Root>
+      {/if}
+    </LoadedContent>
   {/if}
 </Container>

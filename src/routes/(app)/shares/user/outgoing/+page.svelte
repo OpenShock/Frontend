@@ -1,8 +1,9 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
   import { EmptyState } from '@openshock/svelte-core/components';
-  import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import * as Table from '@openshock/svelte-core/components/ui/table';
+  import ListSkeleton from '#lib/components/loading/ListSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { userSharesState, refreshUserShares } from '#lib/state/user-shares-state.svelte.js';
   import Share2 from '@lucide/svelte/icons/share-2';
@@ -30,27 +31,27 @@
 {/key}
 
 {#await refreshPromise}
-  <div class="flex h-full w-full items-center justify-center">
-    <Spinner class="text-muted-foreground size-8" />
-  </div>
+  <ListSkeleton avatar />
 {:then}
-  {#if userSharesState.shares.outgoing.length === 0}
-    <EmptyState
-      icon={Share2}
-      title={m.outgoing_shares_empty_title()}
-      description={m.outgoing_shares_empty_desc()}
-    />
-  {:else}
-    <div class="mb-6 overflow-y-auto rounded-md border">
-      <Table.Root>
-        <Table.Body>
-          {#each userSharesState.shares.outgoing as userShare, i (userShare.id)}
-            <UserShareItem storeIndex={i} onOpenEdit={() => openEditDrawer(i)} />
-          {/each}
-        </Table.Body>
-      </Table.Root>
-    </div>
-  {/if}
+  <LoadedContent>
+    {#if userSharesState.shares.outgoing.length === 0}
+      <EmptyState
+        icon={Share2}
+        title={m.outgoing_shares_empty_title()}
+        description={m.outgoing_shares_empty_desc()}
+      />
+    {:else}
+      <div class="mb-6 overflow-y-auto rounded-md border">
+        <Table.Root>
+          <Table.Body>
+            {#each userSharesState.shares.outgoing as userShare, i (userShare.id)}
+              <UserShareItem storeIndex={i} onOpenEdit={() => openEditDrawer(i)} />
+            {/each}
+          </Table.Body>
+        </Table.Root>
+      </div>
+    {/if}
+  </LoadedContent>
 {:catch error}
   <div class="text-destructive">Failed to load shares: {error.message}</div>
 {/await}
