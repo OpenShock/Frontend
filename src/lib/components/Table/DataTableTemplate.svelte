@@ -216,7 +216,7 @@
         {/each}
       </Table.Body>
     {:else}
-      <Table.Body class="animate-in fade-in duration-200 motion-reduce:animate-none">
+      <Table.Body>
         {#each rows as row (row.id)}
           <Table.Row
             class={onRowClick ? 'cursor-pointer' : undefined}
