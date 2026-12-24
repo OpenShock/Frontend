@@ -127,26 +127,24 @@
 
   {#if !ownHubsStatus.loaded && ownHubsStatus.failed}
     <PageError message={m.hubs_load_failed()} onRetry={refreshOwnHubs} />
+  {:else if !ownHubsStatus.loaded && isMobile.current}
+    <ListSkeleton />
   {:else if !ownHubsStatus.loaded}
-    {#if isMobile.current}
-      <ListSkeleton />
-    {:else}
-      <LoadingSkeleton>
-        <Table.Root>
-          {@render tableHeader()}
-          <Table.Body>
-            {#each { length: 4 }, row (row)}
-              <Table.Row>
-                {#each { length: 4 }, column (column)}
-                  <Table.Cell><Skeleton class="h-5 w-24" /></Table.Cell>
-                {/each}
-                <Table.Cell><Skeleton class="size-8" /></Table.Cell>
-              </Table.Row>
-            {/each}
-          </Table.Body>
-        </Table.Root>
-      </LoadingSkeleton>
-    {/if}
+    <LoadingSkeleton>
+      <Table.Root>
+        {@render tableHeader()}
+        <Table.Body>
+          {#each { length: 4 }, row (row)}
+            <Table.Row>
+              {#each { length: 4 }, column (column)}
+                <Table.Cell><Skeleton class="h-5 w-24" /></Table.Cell>
+              {/each}
+              <Table.Cell><Skeleton class="size-8" /></Table.Cell>
+            </Table.Row>
+          {/each}
+        </Table.Body>
+      </Table.Root>
+    </LoadingSkeleton>
   {:else}
     <LoadedContent>
       {#if data.length === 0}
