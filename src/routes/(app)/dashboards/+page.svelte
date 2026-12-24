@@ -1,15 +1,26 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
-  import { Check, Ellipsis, LayoutDashboard, Pencil, Plus, Trash2, Type, X } from '@lucide/svelte';
+  import {
+    Check,
+    CircleAlert,
+    Ellipsis,
+    LayoutDashboard,
+    OctagonX,
+    Pencil,
+    Plus,
+    Trash2,
+    Type,
+    X,
+  } from '@lucide/svelte';
   import { beforeNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { Container, EmptyState, PageHeader } from '@openshock/svelte-core/components';
+  import { Container, EmptyState, PageError, PageHeader } from '@openshock/svelte-core/components';
   import { dialog } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
   import { cn } from '@openshock/svelte-core/utils';
-  import { buildCatalog } from '#lib/dashboards/catalog.js';
+  import { type CatalogShocker, buildCatalog, resolveSource } from '#lib/dashboards/catalog.js';
   import {
     type DashboardLayout,
     type Widget,
@@ -20,6 +31,7 @@
     layoutsEqual,
     removeWidget,
   } from '#lib/dashboards/layout.js';
+  import { hasStarterContent, starterLayout } from '#lib/dashboards/starter.js';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
@@ -32,20 +44,27 @@
     refreshDashboards,
     saveDashboard,
   } from '#lib/state/dashboards-state.svelte.js';
-  import { ownHubs, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
-  import { liveConnections, registerHubShockers } from '#lib/state/live-control-state.svelte.js';
+  import { ownHubs, ownHubsStatus, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
+  import {
+    liveConnections,
+    registerHubShockers,
+    stopShockerLiveControl,
+  } from '#lib/state/live-control-state.svelte.js';
   import { refreshSharedHubs, sharedHubsState } from '#lib/state/shared-hubs-state.svelte.js';
+  import { announceStopAll } from '#lib/state/stop-all-state.svelte.js';
+  import { sendStop } from '#lib/signalr/send-control.js';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import DashboardGrid from './dashboard-grid.svelte';
-  import DialogDashboardName from './dialog-dashboard-name.svelte';
+  import DialogDashboardName, { type DashboardNameResult } from './dialog-dashboard-name.svelte';
   import DialogWidgetConfig, { type WidgetConfig } from './dialog-widget-config.svelte';
 
   registerBreadcrumbs(() => [{ label: m.dashboards_title() }]);
 
   let loading = $state(true);
 
-  onMount(async () => {
+  async function load() {
+    loading = true;
     const results = await Promise.allSettled([
       refreshDashboards(),
       refreshOwnHubs(),
@@ -54,7 +73,22 @@
     // Hub/share stores report their own errors; only the dashboard list is ours to surface.
     if (results[0].status === 'rejected') await handleApiError(results[0].reason);
     loading = false;
-  });
+  }
+  onMount(load);
+
+  // Without these lists, blocks can't tell "deleted" from "didn't load", and saving a block's
+  // configuration would drop the shockers that are merely unknown. So editing waits for them.
+  const incomplete = $derived(!loading && (!ownHubsStatus.loaded || !sharedHubsState.loaded));
+  let retrying = $state(false);
+
+  async function retryHubs() {
+    retrying = true;
+    await Promise.allSettled([
+      ownHubsStatus.loaded ? undefined : refreshOwnHubs(),
+      sharedHubsState.loaded ? undefined : refreshSharedHubs(),
+    ]);
+    retrying = false;
+  }
 
   const catalog = $derived(buildCatalog(ownHubs, sharedHubsState.value));
 
@@ -102,6 +136,26 @@
   const layout = $derived(editing && draft ? draft : (current?.layout ?? emptyLayout()));
   const dirty = $derived(editing && !!draft && !!current && !layoutsEqual(draft, current.layout));
 
+  /** Every shocker the current dashboard controls, once each. */
+  const dashboardShockers = $derived([
+    ...new Map(
+      layout.widgets
+        .flatMap((w): CatalogShocker[] => resolveSource(w.source, catalog).shockers)
+        .map((s) => [s.id, s])
+    ).values(),
+  ]);
+
+  function stopAll() {
+    for (const s of dashboardShockers) stopShockerLiveControl(s.hubId, s.id);
+    // Known-paused shockers would only be refused, but that may be out of date; try them last.
+    const ids = [...dashboardShockers]
+      .sort((a, b) => Number(a.isPaused) - Number(b.isPaused))
+      .map((s) => s.id);
+    if (!sendStop(ids)) return;
+    announceStopAll();
+    toast.success(m.dashboards_stop_all_sent());
+  }
+
   function select(id: string) {
     if (editing) return;
     goto(resolve(`dashboards?d=${id}`), { replace: true, reset: false });
@@ -116,6 +170,19 @@
   function stopEditing() {
     editing = false;
     draft = null;
+  }
+
+  async function cancelEditing() {
+    if (dirty) {
+      const result = await dialog.confirm({
+        title: m.dashboards_discard_title(),
+        desc: m.dashboards_discard_desc(),
+        confirmButtonText: m.dashboards_discard_confirm(),
+        cancelButtonText: m.dashboards_discard_keep(),
+      });
+      if (!result.confirmed) return;
+    }
+    stopEditing();
   }
 
   async function save() {
@@ -143,10 +210,17 @@
 
   // ---- Dashboards --------------------------------------------------------------------------
 
-  function askName(title: string, confirmText: string, initialName: string) {
-    return dialog.createDialog<string | undefined>((resolve) => ({
+  function askName(title: string, confirmText: string, initialName: string, offerStarter = false) {
+    return dialog.createDialog<DashboardNameResult | undefined>((resolve) => ({
       content: DialogDashboardName,
-      props: { title, confirmText, initialName, resolve, close: () => resolve(undefined) },
+      props: {
+        title,
+        confirmText,
+        initialName,
+        offerStarter,
+        resolve,
+        close: () => resolve(undefined),
+      },
       resolve,
     }));
   }
@@ -156,17 +230,22 @@
       toast.error(m.dashboards_limit_reached({ max: MAX_DASHBOARDS }));
       return;
     }
-    const name = await askName(
+    const result = await askName(
       m.dashboards_name_dialog_create_title(),
       m.common_create(),
-      dashboards.length === 0 ? m.dashboards_default_name() : ''
+      dashboards.length === 0 ? m.dashboards_default_name() : '',
+      hasStarterContent(catalog)
     );
-    if (!name) return;
+    if (!result) return;
     try {
-      const created = await createDashboard(name, emptyLayout());
+      const created = await createDashboard(
+        result.name,
+        result.starter ? starterLayout(catalog) : emptyLayout()
+      );
       toast.success(m.dashboards_toast_created());
       await goto(resolve(`dashboards?d=${created.id}`), { replace: true, reset: false });
-      startEditing();
+      // A starter dashboard is ready to use; an empty one needs blocks first.
+      if (!result.starter && !incomplete) startEditing();
     } catch (error) {
       await handleApiError(error);
     }
@@ -174,12 +253,13 @@
 
   async function rename() {
     if (!current) return;
-    const name = await askName(
+    const result = await askName(
       m.dashboards_name_dialog_rename_title(),
       m.common_save(),
       current.name
     );
-    if (!name || name === current.name) return;
+    if (!result || result.name === current.name) return;
+    const { name } = result;
     try {
       // Only the name changes; an in-progress layout draft stays a draft.
       await saveDashboard(current.id, name, current.layout);
@@ -265,7 +345,7 @@
             <Plus class="size-4" />
             {m.dashboards_add_block()}
           </Button>
-          <Button variant="ghost" size="sm" onclick={stopEditing} disabled={saving}>
+          <Button variant="ghost" size="sm" onclick={cancelEditing} disabled={saving}>
             <X class="size-4" />
             {m.common_cancel()}
           </Button>
@@ -274,7 +354,7 @@
             {saving ? m.common_saving() : m.common_save()}
           </Button>
         {:else}
-          <Button variant="secondary" size="sm" onclick={startEditing}>
+          <Button variant="secondary" size="sm" onclick={startEditing} disabled={incomplete}>
             <Pencil class="size-4" />
             {m.dashboards_edit_layout()}
           </Button>
@@ -305,6 +385,8 @@
 
   {#if loading}
     <ShockerGridSkeleton />
+  {:else if !dashboardsState.loaded}
+    <PageError message={m.dashboards_load_failed()} onRetry={load} />
   {:else}
     <LoadedContent>
       {#if !current}
@@ -350,6 +432,19 @@
           </Button>
         </div>
 
+        {#if incomplete}
+          <div
+            class="border-destructive/40 bg-destructive/10 flex w-full flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
+            role="alert"
+          >
+            <CircleAlert class="text-destructive size-4 shrink-0" />
+            <span class="min-w-0 flex-1">{m.dashboards_incomplete()}</span>
+            <Button variant="outline" size="sm" onclick={retryHubs} disabled={retrying}>
+              {m.common_retry()}
+            </Button>
+          </div>
+        {/if}
+
         {#if editing}
           <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
             {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
@@ -362,7 +457,7 @@
             title={m.dashboards_empty_layout_title()}
             description={m.dashboards_empty_layout_desc()}
           >
-            <Button size="lg" onclick={addBlock}>
+            <Button size="lg" onclick={addBlock} disabled={incomplete}>
               <Plus class="size-4" />
               {m.dashboards_add_block()}
             </Button>
@@ -372,11 +467,26 @@
             widgets={layout.widgets}
             {catalog}
             {editing}
+            {incomplete}
             bind:narrow
             onchange={onGridChange}
             onConfigure={configureBlock}
             onRemove={removeBlock}
           />
+          {#if !editing && dashboardShockers.length > 0}
+            <!-- Stays in view however long the dashboard is. -->
+            <div class="pointer-events-none sticky bottom-4 z-40 flex justify-center">
+              <Button
+                size="lg"
+                class="bg-destructive hover:bg-destructive/90 pointer-events-auto h-11 px-5 text-white shadow-lg"
+                title={m.dashboards_stop_all_desc()}
+                onclick={stopAll}
+              >
+                <OctagonX class="size-5" />
+                {m.dashboards_stop_all()}
+              </Button>
+            </div>
+          {/if}
         {/if}
       {/if}
     </LoadedContent>

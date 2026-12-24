@@ -114,6 +114,8 @@ export interface ResolvedSource {
   name: string | null;
   /** True when the source no longer exists (shocker deleted, share revoked, hub removed). */
   missing: boolean;
+  /** How many of a group's shockers no longer exist. The rest of the group keeps working. */
+  missingCount: number;
 }
 
 export function resolveSource(source: WidgetSource, catalog: ShockerCatalog): ResolvedSource {
@@ -123,15 +125,30 @@ export function resolveSource(source: WidgetSource, catalog: ShockerCatalog): Re
   switch (source.kind) {
     case 'shocker': {
       const shocker = catalog.shockers.get(source.shockerId);
-      return { shockers: shocker ? [shocker] : [], name: shocker?.name ?? null, missing: !shocker };
+      return {
+        shockers: shocker ? [shocker] : [],
+        name: shocker?.name ?? null,
+        missing: !shocker,
+        missingCount: 0,
+      };
     }
     case 'group': {
       const shockers = pick(source.shockerIds);
-      return { shockers, name: null, missing: shockers.length === 0 };
+      return {
+        shockers,
+        name: null,
+        missing: shockers.length === 0,
+        missingCount: source.shockerIds.length - shockers.length,
+      };
     }
     case 'hub': {
       const hub = catalog.hubs.get(source.hubId);
-      return { shockers: hub ? pick(hub.shockerIds) : [], name: hub?.name ?? null, missing: !hub };
+      return {
+        shockers: hub ? pick(hub.shockerIds) : [],
+        name: hub?.name ?? null,
+        missing: !hub,
+        missingCount: 0,
+      };
     }
     case 'owner': {
       const owner = catalog.owners.get(source.ownerId);
@@ -139,6 +156,7 @@ export function resolveSource(source: WidgetSource, catalog: ShockerCatalog): Re
         shockers: owner ? pick(owner.shockerIds) : [],
         name: owner?.name ?? null,
         missing: !owner,
+        missingCount: 0,
       };
     }
   }

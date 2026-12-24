@@ -17,14 +17,29 @@
     isPaused: boolean;
     limits?: { intensity?: number | null; duration?: number | null };
     permissions?: { vibrate?: boolean; sound?: boolean; shock?: boolean };
-    ctrl: (id: string, type: ControlType, intensity: number, durationSeconds: number) => void;
+    ctrl: (
+      id: string,
+      type: ControlType,
+      intensity: number,
+      durationSeconds: number
+    ) => boolean | void;
     disabled?: boolean;
+    intensity?: number;
+    /** Seconds. */
+    duration?: number;
   }
 
-  let { id, isPaused, limits, permissions, ctrl, disabled }: Props = $props();
+  let {
+    id,
+    isPaused,
+    limits,
+    permissions,
+    ctrl,
+    disabled,
+    intensity = $bindable(ControlIntensityDefault),
+    duration = $bindable(ControlDurationDefault),
+  }: Props = $props();
 
-  let intensity = $state(ControlIntensityDefault);
-  let duration = $state(ControlDurationDefault);
   const { active } = useShockerEvents(() => id);
 
   const maxIntensity = $derived(limits?.intensity ?? ControlIntensityProps.max);
@@ -47,7 +62,7 @@
   );
 
   function handleCtrl(type: ControlType) {
-    ctrl(id, type, clampedIntensity, clampedDuration);
+    return ctrl(id, type, clampedIntensity, clampedDuration);
   }
 </script>
 

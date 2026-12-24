@@ -5,6 +5,7 @@
   import { cn } from '@openshock/svelte-core/utils';
   import CombinedControlModule from '#lib/components/ControlModules/CombinedControlModule.svelte';
   import { type ShockerCatalog, resolveSource } from '#lib/dashboards/catalog.js';
+  import { controlKey } from '#lib/dashboards/control-memory.js';
   import type { Widget } from '#lib/dashboards/layout.js';
   import DashboardShockerCard from './dashboard-shocker-card.svelte';
 
@@ -12,6 +13,8 @@
     widget: Widget;
     catalog: ShockerCatalog;
     editing: boolean;
+    /** Hubs or shares failed to load, so a missing source may well still exist. */
+    incomplete: boolean;
     /** Whether blocks can be dragged (false on narrow screens). */
     draggable: boolean;
     onDragStart?: (event: PointerEvent) => void;
@@ -24,6 +27,7 @@
     widget,
     catalog,
     editing,
+    incomplete,
     draggable,
     onDragStart,
     onResizeStart,
@@ -106,15 +110,20 @@
         class="text-muted-foreground flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-sm"
       >
         <CircleAlert class="size-6" />
-        <p>{m.dashboards_block_missing()}</p>
+        <p>{incomplete ? m.dashboards_block_unavailable() : m.dashboards_block_missing()}</p>
       </div>
     {:else if isSingle && resolved.shockers[0]}
-      <DashboardShockerCard
-        shocker={resolved.shockers[0]}
-        title={widget.title ?? undefined}
-        disabled={editing}
-        class="min-h-full w-full rounded-none border-0"
-      />
+      {@const shocker = resolved.shockers[0]}
+      <!-- Keyed: pointing the block at another shocker must not carry over the old one's values. -->
+      {#key shocker.id}
+        <DashboardShockerCard
+          {shocker}
+          memoryKey={controlKey(widget.id, shocker.id)}
+          title={widget.title ?? undefined}
+          disabled={editing}
+          class="min-h-full w-full rounded-none border-0"
+        />
+      {/key}
     {:else}
       {#if !editing}
         <div class="border-border/60 flex items-center gap-2 border-b px-3 py-2">
@@ -125,6 +134,17 @@
         </div>
       {/if}
 
+      {#if resolved.missingCount > 0}
+        <p
+          class="text-muted-foreground border-border/60 flex items-center gap-1.5 border-b px-3 py-1.5 text-xs"
+        >
+          <CircleAlert class="size-3.5 shrink-0" />
+          {incomplete
+            ? m.dashboards_group_unavailable({ count: resolved.missingCount })
+            : m.dashboards_group_missing({ count: resolved.missingCount })}
+        </p>
+      {/if}
+
       {#if resolved.shockers.length === 0}
         <p class="text-muted-foreground p-4 text-center text-sm">
           {m.dashboards_block_no_shockers()}
@@ -132,12 +152,21 @@
       {:else}
         <div class="flex flex-col gap-3 p-2">
           {#if showCombined}
-            <CombinedControlModule shockers={resolved.shockers} disabled={editing} />
+            <CombinedControlModule
+              shockers={resolved.shockers}
+              memoryKey={controlKey(widget.id)}
+              disabled={editing}
+            />
           {/if}
           {#if showIndividual}
             <div class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2">
               {#each resolved.shockers as shocker (shocker.id)}
-                <DashboardShockerCard {shocker} disabled={editing} class="w-full" />
+                <DashboardShockerCard
+                  {shocker}
+                  memoryKey={controlKey(widget.id, shocker.id)}
+                  disabled={editing}
+                  class="w-full"
+                />
               {/each}
             </div>
           {/if}

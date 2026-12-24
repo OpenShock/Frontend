@@ -17,10 +17,12 @@
   import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import type { TimeoutHandle } from '#lib/types/WAPI.js';
   import { cn } from '@openshock/svelte-core/utils';
-  import { onDestroy } from 'svelte';
+  import { stopAllState } from '#lib/state/stop-all-state.svelte.js';
+  import { onDestroy, untrack } from 'svelte';
 
   interface Props {
-    ctrl: (type: ControlType) => void;
+    /** Return `false` when the command couldn't be sent, so the button doesn't show it as running. */
+    ctrl: (type: ControlType) => boolean | void;
     duration: number;
     active?: ControlType | null;
     disabled?: boolean;
@@ -32,18 +34,24 @@
   let selfActive = $state<ControlType | null>(null);
   let timeoutHandle: TimeoutHandle | undefined;
   function trigger(type: ControlType) {
-    clearTimeout(timeoutHandle);
+    const stopping = type === selfActive;
+    if (ctrl(stopping ? ControlType.Stop : type) === false) return;
 
-    if (type === selfActive) {
-      type = ControlType.Stop;
+    clearTimeout(timeoutHandle);
+    if (stopping) {
       selfActive = null;
     } else {
       selfActive = type;
       timeoutHandle = setTimeout(() => (selfActive = null), duration * 1000);
     }
-
-    ctrl(type);
   }
+
+  const seenStops = untrack(() => stopAllState.count);
+  $effect(() => {
+    if (stopAllState.count === seenStops) return;
+    clearTimeout(timeoutHandle);
+    selfActive = null;
+  });
 
   onDestroy(() => clearTimeout(timeoutHandle));
 </script>
@@ -51,7 +59,8 @@
 <div>
   {#each Buttons as { type, Icon } (type)}
     {@const title = controlTypeLabel(type)}
-    {@const isDisabled = disabled || disabledControls[type]}
+    <!-- A running command can always be stopped, even if its shocker has become unavailable. -->
+    {@const isDisabled = type !== selfActive && (disabled || disabledControls[type])}
     <button
       class={cn(buttonClasses, {
         active: type === active || type === selfActive,

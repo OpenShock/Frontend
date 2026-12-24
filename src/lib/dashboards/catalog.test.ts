@@ -63,6 +63,12 @@ describe('buildCatalog / resolveSource', () => {
     expect(ids({ kind: 'owner', ownerId: 'owner-1' })).toEqual(['s3']);
   });
 
+  it('counts the shockers a group has lost', () => {
+    const group = (shockerIds: string[]) => resolveSource({ kind: 'group', shockerIds }, catalog);
+    expect(group(['s3', 'gone', 's1'])).toMatchObject({ missing: false, missingCount: 1 });
+    expect(group(['s1'])).toMatchObject({ missing: false, missingCount: 0 });
+  });
+
   it('flags sources that no longer exist', () => {
     expect(resolveSource({ kind: 'shocker', shockerId: 'gone' }, catalog).missing).toBe(true);
     expect(resolveSource({ kind: 'hub', hubId: 'gone' }, catalog).missing).toBe(true);

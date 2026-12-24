@@ -289,6 +289,20 @@ export async function setHubLiveControl(deviceId: string, isLive: boolean) {
   }
 }
 
+/** Ends live control of one shocker, sending a final zero so it stops right away. */
+export function stopShockerLiveControl(deviceId: string, shockerId: string) {
+  const conn = liveConnections.get(deviceId);
+  const state = conn?.shockers.get(shockerId);
+  if (!conn || !state?.isLive) return;
+
+  state.isDragging = false;
+  state.intensity = 0;
+  conn.sendFrame(shockerId, 0, state.type);
+  state.isLive = false;
+  const anyLive = [...conn.shockers.values()].some((s) => s.isLive);
+  if (!anyLive && conn.state !== LiveConnectionState.Disconnected) conn.disconnect();
+}
+
 export async function toggleShockerLiveControl(deviceId: string, shockerId: string) {
   ensureLiveConnection(deviceId);
   const conn = liveConnections.get(deviceId)!;

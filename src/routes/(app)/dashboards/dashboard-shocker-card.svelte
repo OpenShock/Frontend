@@ -8,21 +8,37 @@
   import ShockerPauseButton from '#lib/components/ControlModules/impl/ShockerPauseButton.svelte';
   import type { CatalogShocker } from '#lib/dashboards/catalog.js';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
-  import type { ControlType } from '#lib/signalr/models/ControlType.js';
-  import { serializeControlMessages } from '#lib/signalr/serializers/Control.js';
-  import { getConnection } from '#lib/signalr/user.svelte.js';
+  import { recallControl, rememberControl } from '#lib/dashboards/control-memory.js';
+  import { ControlType } from '#lib/signalr/models/ControlType.js';
+  import { useShockerEvents } from '#lib/hooks/shocker-events.svelte.js';
+  import {
+    canSendControls,
+    sendControls,
+    sendStop,
+    stopBeforePause,
+  } from '#lib/signalr/send-control.js';
   import { onlineHubs, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
   import { getLiveConnection, LiveConnectionState } from '#lib/state/live-control-state.svelte.js';
 
   interface Props {
     shocker: CatalogShocker;
+    /** Where this card's intensity and duration are remembered. */
+    memoryKey: string;
     /** Title shown instead of the shocker name (single-shocker blocks with a custom title). */
     title?: string;
     disabled?: boolean;
     class?: string;
   }
 
-  let { shocker, title, disabled = false, class: className }: Props = $props();
+  let { shocker, memoryKey, title, disabled = false, class: className }: Props = $props();
+
+  // svelte-ignore state_referenced_locally
+  const remembered = recallControl(memoryKey);
+  let intensity = $state(remembered.intensity);
+  let duration = $state(remembered.duration);
+  $effect(() => rememberControl(memoryKey, { intensity, duration }));
+
+  const events = useShockerEvents(() => shocker.id);
 
   const liveConn = $derived(getLiveConnection(shocker.hubId));
   const liveState = $derived(liveConn?.getShockerState(shocker.id));
@@ -39,8 +55,13 @@
   );
 
   function ctrl(id: string, type: ControlType, intensity: number, duration: number) {
-    const conn = getConnection();
-    if (conn) serializeControlMessages(conn, [{ id, type, intensity, duration }]);
+    if (type === ControlType.Stop) return sendStop([id]);
+    return sendControls([{ id, type, intensity, duration }]);
+  }
+
+  /** A paused shocker refuses even Stop, so end a running command while that's still possible. */
+  async function beforePause() {
+    if (events.active) await stopBeforePause(shocker.id);
   }
 
   async function resume() {
@@ -55,7 +76,7 @@
 
 {#snippet pauseButton()}
   {#if shocker.own}
-    <ShockerPauseButton shocker={shocker.own} />
+    <ShockerPauseButton shocker={shocker.own} {beforePause} />
   {/if}
 {/snippet}
 
@@ -95,7 +116,9 @@
       limits={shocker.limits}
       permissions={shocker.permissions}
       {ctrl}
-      {disabled}
+      disabled={disabled || !canSendControls()}
+      bind:intensity
+      bind:duration
     />
   {/if}
 </ShockerCard>

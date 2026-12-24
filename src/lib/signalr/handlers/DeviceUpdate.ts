@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { HubUpdateType, isHubUpdateType } from '#lib/signalr/models/HubUpdateType.js';
-import { notifyHubPaired, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
+import { notifyHubPaired, ownHubs, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
+import { refreshSharedHubs, sharedHubsState } from '#lib/state/shared-hubs-state.svelte.js';
 import { isString } from '@openshock/svelte-core/typeguards';
 import { toast } from 'svelte-sonner';
 
@@ -18,4 +19,8 @@ export function handleSignalrDeviceUpdate(deviceId: unknown, updateType: unknown
   }
 
   refreshOwnHubs();
+
+  // Also sent when someone changes a hub they share with us, e.g. pauses a shocker. Pages that never
+  // needed the shared list don't have to load it. The store reports its own errors.
+  if (sharedHubsState.loaded && !ownHubs.has(deviceId)) refreshSharedHubs().catch(() => {});
 }

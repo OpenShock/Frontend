@@ -16,6 +16,8 @@
     widgets: Widget[];
     catalog: ShockerCatalog;
     editing: boolean;
+    /** Hubs or shares failed to load, so a missing source may well still exist. */
+    incomplete?: boolean;
     /** Narrow screens render a single column and disable dragging; bindable so the page can explain. */
     narrow?: boolean;
     onchange: (widgets: Widget[]) => void;
@@ -27,6 +29,7 @@
     widgets,
     catalog,
     editing,
+    incomplete = false,
     narrow = $bindable(false),
     onchange,
     onConfigure,
@@ -184,6 +187,7 @@
           {widget}
           {catalog}
           {editing}
+          {incomplete}
           draggable={false}
           onConfigure={() => onConfigure(widget.id)}
           onRemove={() => onRemove(widget.id)}
@@ -230,6 +234,7 @@
             {widget}
             {catalog}
             {editing}
+            {incomplete}
             draggable
             onDragStart={(e) => startDrag(e, widget, 'move')}
             onResizeStart={(e) => startDrag(e, widget, 'resize')}

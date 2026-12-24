@@ -10,15 +10,18 @@
 
   interface Props {
     shocker: ShockerResponse;
+    /** Runs before the shocker is paused (not when resuming). */
+    beforePause?: () => Promise<void>;
   }
 
-  let { shocker }: Props = $props();
+  let { shocker, beforePause }: Props = $props();
 
   let pauseLoading = $state(false);
 
   async function togglePause() {
     pauseLoading = true;
     try {
+      if (!shocker.isPaused) await beforePause?.();
       const result = await shockerPauseShocker({
         path: { shockerId: shocker.id },
         body: { pause: !shocker.isPaused },
