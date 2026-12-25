@@ -289,6 +289,12 @@ export async function setHubLiveControl(deviceId: string, isLive: boolean) {
   }
 }
 
+/** Starts live control of one shocker, connecting its hub if needed. Does nothing when already live. */
+export async function startShockerLiveControl(deviceId: string, shockerId: string) {
+  if (liveConnections.get(deviceId)?.shockers.get(shockerId)?.isLive) return;
+  await toggleShockerLiveControl(deviceId, shockerId);
+}
+
 /** Ends live control of one shocker, sending a final zero so it stops right away. */
 export function stopShockerLiveControl(deviceId: string, shockerId: string) {
   const conn = liveConnections.get(deviceId);

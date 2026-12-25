@@ -6,14 +6,17 @@
     type GridRect,
     type Widget,
     clampRect,
+    fitHeights,
     layoutHeight,
     placeWidget,
-    readingOrder,
   } from '#lib/dashboards/layout.js';
+  import { SvelteMap } from 'svelte/reactivity';
   import DashboardWidget from './dashboard-widget.svelte';
 
   interface Props {
     widgets: Widget[];
+    /** The same blocks in the order of the single-column view. */
+    narrowWidgets: Widget[];
     catalog: ShockerCatalog;
     editing: boolean;
     /** Hubs or shares failed to load, so a missing source may well still exist. */
@@ -21,17 +24,22 @@
     /** Narrow screens render a single column and disable dragging; bindable so the page can explain. */
     narrow?: boolean;
     onchange: (widgets: Widget[]) => void;
+    onMoveNarrow: (id: string, direction: -1 | 1) => void;
+    onDuplicate: (id: string) => void;
     onConfigure: (id: string) => void;
     onRemove: (id: string) => void;
   }
 
   let {
-    widgets,
+    widgets: stored,
+    narrowWidgets,
     catalog,
     editing,
     incomplete = false,
     narrow = $bindable(false),
     onchange,
+    onMoveNarrow,
+    onDuplicate,
     onConfigure,
     onRemove,
   }: Props = $props();
@@ -51,6 +59,12 @@
 
   const pitchX = $derived((width + GAP) / GRID_COLUMNS);
   const pitchY = ROW_HEIGHT + GAP;
+
+  /** Rows each block needs to show its controls without scrolling, as far as measured. */
+  const neededRows = new SvelteMap<string, number>();
+  // How much a control needs depends on the width and on things like wrapping names, so a block that
+  // is only just too short is shown a row taller instead of scrolling by a few pixels.
+  const widgets = $derived(fitHeights(stored, neededRows));
 
   interface DragState {
     id: string;
@@ -86,16 +100,59 @@
     return `left:${px.left}px;top:${px.top}px;width:${px.width}px;height:${px.height}px`;
   }
 
-  function relativePointer(event: PointerEvent) {
+  /** The pointer relative to the grid, which moves when the page scrolls. */
+  function relativePointer() {
     const rect = container!.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    return { x: pointer.x - rect.left, y: pointer.y - rect.top };
+  }
+
+  // ---- Scrolling while dragging -------------------------------------------------------------
+
+  /** Distance from the edge of the scroll area where it starts to scroll, and its top speed. */
+  const SCROLL_EDGE = 72;
+  const SCROLL_SPEED = 14;
+  let pointer = { x: 0, y: 0 };
+
+  function scrollParent(element: HTMLElement): HTMLElement {
+    for (let el = element.parentElement; el; el = el.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+    }
+    return document.documentElement;
+  }
+
+  function startAutoScroll() {
+    const scroller = scrollParent(container!);
+    const step = () => {
+      if (!drag) return;
+      const { top, bottom } = scroller.getBoundingClientRect();
+      // 0 outside the edge zones, up to 1 at the edge itself.
+      const up = Math.min(Math.max((top + SCROLL_EDGE - pointer.y) / SCROLL_EDGE, 0), 1);
+      const down = Math.min(Math.max((pointer.y - bottom + SCROLL_EDGE) / SCROLL_EDGE, 0), 1);
+      const before = scroller.scrollTop;
+      if (up || down) scroller.scrollTop += Math.round((down - up) * SCROLL_SPEED);
+      if (scroller.scrollTop !== before) updateDrag();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function nudge(widget: Widget, delta: GridRect) {
+    onchange(
+      placeWidget(widgets, widget.id, {
+        x: widget.x + delta.x,
+        y: widget.y + delta.y,
+        w: widget.w + delta.w,
+        h: widget.h + delta.h,
+      })
+    );
   }
 
   function startDrag(event: PointerEvent, widget: Widget, mode: DragState['mode']) {
     if (event.button !== 0 || !container || narrow) return;
     event.preventDefault();
     event.stopPropagation();
-    const { x, y } = relativePointer(event);
+    pointer = { x: event.clientX, y: event.clientY };
+    const { x, y } = relativePointer();
     const origin = { x: widget.x, y: widget.y, w: widget.w, h: widget.h };
     drag = {
       id: widget.id,
@@ -109,11 +166,18 @@
       target: origin,
       preview: widgets,
     };
+    startAutoScroll();
   }
 
   function onPointerMove(event: PointerEvent) {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const { x, y } = relativePointer(event);
+    pointer = { x: event.clientX, y: event.clientY };
+    updateDrag();
+  }
+
+  function updateDrag() {
+    if (!drag) return;
+    const { x, y } = relativePointer();
     drag.dx = x - drag.startX;
     drag.dy = y - drag.startY;
 
@@ -182,13 +246,16 @@
 <div bind:this={container} bind:clientWidth={width} class="w-full">
   {#if narrow}
     <div class="flex flex-col gap-3">
-      {#each readingOrder(widgets) as widget (widget.id)}
+      {#each narrowWidgets as widget, i (widget.id)}
         <DashboardWidget
           {widget}
           {catalog}
           {editing}
           {incomplete}
           draggable={false}
+          onMoveUp={i > 0 ? () => onMoveNarrow(widget.id, -1) : undefined}
+          onMoveDown={i < narrowWidgets.length - 1 ? () => onMoveNarrow(widget.id, 1) : undefined}
+          onDuplicate={() => onDuplicate(widget.id)}
           onConfigure={() => onConfigure(widget.id)}
           onRemove={() => onRemove(widget.id)}
         />
@@ -229,6 +296,7 @@
               : 'z-10 transition-[left,top,width,height] duration-150 ease-out'
           )}
           style={boxStyle(widget)}
+          data-widget-id={widget.id}
         >
           <DashboardWidget
             {widget}
@@ -238,6 +306,9 @@
             draggable
             onDragStart={(e) => startDrag(e, widget, 'move')}
             onResizeStart={(e) => startDrag(e, widget, 'resize')}
+            onNudge={(delta) => nudge(widget, delta)}
+            onNeededHeight={(px) => neededRows.set(widget.id, Math.ceil((px + GAP) / pitchY))}
+            onDuplicate={() => onDuplicate(widget.id)}
             onConfigure={() => onConfigure(widget.id)}
             onRemove={() => onRemove(widget.id)}
           />

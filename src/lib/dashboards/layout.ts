@@ -6,15 +6,19 @@
  * page) and implements the snap-grid behaviour used while dragging and resizing blocks.
  */
 
+import { type Preset, parsePresets } from './presets';
+
 export const GRID_COLUMNS = 12;
 export const LAYOUT_VERSION = 1;
 
-/** What a block controls. Hub and owner sources are dynamic: new shockers show up automatically. */
+/** Which shockers a block is about. All but `shocker` and `group` pick up new shockers by themselves. */
 export type WidgetSource =
   | { kind: 'shocker'; shockerId: string }
   | { kind: 'group'; shockerIds: string[] }
   | { kind: 'hub'; hubId: string }
-  | { kind: 'owner'; ownerId: string };
+  | { kind: 'owner'; ownerId: string }
+  /** Every shocker the user owns. */
+  | { kind: 'own' };
 
 export type WidgetSourceKind = WidgetSource['kind'];
 
@@ -25,6 +29,14 @@ export type WidgetSourceKind = WidgetSource['kind'];
  * - `both`: the combined control above the individual cards
  */
 export type WidgetMode = 'individual' | 'combined' | 'both';
+
+/**
+ * What a block shows:
+ * - `control`: sliders and buttons, arranged according to the mode
+ * - `presets`: buttons that send fixed commands
+ * - `logs` / `stats`: recent activity and totals, only available for the user's own shockers
+ */
+export type WidgetView = 'control' | 'presets' | 'logs' | 'stats';
 
 export interface GridRect {
   x: number;
@@ -37,12 +49,20 @@ export interface Widget extends GridRect {
   id: string;
   title: string | null;
   source: WidgetSource;
+  view: WidgetView;
   mode: WidgetMode;
+  /** Only used by the `presets` view. */
+  presets: Preset[];
 }
 
 export interface DashboardLayout {
   version: typeof LAYOUT_VERSION;
   widgets: Widget[];
+  /**
+   * Block ids in the order of the single-column view, once the user has changed it there. Kept apart
+   * from the grid so reordering on a phone doesn't rearrange the desktop.
+   */
+  narrowOrder?: string[];
 }
 
 export const MIN_WIDGET_W = 2;
@@ -61,16 +81,20 @@ export function isMultiSource(source: WidgetSource): boolean {
 /** A sensible starting size for a new block, so its controls fit without scrolling. */
 export function defaultWidgetSize(
   source: WidgetSource,
-  mode: WidgetMode
+  mode: WidgetMode,
+  view: WidgetView = 'control'
 ): { w: number; h: number } {
-  if (!isMultiSource(source)) return { w: 3, h: 7 };
+  if (view === 'presets') return { w: 4, h: 4 };
+  if (view === 'logs') return { w: 6, h: 8 };
+  if (view === 'stats') return { w: 4, h: 6 };
+  if (!isMultiSource(source)) return { w: 3, h: 6 };
   switch (mode) {
     case 'combined':
-      return { w: 4, h: 8 };
+      return { w: 4, h: 6 };
     case 'individual':
-      return { w: 6, h: 8 };
+      return { w: 6, h: 7 };
     case 'both':
-      return { w: 6, h: 14 };
+      return { w: 6, h: 11 };
   }
 }
 
@@ -104,6 +128,8 @@ function parseSource(raw: unknown): WidgetSource | null {
       return isNonEmptyString(raw.hubId) ? { kind: 'hub', hubId: raw.hubId } : null;
     case 'owner':
       return isNonEmptyString(raw.ownerId) ? { kind: 'owner', ownerId: raw.ownerId } : null;
+    case 'own':
+      return { kind: 'own' };
     default:
       return null;
   }
@@ -111,6 +137,10 @@ function parseSource(raw: unknown): WidgetSource | null {
 
 function parseMode(raw: unknown): WidgetMode {
   return raw === 'individual' || raw === 'combined' || raw === 'both' ? raw : 'individual';
+}
+
+function parseView(raw: unknown): WidgetView {
+  return raw === 'presets' || raw === 'logs' || raw === 'stats' ? raw : 'control';
 }
 
 /** Keeps a rect inside the grid and above the minimum size. */
@@ -127,7 +157,8 @@ function parseWidget(raw: unknown): Widget | null {
   const source = parseSource(raw.source);
   if (!source) return null;
   const mode = parseMode(raw.mode);
-  const size = defaultWidgetSize(source, mode);
+  const view = parseView(raw.view);
+  const size = defaultWidgetSize(source, mode, view);
   const rect = clampRect({
     x: toInt(raw.x, 0),
     y: toInt(raw.y, 0),
@@ -138,7 +169,9 @@ function parseWidget(raw: unknown): Widget | null {
     id: isNonEmptyString(raw.id) ? raw.id : crypto.randomUUID(),
     title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : null,
     source,
+    view,
     mode,
+    presets: parsePresets(raw.presets),
     ...rect,
   };
 }
@@ -164,27 +197,37 @@ export function parseLayout(json: string | null | undefined): DashboardLayout {
     widgets.push(widget);
   }
   // Stored positions may overlap (hand edits, older versions); settle them once on load.
-  return { version: LAYOUT_VERSION, widgets: compact(widgets) };
+  const layout: DashboardLayout = { version: LAYOUT_VERSION, widgets: compact(widgets) };
+  if (Array.isArray(raw.narrowOrder)) {
+    const order = [...new Set(raw.narrowOrder.filter(isNonEmptyString))].filter((id) =>
+      seen.has(id)
+    );
+    if (order.length > 0) layout.narrowOrder = order;
+  }
+  return layout;
 }
 
 export function serializeLayout(layout: DashboardLayout): string {
   return JSON.stringify({
     version: LAYOUT_VERSION,
-    widgets: layout.widgets.map(({ id, title, source, mode, x, y, w, h }) => ({
+    widgets: layout.widgets.map(({ id, title, source, view, mode, presets, x, y, w, h }) => ({
       id,
       title,
       source,
+      view,
       mode,
+      presets: view === 'presets' ? presets : undefined,
       x,
       y,
       w,
       h,
     })),
+    narrowOrder: layout.narrowOrder,
   });
 }
 
 export function cloneLayout(layout: DashboardLayout): DashboardLayout {
-  return JSON.parse(serializeLayout(layout)) as DashboardLayout;
+  return parseLayout(serializeLayout(layout));
 }
 
 export function layoutsEqual(a: DashboardLayout, b: DashboardLayout): boolean {
@@ -253,6 +296,15 @@ export function compact<T extends GridRect & { id: string }>(
   return items.map((i) => byId.get(i.id)!);
 }
 
+/** Makes blocks that are at most one row too short for their content that row taller. */
+export function fitHeights<T extends GridRect & { id: string }>(
+  items: readonly T[],
+  neededRows: ReadonlyMap<string, number>
+): T[] {
+  const fitted = items.map((i) => (neededRows.get(i.id) === i.h + 1 ? { ...i, h: i.h + 1 } : i));
+  return fitted.some((f, index) => f !== items[index]) ? compact(fitted) : [...items];
+}
+
 /** Moves/resizes one block to `rect` and settles the rest around it. */
 export function placeWidget<T extends GridRect & { id: string }>(
   items: readonly T[],
@@ -265,12 +317,28 @@ export function placeWidget<T extends GridRect & { id: string }>(
   return compact(next, id, !!origin && target.y > origin.y);
 }
 
-/** Adds a block below everything else. */
+/** The topmost, then leftmost, place where a block of this size fits without moving anything. */
+export function findFreeSpot(
+  size: { w: number; h: number },
+  items: readonly GridRect[]
+): { x: number; y: number } {
+  // A free spot always starts at the top or right below another block.
+  const rows = [...new Set([0, ...items.map((i) => i.y + i.h)])].sort((a, b) => a - b);
+  for (const y of rows) {
+    for (let x = 0; x + size.w <= GRID_COLUMNS; x++) {
+      if (!items.some((i) => rectsOverlap({ x, y, ...size }, i))) return { x, y };
+    }
+  }
+  return { x: 0, y: layoutHeight(items) };
+}
+
+/** Adds a block in the first free spot. */
 export function appendWidget(
   layout: DashboardLayout,
   widget: Omit<Widget, 'x' | 'y'>
 ): DashboardLayout {
-  const rect = clampRect({ x: 0, y: layoutHeight(layout.widgets), w: widget.w, h: widget.h });
+  const size = clampRect({ x: 0, y: 0, w: widget.w, h: widget.h });
+  const rect = { ...size, ...findFreeSpot({ w: size.w, h: size.h }, layout.widgets) };
   return {
     ...layout,
     widgets: compact([...layout.widgets, { ...widget, ...rect }]),
@@ -278,10 +346,52 @@ export function appendWidget(
 }
 
 export function removeWidget(layout: DashboardLayout, id: string): DashboardLayout {
-  return { ...layout, widgets: compact(layout.widgets.filter((w) => w.id !== id)) };
+  return {
+    ...layout,
+    widgets: compact(layout.widgets.filter((w) => w.id !== id)),
+    narrowOrder: layout.narrowOrder?.filter((other) => other !== id),
+  };
 }
 
-/** Reading order (top-to-bottom, left-to-right), used for the single-column mobile view. */
+/** Adds a copy of a block, in the first free spot. */
+export function duplicateWidget(layout: DashboardLayout, id: string, newId: string) {
+  const widget = layout.widgets.find((w) => w.id === id);
+  return widget ? appendWidget(layout, { ...widget, id: newId }) : layout;
+}
+
+/** The same layout with new block ids, so a copied dashboard doesn't share anything with its source. */
+export function withNewIds(layout: DashboardLayout): DashboardLayout {
+  const ids = new Map(layout.widgets.map((w) => [w.id, crypto.randomUUID() as string]));
+  return {
+    ...layout,
+    widgets: layout.widgets.map((w) => ({ ...w, id: ids.get(w.id)! })),
+    narrowOrder: layout.narrowOrder?.flatMap((id) => ids.get(id) ?? []),
+  };
+}
+
+/** Reading order (top-to-bottom, left-to-right). */
 export function readingOrder<T extends GridRect>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+/** Blocks for the single-column view: the user's own order first, then the rest in reading order. */
+export function narrowWidgets(layout: DashboardLayout): Widget[] {
+  const byId = new Map(layout.widgets.map((w) => [w.id, w]));
+  const ordered = (layout.narrowOrder ?? []).flatMap((id) => byId.get(id) ?? []);
+  const known = new Set(ordered.map((w) => w.id));
+  return [...ordered, ...readingOrder(layout.widgets).filter((w) => !known.has(w.id))];
+}
+
+/** Moves a block one place up or down in the single-column view, leaving the grid as it is. */
+export function moveInNarrowOrder(
+  layout: DashboardLayout,
+  id: string,
+  direction: -1 | 1
+): DashboardLayout {
+  const order = narrowWidgets(layout).map((w) => w.id);
+  const from = order.indexOf(id);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= order.length) return layout;
+  [order[from], order[to]] = [order[to], order[from]];
+  return { ...layout, narrowOrder: order };
 }

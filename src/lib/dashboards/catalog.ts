@@ -123,6 +123,13 @@ export function resolveSource(source: WidgetSource, catalog: ShockerCatalog): Re
     ids.map((id) => catalog.shockers.get(id)).filter((s): s is CatalogShocker => !!s);
 
   switch (source.kind) {
+    case 'own':
+      return {
+        shockers: [...catalog.shockers.values()].filter((s) => !s.owner),
+        name: null,
+        missing: false,
+        missingCount: 0,
+      };
     case 'shocker': {
       const shocker = catalog.shockers.get(source.shockerId);
       return {
@@ -160,6 +167,11 @@ export function resolveSource(source: WidgetSource, catalog: ShockerCatalog): Re
       };
     }
   }
+}
+
+/** Own shockers allow live control unless denied; shared ones only when it was granted. */
+export function allowsLive(shocker: CatalogShocker): boolean {
+  return shocker.owner ? !!shocker.permissions.live : shocker.permissions.live !== false;
 }
 
 /** Clamps a combined command to one shocker's limits. Durations are in seconds. */

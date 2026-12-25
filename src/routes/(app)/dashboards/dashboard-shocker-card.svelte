@@ -108,6 +108,7 @@
       {liveState}
       connection={liveConn}
       maxIntensity={shocker.limits.intensity}
+      compact
     />
   {:else}
     <ClassicControlModule

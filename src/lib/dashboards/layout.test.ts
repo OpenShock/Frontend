@@ -5,13 +5,19 @@ import {
   appendWidget,
   clampRect,
   compact,
+  duplicateWidget,
   emptyLayout,
+  findFreeSpot,
+  fitHeights,
   layoutsEqual,
+  moveInNarrowOrder,
+  narrowWidgets,
   parseLayout,
   placeWidget,
   rectsOverlap,
   removeWidget,
   serializeLayout,
+  withNewIds,
 } from './layout';
 
 function widget(id: string, x: number, y: number, w: number, h: number): Widget {
@@ -23,7 +29,9 @@ function widget(id: string, x: number, y: number, w: number, h: number): Widget 
     h,
     title: null,
     source: { kind: 'shocker', shockerId: id },
+    view: 'control',
     mode: 'individual',
+    presets: [],
   };
 }
 
@@ -169,10 +177,102 @@ describe('append/remove', () => {
       h: 6,
       title: null,
       source: { kind: 'shocker', shockerId: 'b' },
+      view: 'control',
       mode: 'individual',
+      presets: [],
     });
     expect(pos(layout.widgets).b).toEqual([0, 4, 3, 6]);
     layout = removeWidget(layout, 'a');
     expect(pos(layout.widgets).b).toEqual([0, 0, 3, 6]);
+  });
+});
+
+describe('block views', () => {
+  const parseOne = (raw: object) =>
+    parseLayout(JSON.stringify({ widgets: [{ source: { kind: 'own' }, ...raw }] })).widgets[0];
+
+  it('treats blocks without a known view as controls', () => {
+    expect(parseOne({}).view).toBe('control');
+    expect(parseOne({ view: 'nonsense' }).view).toBe('control');
+    expect(parseOne({ view: 'stats' })).toMatchObject({ view: 'stats', w: 4, h: 6 });
+  });
+
+  it('keeps valid presets, in range, through a save', () => {
+    const block = parseOne({
+      view: 'presets',
+      presets: [
+        { type: 'Vibrate', intensity: 500, duration: 0, name: ' Hi ' },
+        { type: 'Stop' },
+        null,
+      ],
+    });
+    expect(block.presets).toEqual([{ type: 'Vibrate', intensity: 100, duration: 0.3, name: 'Hi' }]);
+    const saved = parseLayout(serializeLayout({ version: 1, widgets: [block] }));
+    expect(saved.widgets[0].presets).toEqual(block.presets);
+  });
+});
+
+describe('placing and copying', () => {
+  it('puts new blocks into the topmost gap that fits', () => {
+    const items = [widget('a', 0, 0, 6, 8), widget('b', 6, 0, 3, 4)];
+    expect(findFreeSpot({ w: 3, h: 8 }, items)).toEqual({ x: 9, y: 0 });
+    expect(findFreeSpot({ w: 6, h: 3 }, items)).toEqual({ x: 6, y: 4 });
+    expect(findFreeSpot({ w: 12, h: 3 }, items)).toEqual({ x: 0, y: 8 });
+  });
+
+  it('copies a block without moving the others', () => {
+    const layout = duplicateWidget({ version: 1, widgets: [widget('a', 0, 0, 4, 5)] }, 'a', 'c');
+    expect(pos(layout.widgets)).toEqual({ a: [0, 0, 4, 5], c: [4, 0, 4, 5] });
+  });
+
+  it('gives a copied dashboard its own ids and keeps the order', () => {
+    const layout = {
+      version: 1 as const,
+      widgets: [widget('a', 0, 0, 4, 5), widget('b', 4, 0, 4, 5)],
+      narrowOrder: ['b', 'a'],
+    };
+    const copy = withNewIds(layout);
+    expect(copy.widgets.some((w) => ['a', 'b'].includes(w.id))).toBe(false);
+    expect(narrowWidgets(copy).map((w) => w.x)).toEqual([4, 0]);
+  });
+});
+
+describe('single-column order', () => {
+  const layout = {
+    version: 1 as const,
+    widgets: [widget('a', 0, 0, 4, 5), widget('b', 4, 0, 4, 5), widget('c', 0, 5, 4, 5)],
+  };
+  const ids = (l: Parameters<typeof narrowWidgets>[0]) => narrowWidgets(l).map((w) => w.id);
+
+  it('follows the grid until it is changed, and never changes the grid', () => {
+    expect(ids(layout)).toEqual(['a', 'b', 'c']);
+    const moved = moveInNarrowOrder(layout, 'c', -1);
+    expect(ids(moved)).toEqual(['a', 'c', 'b']);
+    expect(moved.widgets).toBe(layout.widgets);
+    expect(moveInNarrowOrder(layout, 'a', -1)).toBe(layout);
+  });
+
+  it('survives saving, removing and adding blocks', () => {
+    let moved = parseLayout(serializeLayout(moveInNarrowOrder(layout, 'a', 1)));
+    expect(ids(moved)).toEqual(['b', 'a', 'c']);
+    moved = appendWidget(removeWidget(moved, 'a'), widget('d', 0, 0, 3, 3));
+    expect(ids(moved)).toEqual(['b', 'c', 'd']);
+  });
+});
+
+describe('fitHeights', () => {
+  const items = [widget('a', 0, 0, 4, 6), widget('b', 0, 6, 4, 5)];
+
+  it('adds a missing row and moves what is below', () => {
+    const fitted = fitHeights(items, new Map([['a', 7]]));
+    expect(pos(fitted)).toEqual({ a: [0, 0, 4, 7], b: [0, 7, 4, 5] });
+  });
+
+  it('leaves blocks alone that fit or were made much smaller on purpose', () => {
+    const needed = new Map([
+      ['a', 6],
+      ['b', 9],
+    ]);
+    expect(fitHeights(items, needed)).toEqual(items);
   });
 });

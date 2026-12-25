@@ -4,12 +4,21 @@
     Check,
     CircleAlert,
     Ellipsis,
+    ArrowLeft,
+    ArrowRight,
+    Copy,
+    Download,
     LayoutDashboard,
+    Maximize,
+    Minimize,
     OctagonX,
     Pencil,
     Plus,
+    Redo2,
     Trash2,
     Type,
+    Undo2,
+    Upload,
     X,
   } from '@lucide/svelte';
   import { beforeNavigate, goto } from '$app/navigation';
@@ -19,6 +28,7 @@
   import { dialog } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
+  import * as Sheet from '@openshock/svelte-core/components/ui/sheet';
   import { cn } from '@openshock/svelte-core/utils';
   import { type CatalogShocker, buildCatalog, resolveSource } from '#lib/dashboards/catalog.js';
   import {
@@ -27,16 +37,25 @@
     appendWidget,
     cloneLayout,
     defaultWidgetSize,
+    duplicateWidget,
     emptyLayout,
     layoutsEqual,
+    moveInNarrowOrder,
+    narrowWidgets,
+    placeWidget,
     removeWidget,
+    withNewIds,
   } from '#lib/dashboards/layout.js';
+  import { DashboardPrefs } from '#lib/dashboards/device-prefs.svelte.js';
+  import { DraftHistory } from '#lib/dashboards/draft-history.svelte.js';
+  import { exportDashboard, exportFileName, importDashboard } from '#lib/dashboards/transfer.js';
   import { hasStarterContent, starterLayout } from '#lib/dashboards/starter.js';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import {
+    DASHBOARD_NAME_MAX_LENGTH,
     MAX_DASHBOARDS,
     createDashboard,
     dashboardsState,
@@ -53,11 +72,11 @@
   import { refreshSharedHubs, sharedHubsState } from '#lib/state/shared-hubs-state.svelte.js';
   import { announceStopAll } from '#lib/state/stop-all-state.svelte.js';
   import { sendStop } from '#lib/signalr/send-control.js';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { toast } from 'svelte-sonner';
   import DashboardGrid from './dashboard-grid.svelte';
   import DialogDashboardName, { type DashboardNameResult } from './dialog-dashboard-name.svelte';
-  import DialogWidgetConfig, { type WidgetConfig } from './dialog-widget-config.svelte';
+  import WidgetConfigForm, { type WidgetConfig } from './widget-config-form.svelte';
 
   registerBreadcrumbs(() => [{ label: m.dashboards_title() }]);
 
@@ -123,13 +142,25 @@
     }
   });
 
-  const dashboards = $derived(dashboardsState.list);
+  const prefs = new DashboardPrefs();
+  const dashboards = $derived(prefs.sort(dashboardsState.list));
   const selectedId = $derived(page.url.searchParams.get('d'));
-  const current = $derived(dashboards.find((d) => d.id === selectedId) ?? dashboards[0] ?? null);
+  const current = $derived(
+    dashboards.find((d) => d.id === selectedId) ??
+      dashboards.find((d) => d.id === prefs.lastId) ??
+      dashboards[0] ??
+      null
+  );
+  const currentIndex = $derived(dashboards.findIndex((d) => d.id === current?.id));
+  $effect(() => {
+    if (current) prefs.lastId = current.id;
+  });
+
   const atLimit = $derived(dashboards.length >= MAX_DASHBOARDS);
 
   let editing = $state(false);
-  let draft = $state<DashboardLayout | null>(null);
+  let history = $state.raw<DraftHistory | null>(null);
+  const draft = $derived(history?.current ?? null);
   let saving = $state(false);
   let narrow = $state(false);
 
@@ -140,6 +171,7 @@
   const dashboardShockers = $derived([
     ...new Map(
       layout.widgets
+        .filter((w) => w.view === 'control' || w.view === 'presets')
         .flatMap((w): CatalogShocker[] => resolveSource(w.source, catalog).shockers)
         .map((s) => [s.id, s])
     ).values(),
@@ -163,13 +195,13 @@
 
   function startEditing() {
     if (!current) return;
-    draft = cloneLayout(current.layout);
+    history = new DraftHistory(cloneLayout(current.layout));
     editing = true;
   }
 
   function stopEditing() {
     editing = false;
-    draft = null;
+    history = null;
   }
 
   async function cancelEditing() {
@@ -287,60 +319,256 @@
     }
   }
 
+  async function duplicate() {
+    if (!current) return;
+    const suffixed = m.dashboards_copy_name({ name: current.name });
+    await addDashboard(
+      suffixed.length <= DASHBOARD_NAME_MAX_LENGTH ? suffixed : current.name,
+      withNewIds(cloneLayout(current.layout))
+    );
+  }
+
+  async function addDashboard(name: string, layout: DashboardLayout) {
+    if (atLimit) {
+      toast.error(m.dashboards_limit_reached({ max: MAX_DASHBOARDS }));
+      return;
+    }
+    try {
+      const created = await createDashboard(name, layout);
+      toast.success(m.dashboards_toast_created());
+      await goto(resolve(`dashboards?d=${created.id}`), { replace: true, reset: false });
+    } catch (error) {
+      await handleApiError(error);
+    }
+  }
+
+  function exportCurrent() {
+    if (!current) return;
+    const url = URL.createObjectURL(
+      new Blob([exportDashboard(current)], { type: 'application/json' })
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = exportFileName(current.name);
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  let fileInput = $state<HTMLInputElement>();
+
+  async function importFile(event: Event & { currentTarget: HTMLInputElement }) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    const text = await file.text().catch(() => '');
+    // Allow picking the same file again.
+    input.value = '';
+    const imported = importDashboard(text, DASHBOARD_NAME_MAX_LENGTH);
+    if (!imported) {
+      toast.error(m.dashboards_import_invalid());
+      return;
+    }
+    await addDashboard(imported.name, imported.layout);
+  }
+
   // ---- Blocks ------------------------------------------------------------------------------
 
-  function configureDialog(initial?: WidgetConfig) {
-    return dialog.createDialog<WidgetConfig | undefined>((resolve) => ({
-      content: DialogWidgetConfig,
-      props: { catalog, initial, resolve, close: () => resolve(undefined) },
-      resolve,
-    }));
+  // Kept after closing, so the drawer doesn't change its content while it slides out.
+  let blockEditor = $state.raw<{
+    initial?: WidgetConfig;
+    resolve: (config?: WidgetConfig) => void;
+  }>();
+  let blockEditorOpen = $state(false);
+
+  /** Opens the block drawer; resolves with nothing when it is dismissed. */
+  function openBlockEditor(initial?: WidgetConfig) {
+    return new Promise<WidgetConfig | undefined>((resolve) => {
+      blockEditor = { initial, resolve };
+      blockEditorOpen = true;
+    });
+  }
+
+  function closeBlockEditor(config?: WidgetConfig) {
+    blockEditorOpen = false;
+    blockEditor?.resolve(config);
   }
 
   async function addBlock() {
     if (!current) return;
-    const config = await configureDialog();
+    const config = await openBlockEditor();
     if (!config) return;
     if (!editing) startEditing();
     if (!draft) return;
-    draft = appendWidget(draft, {
-      id: crypto.randomUUID(),
-      ...config,
-      ...defaultWidgetSize(config.source, config.mode),
-    });
+    const id = crypto.randomUUID();
+    const size = defaultWidgetSize(config.source, config.mode, config.view);
+    history?.set(appendWidget(draft, { id, ...config, ...size }));
+    await reveal(id);
+  }
+
+  /** New blocks go wherever there is room, which may be out of view. */
+  async function reveal(id: string) {
+    await tick();
+    document
+      .querySelector(`[data-widget-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function duplicateBlock(id: string) {
+    if (!draft) return;
+    const newId = crypto.randomUUID();
+    history?.set(duplicateWidget(draft, id, newId));
+    await reveal(newId);
   }
 
   async function configureBlock(id: string) {
     const widget = draft?.widgets.find((w) => w.id === id);
     if (!widget) return;
-    const config = await configureDialog({
+    const config = await openBlockEditor({
       title: widget.title,
       source: widget.source,
+      view: widget.view,
       mode: widget.mode,
+      presets: widget.presets,
     });
     if (!config || !draft) return;
-    draft = {
-      ...draft,
-      widgets: draft.widgets.map((w) => (w.id === id ? { ...w, ...config } : w)),
-    };
+    let widgets = draft.widgets.map((w) => (w.id === id ? { ...w, ...config } : w));
+    // A block that still has its default size gets the one that fits its new content.
+    const before = defaultWidgetSize(widget.source, widget.mode, widget.view);
+    const after = defaultWidgetSize(config.source, config.mode, config.view);
+    if (widget.w === before.w && widget.h === before.h) {
+      widgets = placeWidget(widgets, id, { x: widget.x, y: widget.y, ...after });
+    }
+    history?.set({ ...draft, widgets });
   }
 
   function removeBlock(id: string) {
-    if (draft) draft = removeWidget(draft, id);
+    if (draft) history?.set(removeWidget(draft, id));
   }
 
   function onGridChange(widgets: Widget[]) {
-    if (draft) draft = { ...draft, widgets };
+    if (draft) history?.set({ ...draft, widgets });
   }
+
+  function onMoveNarrow(id: string, direction: -1 | 1) {
+    if (draft) history?.set(moveInNarrowOrder(draft, id, direction));
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape' && fullscreen && !event.defaultPrevented) {
+      void setFullscreen(false);
+      return;
+    }
+    if (!history || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    // Text fields and dialogs have their own undo.
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('input, textarea, [contenteditable], [role="dialog"]')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) history.undo();
+    else if (key === 'y' || (key === 'z' && event.shiftKey)) history.redo();
+    else return;
+    event.preventDefault();
+  }
+
+  // ---- Fullscreen --------------------------------------------------------------------------
+
+  let fullscreen = $state(false);
+
+  /**
+   * Covers the app instead of only asking the browser for fullscreen: that also hides our own
+   * navigation, and phones without the browser API still get the larger view.
+   */
+  async function setFullscreen(on: boolean) {
+    fullscreen = on;
+    try {
+      if (on) await document.documentElement.requestFullscreen?.();
+      else if (document.fullscreenElement) await document.exitFullscreen();
+    } catch {
+      // Refused by the browser; the covering view works without it.
+    }
+  }
+
+  // Keep a dashboard on a stand from going dark. The lock is lost whenever the page is hidden.
+  $effect(() => {
+    if (!fullscreen || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | undefined;
+    let done = false;
+    const acquire = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (done) await lock.release();
+      } catch {
+        // Not allowed, e.g. on low battery.
+      }
+    };
+    void acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      done = true;
+      document.removeEventListener('visibilitychange', acquire);
+      void lock?.release();
+    };
+  });
+
+  onMount(() => () => {
+    if (fullscreen) void setFullscreen(false);
+  });
 </script>
 
-<svelte:window onbeforeunload={onBeforeUnload} />
+<svelte:window onbeforeunload={onBeforeUnload} onkeydown={onKeydown} />
+<svelte:document
+  onfullscreenchange={() => {
+    // Left through the browser, e.g. with Escape.
+    if (!document.fullscreenElement) fullscreen = false;
+  }}
+/>
+
+<input
+  bind:this={fileInput}
+  type="file"
+  accept=".json,application/json"
+  class="hidden"
+  onchange={importFile}
+/>
+
+<Sheet.Root bind:open={() => blockEditorOpen, (open) => !open && closeBlockEditor()}>
+  <Sheet.Content class="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+    {#key blockEditor}
+      <WidgetConfigForm
+        {catalog}
+        initial={blockEditor?.initial}
+        onsubmit={closeBlockEditor}
+        oncancel={() => closeBlockEditor()}
+      />
+    {/key}
+  </Sheet.Content>
+</Sheet.Root>
 
 <Container>
   <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>
     {#if !loading && current}
       <div class="flex flex-wrap items-center gap-1">
         {#if editing}
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={m.dashboards_undo()}
+            title={m.dashboards_undo()}
+            disabled={!history?.canUndo}
+            onclick={() => history?.undo()}
+          >
+            <Undo2 class="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={m.dashboards_redo()}
+            title={m.dashboards_redo()}
+            disabled={!history?.canRedo}
+            onclick={() => history?.redo()}
+          >
+            <Redo2 class="size-4" />
+          </Button>
           <Button variant="secondary" size="sm" onclick={addBlock}>
             <Plus class="size-4" />
             {m.dashboards_add_block()}
@@ -358,6 +586,15 @@
             <Pencil class="size-4" />
             {m.dashboards_edit_layout()}
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={m.dashboards_fullscreen()}
+            title={m.dashboards_fullscreen()}
+            onclick={() => setFullscreen(true)}
+          >
+            <Maximize class="size-4" />
+          </Button>
         {/if}
         <DropdownMenu.Root>
           <DropdownMenu.Trigger>
@@ -372,6 +609,44 @@
               <Type class="size-4" />
               {m.dashboards_rename()}
             </DropdownMenu.Item>
+            {#if !editing}
+              <DropdownMenu.Item class="cursor-pointer" onclick={duplicate} disabled={atLimit}>
+                <Copy class="size-4" />
+                {m.dashboards_duplicate()}
+              </DropdownMenu.Item>
+              {#if dashboards.length > 1}
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item
+                  class="cursor-pointer"
+                  disabled={currentIndex <= 0}
+                  onclick={() => current && prefs.move(dashboards, current.id, -1)}
+                >
+                  <ArrowLeft class="size-4" />
+                  {m.dashboards_move_left()}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  class="cursor-pointer"
+                  disabled={currentIndex >= dashboards.length - 1}
+                  onclick={() => current && prefs.move(dashboards, current.id, 1)}
+                >
+                  <ArrowRight class="size-4" />
+                  {m.dashboards_move_right()}
+                </DropdownMenu.Item>
+              {/if}
+              <DropdownMenu.Separator />
+              <DropdownMenu.Item class="cursor-pointer" onclick={exportCurrent}>
+                <Download class="size-4" />
+                {m.dashboards_export()}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                class="cursor-pointer"
+                disabled={atLimit}
+                onclick={() => fileInput?.click()}
+              >
+                <Upload class="size-4" />
+                {m.dashboards_import()}
+              </DropdownMenu.Item>
+            {/if}
             <DropdownMenu.Separator />
             <DropdownMenu.Item class="text-destructive cursor-pointer" onclick={remove}>
               <Trash2 class="size-4" />
@@ -399,95 +674,120 @@
             <Plus class="size-4" />
             {m.dashboards_create_first()}
           </Button>
+          <Button variant="ghost" onclick={() => fileInput?.click()}>
+            <Upload class="size-4" />
+            {m.dashboards_import()}
+          </Button>
         </EmptyState>
       {:else}
-        <!-- Dashboard tabs -->
-        <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
-          {#each dashboards as dashboard (dashboard.id)}
-            {@const active = dashboard.id === current.id}
-            <Button
-              role="tab"
-              aria-selected={active}
-              variant={active ? 'secondary' : 'ghost'}
-              size="sm"
-              class={cn('shrink-0', !active && 'text-muted-foreground')}
-              disabled={editing && !active}
-              onclick={() => select(dashboard.id)}
-            >
-              {dashboard.name}
-            </Button>
-          {/each}
-          <Button
-            variant="ghost"
-            size="sm"
-            class="shrink-0"
-            aria-label={m.dashboards_create()}
-            title={atLimit
-              ? m.dashboards_limit_reached({ max: MAX_DASHBOARDS })
-              : m.dashboards_create()}
-            disabled={editing || atLimit}
-            onclick={create}
-          >
-            <Plus class="size-4" />
-          </Button>
-        </div>
-
-        {#if incomplete}
-          <div
-            class="border-destructive/40 bg-destructive/10 flex w-full flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
-            role="alert"
-          >
-            <CircleAlert class="text-destructive size-4 shrink-0" />
-            <span class="min-w-0 flex-1">{m.dashboards_incomplete()}</span>
-            <Button variant="outline" size="sm" onclick={retryHubs} disabled={retrying}>
-              {m.common_retry()}
-            </Button>
-          </div>
-        {/if}
-
-        {#if editing}
-          <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
-            {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
-          </p>
-        {/if}
-
-        {#if layout.widgets.length === 0}
-          <EmptyState
-            icon={LayoutDashboard}
-            title={m.dashboards_empty_layout_title()}
-            description={m.dashboards_empty_layout_desc()}
-          >
-            <Button size="lg" onclick={addBlock} disabled={incomplete}>
-              <Plus class="size-4" />
-              {m.dashboards_add_block()}
-            </Button>
-          </EmptyState>
-        {:else}
-          <DashboardGrid
-            widgets={layout.widgets}
-            {catalog}
-            {editing}
-            {incomplete}
-            bind:narrow
-            onchange={onGridChange}
-            onConfigure={configureBlock}
-            onRemove={removeBlock}
-          />
-          {#if !editing && dashboardShockers.length > 0}
-            <!-- Stays in view however long the dashboard is. -->
-            <div class="pointer-events-none sticky bottom-4 z-40 flex justify-center">
+        <div
+          class={fullscreen
+            ? 'bg-background fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto p-4'
+            : 'contents'}
+        >
+          <!-- Dashboard tabs -->
+          <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
+            {#each dashboards as dashboard (dashboard.id)}
+              {@const active = dashboard.id === current.id}
               <Button
-                size="lg"
-                class="bg-destructive hover:bg-destructive/90 pointer-events-auto h-11 px-5 text-white shadow-lg"
-                title={m.dashboards_stop_all_desc()}
-                onclick={stopAll}
+                role="tab"
+                aria-selected={active}
+                variant={active ? 'secondary' : 'ghost'}
+                size="sm"
+                class={cn('shrink-0', !active && 'text-muted-foreground')}
+                disabled={editing && !active}
+                onclick={() => select(dashboard.id)}
               >
-                <OctagonX class="size-5" />
-                {m.dashboards_stop_all()}
+                {dashboard.name}
+              </Button>
+            {/each}
+            <Button
+              variant="ghost"
+              size="sm"
+              class="shrink-0"
+              aria-label={m.dashboards_create()}
+              title={atLimit
+                ? m.dashboards_limit_reached({ max: MAX_DASHBOARDS })
+                : m.dashboards_create()}
+              disabled={editing || atLimit}
+              onclick={create}
+            >
+              <Plus class="size-4" />
+            </Button>
+            {#if fullscreen}
+              <Button
+                variant="ghost"
+                size="sm"
+                class="ml-auto shrink-0"
+                aria-label={m.dashboards_exit_fullscreen()}
+                title={m.dashboards_exit_fullscreen()}
+                onclick={() => setFullscreen(false)}
+              >
+                <Minimize class="size-4" />
+              </Button>
+            {/if}
+          </div>
+
+          {#if incomplete}
+            <div
+              class="border-destructive/40 bg-destructive/10 flex w-full flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
+              role="alert"
+            >
+              <CircleAlert class="text-destructive size-4 shrink-0" />
+              <span class="min-w-0 flex-1">{m.dashboards_incomplete()}</span>
+              <Button variant="outline" size="sm" onclick={retryHubs} disabled={retrying}>
+                {m.common_retry()}
               </Button>
             </div>
           {/if}
-        {/if}
+
+          {#if editing}
+            <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
+              {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
+            </p>
+          {/if}
+
+          {#if layout.widgets.length === 0}
+            <EmptyState
+              icon={LayoutDashboard}
+              title={m.dashboards_empty_layout_title()}
+              description={m.dashboards_empty_layout_desc()}
+            >
+              <Button size="lg" onclick={addBlock} disabled={incomplete}>
+                <Plus class="size-4" />
+                {m.dashboards_add_block()}
+              </Button>
+            </EmptyState>
+          {:else}
+            <DashboardGrid
+              widgets={layout.widgets}
+              narrowWidgets={narrowWidgets(layout)}
+              {catalog}
+              {editing}
+              {incomplete}
+              bind:narrow
+              onchange={onGridChange}
+              {onMoveNarrow}
+              onDuplicate={duplicateBlock}
+              onConfigure={configureBlock}
+              onRemove={removeBlock}
+            />
+            {#if !editing && dashboardShockers.length > 0}
+              <!-- Stays in view however long the dashboard is. -->
+              <div class="pointer-events-none sticky bottom-4 z-40 flex justify-center">
+                <Button
+                  size="lg"
+                  class="bg-destructive hover:bg-destructive/90 pointer-events-auto h-11 px-5 text-white shadow-lg"
+                  title={m.dashboards_stop_all_desc()}
+                  onclick={stopAll}
+                >
+                  <OctagonX class="size-5" />
+                  {m.dashboards_stop_all()}
+                </Button>
+              </div>
+            {/if}
+          {/if}
+        </div>
       {/if}
     </LoadedContent>
   {/if}
