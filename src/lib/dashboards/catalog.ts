@@ -188,7 +188,11 @@ export function clampToLimits(
   };
 }
 
-/** What a new block controls until something else is picked: everything that is there. */
+/**
+ * What a new block uses until something else is picked: the user's own shockers or, without any,
+ * those of one person sharing with them. Not of everyone sharing, as a new block may trigger all
+ * its shockers at once, and that shouldn't reach several people unless it was chosen.
+ */
 export function defaultSource(catalog: ShockerCatalog, view: WidgetView): WidgetSource {
   const hasOwn = [...catalog.shockers.values()].some((s) => !s.owner);
   const [owner] = catalog.owners.values();

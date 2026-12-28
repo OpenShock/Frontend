@@ -1,7 +1,7 @@
 import type { OwnerShockerResponse } from '#lib/api/index.js';
 import type { OwnHub } from '#lib/state/hubs-state.svelte.js';
 import { describe, expect, it } from 'vitest';
-import { buildCatalog, clampToLimits, resolveSource } from './catalog';
+import { buildCatalog, clampToLimits, defaultSource, resolveSource } from './catalog';
 
 const perms = { shock: true, vibrate: true, sound: true, live: false };
 const noLimits = { intensity: null, duration: null };
@@ -74,6 +74,27 @@ describe('buildCatalog / resolveSource', () => {
     expect(resolveSource({ kind: 'hub', hubId: 'gone' }, catalog).missing).toBe(true);
     expect(resolveSource({ kind: 'owner', ownerId: 'gone' }, catalog).missing).toBe(true);
     expect(resolveSource({ kind: 'group', shockerIds: ['gone'] }, catalog).missing).toBe(true);
+  });
+});
+
+describe('defaultSource', () => {
+  const two = [...shared, { ...shared[0], id: 'owner-2', name: 'Sam' }];
+
+  it('prefers own shockers', () => {
+    expect(defaultSource(buildCatalog(ownHubs, two), 'control')).toEqual({ kind: 'own' });
+  });
+
+  it('uses a single owner when everything is shared', () => {
+    const catalog = buildCatalog([], two);
+    const first = { kind: 'owner', ownerId: 'owner-1' };
+    expect(defaultSource(catalog, 'control')).toEqual(first);
+    expect(defaultSource(catalog, 'presets')).toEqual(first);
+  });
+
+  it('stays with own shockers for activity, which shared ones have none of', () => {
+    const catalog = buildCatalog([], two);
+    expect(defaultSource(catalog, 'logs')).toEqual({ kind: 'own' });
+    expect(defaultSource(catalog, 'stats')).toEqual({ kind: 'own' });
   });
 });
 
