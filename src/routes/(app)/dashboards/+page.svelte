@@ -30,10 +30,16 @@
   import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
   import * as Sheet from '@openshock/svelte-core/components/ui/sheet';
   import { cn } from '@openshock/svelte-core/utils';
-  import { type CatalogShocker, buildCatalog, resolveSource } from '#lib/dashboards/catalog.js';
+  import {
+    type CatalogShocker,
+    buildCatalog,
+    defaultSource,
+    resolveSource,
+  } from '#lib/dashboards/catalog.js';
   import {
     type DashboardLayout,
     type Widget,
+    type WidgetView,
     appendWidget,
     cloneLayout,
     defaultWidgetSize,
@@ -48,6 +54,7 @@
   } from '#lib/dashboards/layout.js';
   import { DashboardPrefs } from '#lib/dashboards/device-prefs.svelte.js';
   import { DraftHistory } from '#lib/dashboards/draft-history.svelte.js';
+  import { defaultPreset } from '#lib/dashboards/presets.js';
   import { exportDashboard, exportFileName, importDashboard } from '#lib/dashboards/transfer.js';
   import { hasStarterContent, starterLayout } from '#lib/dashboards/starter.js';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
@@ -74,9 +81,10 @@
   import { sendStop } from '#lib/signalr/send-control.js';
   import { onMount, tick } from 'svelte';
   import { toast } from 'svelte-sonner';
+  import BlockPanel from './block-panel.svelte';
   import DashboardGrid from './dashboard-grid.svelte';
   import DialogDashboardName, { type DashboardNameResult } from './dialog-dashboard-name.svelte';
-  import WidgetConfigForm, { type WidgetConfig } from './widget-config-form.svelte';
+  import type { WidgetConfig } from './widget-config-form.svelte';
 
   registerBreadcrumbs(() => [{ label: m.dashboards_title() }]);
 
@@ -202,6 +210,8 @@
   function stopEditing() {
     editing = false;
     history = null;
+    selectedBlockId = null;
+    drawerOpen = false;
   }
 
   async function cancelEditing() {
@@ -373,35 +383,39 @@
 
   // ---- Blocks ------------------------------------------------------------------------------
 
-  // Kept after closing, so the drawer doesn't change its content while it slides out.
-  let blockEditor = $state.raw<{
-    initial?: WidgetConfig;
-    resolve: (config?: WidgetConfig) => void;
-  }>();
-  let blockEditorOpen = $state(false);
+  /** Room the block panel and a usable grid need next to each other; less gets a drawer instead. */
+  const DOCK_MIN_WIDTH = 1000;
+  let pageWidth = $state(0);
+  const docked = $derived(editing && pageWidth >= DOCK_MIN_WIDTH);
 
-  /** Opens the block drawer; resolves with nothing when it is dismissed. */
-  function openBlockEditor(initial?: WidgetConfig) {
-    return new Promise<WidgetConfig | undefined>((resolve) => {
-      blockEditor = { initial, resolve };
-      blockEditorOpen = true;
-    });
-  }
+  let selectedBlockId = $state<string | null>(null);
+  const selected = $derived(draft?.widgets.find((w) => w.id === selectedBlockId));
+  let drawerOpen = $state(false);
+  let panel = $state<BlockPanel>();
 
-  function closeBlockEditor(config?: WidgetConfig) {
-    blockEditorOpen = false;
-    blockEditor?.resolve(config);
-  }
-
-  async function addBlock() {
+  /** Offers the types of new blocks. */
+  function openAddBlock() {
     if (!current) return;
-    const config = await openBlockEditor();
-    if (!config) return;
     if (!editing) startEditing();
+    selectedBlockId = null;
+    if (!docked) drawerOpen = true;
+  }
+
+  function configureBlock(id: string) {
+    selectedBlockId = id;
+    if (docked) panel?.focus();
+    else drawerOpen = true;
+  }
+
+  async function addBlock(view: WidgetView) {
     if (!draft) return;
     const id = crypto.randomUUID();
-    const size = defaultWidgetSize(config.source, config.mode, config.view);
-    history?.set(appendWidget(draft, { id, ...config, ...size }));
+    const source = defaultSource(catalog, view);
+    const mode = 'combined';
+    const size = defaultWidgetSize(source, mode, view);
+    const presets = view === 'presets' ? [defaultPreset()] : [];
+    history?.set(appendWidget(draft, { id, title: null, source, view, mode, presets, ...size }));
+    selectedBlockId = id;
     await reveal(id);
   }
 
@@ -417,20 +431,13 @@
     if (!draft) return;
     const newId = crypto.randomUUID();
     history?.set(duplicateWidget(draft, id, newId));
+    selectedBlockId = newId;
     await reveal(newId);
   }
 
-  async function configureBlock(id: string) {
+  function changeBlock(id: string, config: WidgetConfig) {
     const widget = draft?.widgets.find((w) => w.id === id);
-    if (!widget) return;
-    const config = await openBlockEditor({
-      title: widget.title,
-      source: widget.source,
-      view: widget.view,
-      mode: widget.mode,
-      presets: widget.presets,
-    });
-    if (!config || !draft) return;
+    if (!draft || !widget) return;
     let widgets = draft.widgets.map((w) => (w.id === id ? { ...w, ...config } : w));
     // A block that still has its default size gets the one that fits its new content.
     const before = defaultWidgetSize(widget.source, widget.mode, widget.view);
@@ -438,7 +445,16 @@
     if (widget.w === before.w && widget.h === before.h) {
       widgets = placeWidget(widgets, id, { x: widget.x, y: widget.y, ...after });
     }
-    history?.set({ ...draft, widgets });
+    // Typing is one step; everything else is one per change.
+    const typed =
+      config.title !== widget.title
+        ? 'title'
+        : config.view === widget.view && config.presets.length === widget.presets.length
+          ? config.presets.findIndex(
+              (p, i) => JSON.stringify(p) !== JSON.stringify(widget.presets[i])
+            )
+          : -1;
+    history?.set({ ...draft, widgets }, typed === -1 ? undefined : `${id}:${typed}`);
   }
 
   function removeBlock(id: string) {
@@ -531,264 +547,301 @@
   onchange={importFile}
 />
 
-<Sheet.Root bind:open={() => blockEditorOpen, (open) => !open && closeBlockEditor()}>
-  <Sheet.Content class="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-    {#key blockEditor}
-      <WidgetConfigForm
-        {catalog}
-        initial={blockEditor?.initial}
-        onsubmit={closeBlockEditor}
-        oncancel={() => closeBlockEditor()}
-      />
-    {/key}
+{#snippet blockPanel(onclose?: () => void)}
+  <BlockPanel
+    bind:this={panel}
+    {catalog}
+    widget={selected}
+    revision={history?.jumps ?? 0}
+    onadd={addBlock}
+    onchange={changeBlock}
+    {onclose}
+  />
+{/snippet}
+
+<Sheet.Root bind:open={() => editing && !docked && drawerOpen, (open) => (drawerOpen = open)}>
+  <Sheet.Content
+    class="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+    aria-label={selected ? m.dashboards_block_configure() : m.dashboards_add_block()}
+  >
+    {@render blockPanel()}
   </Sheet.Content>
 </Sheet.Root>
 
-<Container>
-  <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>
-    {#if !loading && current}
-      <div class="flex flex-wrap items-center gap-1">
-        {#if editing}
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={m.dashboards_undo()}
-            title={m.dashboards_undo()}
-            disabled={!history?.canUndo}
-            onclick={() => history?.undo()}
-          >
-            <Undo2 class="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={m.dashboards_redo()}
-            title={m.dashboards_redo()}
-            disabled={!history?.canRedo}
-            onclick={() => history?.redo()}
-          >
-            <Redo2 class="size-4" />
-          </Button>
-          <Button variant="secondary" size="sm" onclick={addBlock}>
-            <Plus class="size-4" />
-            {m.dashboards_add_block()}
-          </Button>
-          <Button variant="ghost" size="sm" onclick={cancelEditing} disabled={saving}>
-            <X class="size-4" />
-            {m.common_cancel()}
-          </Button>
-          <Button size="sm" onclick={save} disabled={saving || !dirty}>
-            <Check class="size-4" />
-            {saving ? m.common_saving() : m.common_save()}
-          </Button>
-        {:else}
-          <Button variant="secondary" size="sm" onclick={startEditing} disabled={incomplete}>
-            <Pencil class="size-4" />
-            {m.dashboards_edit_layout()}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={m.dashboards_fullscreen()}
-            title={m.dashboards_fullscreen()}
-            onclick={() => setFullscreen(true)}
-          >
-            <Maximize class="size-4" />
-          </Button>
-        {/if}
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger>
-            {#snippet child({ props })}
-              <Button {...props} variant="ghost" size="sm" aria-label={m.dashboards_more_actions()}>
-                <Ellipsis class="size-4" />
-              </Button>
-            {/snippet}
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Content align="end">
-            <DropdownMenu.Item class="cursor-pointer" onclick={rename}>
-              <Type class="size-4" />
-              {m.dashboards_rename()}
-            </DropdownMenu.Item>
-            {#if !editing}
-              <DropdownMenu.Item class="cursor-pointer" onclick={duplicate} disabled={atLimit}>
-                <Copy class="size-4" />
-                {m.dashboards_duplicate()}
-              </DropdownMenu.Item>
-              {#if dashboards.length > 1}
-                <DropdownMenu.Separator />
-                <DropdownMenu.Item
-                  class="cursor-pointer"
-                  disabled={currentIndex <= 0}
-                  onclick={() => current && prefs.move(dashboards, current.id, -1)}
-                >
-                  <ArrowLeft class="size-4" />
-                  {m.dashboards_move_left()}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  class="cursor-pointer"
-                  disabled={currentIndex >= dashboards.length - 1}
-                  onclick={() => current && prefs.move(dashboards, current.id, 1)}
-                >
-                  <ArrowRight class="size-4" />
-                  {m.dashboards_move_right()}
-                </DropdownMenu.Item>
-              {/if}
-              <DropdownMenu.Separator />
-              <DropdownMenu.Item class="cursor-pointer" onclick={exportCurrent}>
-                <Download class="size-4" />
-                {m.dashboards_export()}
-              </DropdownMenu.Item>
-              <DropdownMenu.Item
-                class="cursor-pointer"
-                disabled={atLimit}
-                onclick={() => fileInput?.click()}
-              >
-                <Upload class="size-4" />
-                {m.dashboards_import()}
-              </DropdownMenu.Item>
-            {/if}
-            <DropdownMenu.Separator />
-            <DropdownMenu.Item class="text-destructive cursor-pointer" onclick={remove}>
-              <Trash2 class="size-4" />
-              {m.dashboards_delete()}
-            </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Root>
-      </div>
-    {/if}
-  </PageHeader>
-
-  {#if loading}
-    <ShockerGridSkeleton />
-  {:else if !dashboardsState.loaded}
-    <PageError message={m.dashboards_load_failed()} onRetry={load} />
-  {:else}
-    <LoadedContent>
-      {#if !current}
-        <EmptyState
-          icon={LayoutDashboard}
-          title={m.dashboards_empty_title()}
-          description={m.dashboards_empty_desc()}
-        >
-          <Button size="lg" onclick={create}>
-            <Plus class="size-4" />
-            {m.dashboards_create_first()}
-          </Button>
-          <Button variant="ghost" onclick={() => fileInput?.click()}>
-            <Upload class="size-4" />
-            {m.dashboards_import()}
-          </Button>
-        </EmptyState>
-      {:else}
-        <div
-          class={fullscreen
-            ? 'bg-background fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto p-4'
-            : 'contents'}
-        >
-          <!-- Dashboard tabs -->
-          <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
-            {#each dashboards as dashboard (dashboard.id)}
-              {@const active = dashboard.id === current.id}
-              <Button
-                role="tab"
-                aria-selected={active}
-                variant={active ? 'secondary' : 'ghost'}
-                size="sm"
-                class={cn('shrink-0', !active && 'text-muted-foreground')}
-                disabled={editing && !active}
-                onclick={() => select(dashboard.id)}
-              >
-                {dashboard.name}
-              </Button>
-            {/each}
-            <Button
-              variant="ghost"
-              size="sm"
-              class="shrink-0"
-              aria-label={m.dashboards_create()}
-              title={atLimit
-                ? m.dashboards_limit_reached({ max: MAX_DASHBOARDS })
-                : m.dashboards_create()}
-              disabled={editing || atLimit}
-              onclick={create}
-            >
-              <Plus class="size-4" />
-            </Button>
-            {#if fullscreen}
+<!-- The dashboard scrolls on its own, so the panel next to it always fills the height. -->
+<div class="flex h-full" bind:clientWidth={pageWidth}>
+  <div class="min-w-0 flex-1 overflow-x-hidden overflow-y-auto" data-dashboard-scroll>
+    <Container class={docked ? 'sm:px-6' : undefined}>
+      <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>
+        {#if !loading && current}
+          <div class="flex flex-wrap items-center gap-1">
+            {#if editing}
               <Button
                 variant="ghost"
                 size="sm"
-                class="ml-auto shrink-0"
-                aria-label={m.dashboards_exit_fullscreen()}
-                title={m.dashboards_exit_fullscreen()}
-                onclick={() => setFullscreen(false)}
+                aria-label={m.dashboards_undo()}
+                title={m.dashboards_undo()}
+                disabled={!history?.canUndo}
+                onclick={() => history?.undo()}
               >
-                <Minimize class="size-4" />
+                <Undo2 class="size-4" />
               </Button>
-            {/if}
-          </div>
-
-          {#if incomplete}
-            <div
-              class="border-destructive/40 bg-destructive/10 flex w-full flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
-              role="alert"
-            >
-              <CircleAlert class="text-destructive size-4 shrink-0" />
-              <span class="min-w-0 flex-1">{m.dashboards_incomplete()}</span>
-              <Button variant="outline" size="sm" onclick={retryHubs} disabled={retrying}>
-                {m.common_retry()}
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={m.dashboards_redo()}
+                title={m.dashboards_redo()}
+                disabled={!history?.canRedo}
+                onclick={() => history?.redo()}
+              >
+                <Redo2 class="size-4" />
               </Button>
-            </div>
-          {/if}
-
-          {#if editing}
-            <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
-              {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
-            </p>
-          {/if}
-
-          {#if layout.widgets.length === 0}
-            <EmptyState
-              icon={LayoutDashboard}
-              title={m.dashboards_empty_layout_title()}
-              description={m.dashboards_empty_layout_desc()}
-            >
-              <Button size="lg" onclick={addBlock} disabled={incomplete}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onclick={openAddBlock}
+                disabled={docked && !selected}
+              >
                 <Plus class="size-4" />
                 {m.dashboards_add_block()}
               </Button>
+              <Button variant="ghost" size="sm" onclick={cancelEditing} disabled={saving}>
+                <X class="size-4" />
+                {m.common_cancel()}
+              </Button>
+              <Button size="sm" onclick={save} disabled={saving || !dirty}>
+                <Check class="size-4" />
+                {saving ? m.common_saving() : m.common_save()}
+              </Button>
+            {:else}
+              <Button variant="secondary" size="sm" onclick={startEditing} disabled={incomplete}>
+                <Pencil class="size-4" />
+                {m.dashboards_edit_layout()}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={m.dashboards_fullscreen()}
+                title={m.dashboards_fullscreen()}
+                onclick={() => setFullscreen(true)}
+              >
+                <Maximize class="size-4" />
+              </Button>
+            {/if}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                {#snippet child({ props })}
+                  <Button
+                    {...props}
+                    variant="ghost"
+                    size="sm"
+                    aria-label={m.dashboards_more_actions()}
+                  >
+                    <Ellipsis class="size-4" />
+                  </Button>
+                {/snippet}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end">
+                <DropdownMenu.Item class="cursor-pointer" onclick={rename}>
+                  <Type class="size-4" />
+                  {m.dashboards_rename()}
+                </DropdownMenu.Item>
+                {#if !editing}
+                  <DropdownMenu.Item class="cursor-pointer" onclick={duplicate} disabled={atLimit}>
+                    <Copy class="size-4" />
+                    {m.dashboards_duplicate()}
+                  </DropdownMenu.Item>
+                  {#if dashboards.length > 1}
+                    <DropdownMenu.Separator />
+                    <DropdownMenu.Item
+                      class="cursor-pointer"
+                      disabled={currentIndex <= 0}
+                      onclick={() => current && prefs.move(dashboards, current.id, -1)}
+                    >
+                      <ArrowLeft class="size-4" />
+                      {m.dashboards_move_left()}
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Item
+                      class="cursor-pointer"
+                      disabled={currentIndex >= dashboards.length - 1}
+                      onclick={() => current && prefs.move(dashboards, current.id, 1)}
+                    >
+                      <ArrowRight class="size-4" />
+                      {m.dashboards_move_right()}
+                    </DropdownMenu.Item>
+                  {/if}
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Item class="cursor-pointer" onclick={exportCurrent}>
+                    <Download class="size-4" />
+                    {m.dashboards_export()}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    class="cursor-pointer"
+                    disabled={atLimit}
+                    onclick={() => fileInput?.click()}
+                  >
+                    <Upload class="size-4" />
+                    {m.dashboards_import()}
+                  </DropdownMenu.Item>
+                {/if}
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item class="text-destructive cursor-pointer" onclick={remove}>
+                  <Trash2 class="size-4" />
+                  {m.dashboards_delete()}
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          </div>
+        {/if}
+      </PageHeader>
+
+      {#if loading}
+        <ShockerGridSkeleton />
+      {:else if !dashboardsState.loaded}
+        <PageError message={m.dashboards_load_failed()} onRetry={load} />
+      {:else}
+        <LoadedContent>
+          {#if !current}
+            <EmptyState
+              icon={LayoutDashboard}
+              title={m.dashboards_empty_title()}
+              description={m.dashboards_empty_desc()}
+            >
+              <Button size="lg" onclick={create}>
+                <Plus class="size-4" />
+                {m.dashboards_create_first()}
+              </Button>
+              <Button variant="ghost" onclick={() => fileInput?.click()}>
+                <Upload class="size-4" />
+                {m.dashboards_import()}
+              </Button>
             </EmptyState>
           {:else}
-            <DashboardGrid
-              widgets={layout.widgets}
-              narrowWidgets={narrowWidgets(layout)}
-              {catalog}
-              {editing}
-              {incomplete}
-              bind:narrow
-              onchange={onGridChange}
-              {onMoveNarrow}
-              onDuplicate={duplicateBlock}
-              onConfigure={configureBlock}
-              onRemove={removeBlock}
-            />
-            {#if !editing && dashboardShockers.length > 0}
-              <!-- Stays in view however long the dashboard is. -->
-              <div class="pointer-events-none sticky bottom-4 z-40 flex justify-center">
+            <div
+              class={fullscreen
+                ? 'bg-background fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto p-4'
+                : 'contents'}
+            >
+              <!-- Dashboard tabs -->
+              <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
+                {#each dashboards as dashboard (dashboard.id)}
+                  {@const active = dashboard.id === current.id}
+                  <Button
+                    role="tab"
+                    aria-selected={active}
+                    variant={active ? 'secondary' : 'ghost'}
+                    size="sm"
+                    class={cn('shrink-0', !active && 'text-muted-foreground')}
+                    disabled={editing && !active}
+                    onclick={() => select(dashboard.id)}
+                  >
+                    {dashboard.name}
+                  </Button>
+                {/each}
                 <Button
-                  size="lg"
-                  class="bg-destructive hover:bg-destructive/90 pointer-events-auto h-11 px-5 text-white shadow-lg"
-                  title={m.dashboards_stop_all_desc()}
-                  onclick={stopAll}
+                  variant="ghost"
+                  size="sm"
+                  class="shrink-0"
+                  aria-label={m.dashboards_create()}
+                  title={atLimit
+                    ? m.dashboards_limit_reached({ max: MAX_DASHBOARDS })
+                    : m.dashboards_create()}
+                  disabled={editing || atLimit}
+                  onclick={create}
                 >
-                  <OctagonX class="size-5" />
-                  {m.dashboards_stop_all()}
+                  <Plus class="size-4" />
                 </Button>
+                {#if fullscreen}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    class="ml-auto shrink-0"
+                    aria-label={m.dashboards_exit_fullscreen()}
+                    title={m.dashboards_exit_fullscreen()}
+                    onclick={() => setFullscreen(false)}
+                  >
+                    <Minimize class="size-4" />
+                  </Button>
+                {/if}
               </div>
-            {/if}
+
+              {#if incomplete}
+                <div
+                  class="border-destructive/40 bg-destructive/10 flex w-full flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
+                  role="alert"
+                >
+                  <CircleAlert class="text-destructive size-4 shrink-0" />
+                  <span class="min-w-0 flex-1">{m.dashboards_incomplete()}</span>
+                  <Button variant="outline" size="sm" onclick={retryHubs} disabled={retrying}>
+                    {m.common_retry()}
+                  </Button>
+                </div>
+              {/if}
+
+              {#if editing}
+                <p class="text-muted-foreground bg-muted/50 w-full rounded-md px-3 py-2 text-sm">
+                  {narrow ? m.dashboards_editing_hint_mobile() : m.dashboards_editing_hint()}
+                </p>
+              {/if}
+
+              {#if layout.widgets.length === 0}
+                <EmptyState
+                  icon={LayoutDashboard}
+                  title={m.dashboards_empty_layout_title()}
+                  description={m.dashboards_empty_layout_desc()}
+                >
+                  {#if !docked}
+                    <Button size="lg" onclick={openAddBlock} disabled={incomplete}>
+                      <Plus class="size-4" />
+                      {m.dashboards_add_block()}
+                    </Button>
+                  {/if}
+                </EmptyState>
+              {:else}
+                <DashboardGrid
+                  widgets={layout.widgets}
+                  narrowWidgets={narrowWidgets(layout)}
+                  {catalog}
+                  {editing}
+                  {incomplete}
+                  {docked}
+                  selectedId={docked ? selectedBlockId : null}
+                  onSelect={docked ? (id) => (selectedBlockId = id) : undefined}
+                  bind:narrow
+                  onchange={onGridChange}
+                  {onMoveNarrow}
+                  onDuplicate={duplicateBlock}
+                  onConfigure={configureBlock}
+                  onRemove={removeBlock}
+                />
+                {#if !editing && dashboardShockers.length > 0}
+                  <!-- Stays in view however long the dashboard is. -->
+                  <div class="pointer-events-none sticky bottom-4 z-40 flex justify-center">
+                    <Button
+                      size="lg"
+                      class="bg-destructive hover:bg-destructive/90 pointer-events-auto h-11 px-5 text-white shadow-lg"
+                      title={m.dashboards_stop_all_desc()}
+                      onclick={stopAll}
+                    >
+                      <OctagonX class="size-5" />
+                      {m.dashboards_stop_all()}
+                    </Button>
+                  </div>
+                {/if}
+              {/if}
+            </div>
           {/if}
-        </div>
+        </LoadedContent>
       {/if}
-    </LoadedContent>
+    </Container>
+  </div>
+
+  {#if docked}
+    <aside
+      class="bg-card flex w-88 shrink-0 flex-col border-l"
+      aria-label={selected ? m.dashboards_block_configure() : m.dashboards_add_block()}
+    >
+      {@render blockPanel(() => (selectedBlockId = null))}
+    </aside>
   {/if}
-</Container>
+</div>

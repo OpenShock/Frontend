@@ -1214,6 +1214,7 @@
   "dashboards_block_dialog_add_title": "Lisa plokk",
   "dashboards_block_dialog_edit_title": "Seadista plokk",
   "dashboards_block_dialog_desc": "Vali, mida see plokk näitab ja milliseid shockereid kasutab.",
+  "dashboards_panel_hint": "Vali ploki lisamiseks tüüp või vali töölaual plokk, et seda muuta.",
   "dashboards_block_source": "Shockerid",
   "dashboards_source_shocker": "Shocker",
   "dashboards_source_group": "Rühm",

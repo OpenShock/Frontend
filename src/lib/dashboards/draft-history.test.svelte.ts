@@ -22,6 +22,24 @@ describe('DraftHistory', () => {
     expect([count(history), history.canRedo]).toEqual([2, false]);
   });
 
+  it('merges consecutive changes with the same key into one step', () => {
+    const history = new DraftHistory(appendWidget(emptyLayout(), { ...block, id: 'a' }));
+    const title = (text: string, key?: string) =>
+      history.set({ ...history.current, widgets: [{ ...block, id: 'a', title: text }] }, key);
+    const shown = () => history.current.widgets[0].title;
+    title('N', 'a:title');
+    title('New', 'a:title');
+    title('Other', 'a:other');
+    history.undo();
+    expect(shown()).toBe('New');
+    // An undo ends the merging, so the restored state can be returned to.
+    title('Newer', 'a:title');
+    history.undo();
+    expect(shown()).toBe('New');
+    history.undo();
+    expect([shown(), history.canUndo, history.jumps]).toEqual([null, false, 3]);
+  });
+
   it('drops the redo steps on a new change, and ignores changes without effect', () => {
     const history = new DraftHistory(emptyLayout());
     step(history, 'a');

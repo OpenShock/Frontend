@@ -1214,6 +1214,7 @@
   "dashboards_block_dialog_add_title": "Lägg till block",
   "dashboards_block_dialog_edit_title": "Konfigurera block",
   "dashboards_block_dialog_desc": "Välj vad blocket visar och vilka shockers det använder.",
+  "dashboards_panel_hint": "Välj en typ för att lägga till ett block, eller välj ett block på instrumentpanelen för att ändra det.",
   "dashboards_block_source": "Shockers",
   "dashboards_source_shocker": "Shocker",
   "dashboards_source_group": "Grupp",

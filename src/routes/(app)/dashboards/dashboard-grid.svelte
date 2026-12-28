@@ -21,6 +21,11 @@
     editing: boolean;
     /** Hubs or shares failed to load, so a missing source may well still exist. */
     incomplete?: boolean;
+    /** Shares the page with the block panel, which takes blocks being smaller while editing. */
+    docked?: boolean;
+    /** The block shown in the panel. */
+    selectedId?: string | null;
+    onSelect?: (id: string) => void;
     /** Narrow screens render a single column and disable dragging; bindable so the page can explain. */
     narrow?: boolean;
     onchange: (widgets: Widget[]) => void;
@@ -36,6 +41,9 @@
     catalog,
     editing,
     incomplete = false,
+    docked = false,
+    selectedId = null,
+    onSelect,
     narrow = $bindable(false),
     onchange,
     onMoveNarrow,
@@ -54,7 +62,7 @@
   let width = $state(0);
 
   $effect(() => {
-    narrow = width > 0 && width < NARROW_BREAKPOINT;
+    narrow = !docked && width > 0 && width < NARROW_BREAKPOINT;
   });
 
   const pitchX = $derived((width + GAP) / GRID_COLUMNS);
@@ -297,6 +305,9 @@
           )}
           style={boxStyle(widget)}
           data-widget-id={widget.id}
+          onpointerdowncapture={() => onSelect?.(widget.id)}
+          onfocusin={() => onSelect?.(widget.id)}
+          role="presentation"
         >
           <DashboardWidget
             {widget}
@@ -304,6 +315,7 @@
             {editing}
             {incomplete}
             draggable
+            selected={widget.id === selectedId}
             onDragStart={(e) => startDrag(e, widget, 'move')}
             onResizeStart={(e) => startDrag(e, widget, 'resize')}
             onNudge={(delta) => nudge(widget, delta)}

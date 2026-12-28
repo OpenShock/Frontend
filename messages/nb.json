@@ -1214,6 +1214,7 @@
   "dashboards_block_dialog_add_title": "Legg til blokk",
   "dashboards_block_dialog_edit_title": "Sett opp blokk",
   "dashboards_block_dialog_desc": "Velg hva denne blokken viser og hvilke shockere den bruker.",
+  "dashboards_panel_hint": "Velg en type for å legge til en blokk, eller velg en blokk på dashbordet for å endre den.",
   "dashboards_block_source": "Shockere",
   "dashboards_source_shocker": "Shocker",
   "dashboards_source_group": "Gruppe",

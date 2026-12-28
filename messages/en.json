@@ -1337,6 +1337,7 @@
   "dashboards_block_dialog_add_title": "Add block",
   "dashboards_block_dialog_edit_title": "Configure block",
   "dashboards_block_dialog_desc": "Choose what this block shows and which shockers it uses.",
+  "dashboards_panel_hint": "Pick a type to add a block, or select a block on the dashboard to change it.",
   "dashboards_block_source": "Shockers",
   "dashboards_source_shocker": "Shocker",
   "dashboards_source_group": "Group",

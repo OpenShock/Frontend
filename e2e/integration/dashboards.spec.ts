@@ -207,20 +207,23 @@ test.describe('editing', () => {
     expect(api.savedWidgets()).toHaveLength(3);
   });
 
-  test('adds a presets block through the drawer', async ({ page, api }) => {
+  test('adds a presets block from the side panel', async ({ page, api }) => {
     api.addDashboard('Main', [block('One', single(1), 0)]);
     await page.goto('/dashboards');
     await page.getByRole('button', { name: 'Edit layout' }).click();
-    await page.getByRole('button', { name: 'Add block' }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('radio', { name: 'Presets' }).click();
-    await dialog.getByRole('radio', { name: 'All mine' }).click();
-    await dialog.getByRole('spinbutton', { name: 'Intensity' }).fill('15');
-    await dialog.getByRole('spinbutton', { name: 'Duration' }).fill('2.5');
-    await dialog.getByRole('button', { name: 'Add preset' }).click();
-    await dialog.getByRole('button', { name: 'Add block' }).click();
+    const panel = page.getByRole('complementary', { name: /block/ });
+    await panel.getByRole('button', { name: 'Presets' }).click();
+    await expect(page.locator('[data-widget-id]')).toHaveCount(2);
+    const intensity = panel.getByRole('spinbutton', { name: 'Intensity' });
+    await intensity.fill('500');
+    await intensity.blur();
+    await expect(intensity).toHaveValue('100');
+    await intensity.fill('15');
+    await panel.getByRole('spinbutton', { name: 'Duration' }).fill('2.5');
+    await panel.getByRole('button', { name: 'Add preset' }).click();
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('button', { name: 'Edit layout' })).toBeVisible();
+    await expect(panel).toHaveCount(0);
     const preset = { name: null, type: 'Vibrate', intensity: 15, duration: 2.5 };
     // Placed next to the existing block, not below it.
     expect(api.savedWidgets()[1]).toMatchObject({
@@ -232,32 +235,76 @@ test.describe('editing', () => {
     });
   });
 
-  test('edits a block in a drawer on the right', async ({ page, api }) => {
-    await page.setViewportSize({ width: 1280, height: 420 });
+  test('the side panel stays open and follows the selected block', async ({ page, api }) => {
+    api.addDashboard('Main', [
+      block('One', group(1, 2, 77), 0),
+      block('Two', single(2), 4, { h: 30 }),
+    ]);
+    await page.goto('/dashboards');
+    await page.getByRole('button', { name: 'Edit layout' }).click();
+    const panel = page.getByRole('complementary', { name: /block/ });
+    const title = panel.getByRole('textbox', { name: /title/i });
+    const save = page.getByRole('button', { name: 'Save' });
+    const box = async () => (await panel.boundingBox())!;
+    const before = await box();
+    expect(before.x + before.width).toBe(page.viewportSize()!.width);
+
+    await page.locator('[data-widget-id="Two"]').click();
+    await expect(title).toHaveValue('Two');
+    await page.locator('[data-widget-id="One"]').click();
+    await expect(title).toHaveValue('One');
+    // Only looking at a block changes nothing.
+    await expect(save).toBeDisabled();
+
+    // Changes show right away, and typing is a single step to undo.
+    await title.press('End');
+    await title.pressSequentially(' more');
+    await expect(page.getByRole('button', { name: 'Move One more' })).toBeVisible();
+    await panel.getByRole('radio', { name: /^Both/ }).click();
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await undo.click();
+    await expect(panel.getByRole('radio', { name: /^All at once/ })).toBeChecked();
+    await expect(title).toHaveValue('One more');
+    await undo.click();
+    await expect(title).toHaveValue('One');
+    await expect(undo).toBeDisabled();
+
+    // Until something is picked for a new source, the block stays as it is.
+    await panel.getByRole('radio', { name: 'Hub' }).click();
+    await expect(save).toBeDisabled();
+
+    // Scrolling the dashboard leaves the panel where it is.
+    await page.locator('[data-dashboard-scroll]').evaluate((el) => el.scrollTo(0, 500));
+    expect(await box()).toEqual(before);
+
+    await title.fill('Renamed');
+    await save.click();
+    // The shocker that is gone from the group isn't dropped by an unrelated change.
+    await expect
+      .poll(() => api.savedWidgets()[0])
+      .toMatchObject({ title: 'Renamed', source: group(1, 2, 77) });
+  });
+
+  test('without room for the panel, blocks are edited in a drawer', async ({ page, api }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
     api.addDashboard('Main', [block('One', group(1, 2), 0)]);
     await page.goto('/dashboards');
     await page.getByRole('button', { name: 'Edit layout' }).click();
-    const configure = page.getByRole('button', { name: 'Configure block' });
     const drawer = page.getByRole('dialog');
-    const title = drawer.getByRole('textbox', { name: /title/i });
-    await configure.click();
-    await title.fill('Dismissed');
+    await expect(drawer).toHaveCount(0);
+    await page.getByRole('button', { name: 'Configure block' }).click();
+    await drawer.getByRole('textbox', { name: /title/i }).fill('Renamed');
+    await drawer.getByRole('button', { name: 'Close' }).click();
+    await expect(drawer).toHaveCount(0);
+    await expect(page.locator('[data-dashboard-scroll]').getByText('Renamed')).toBeVisible();
+    await page.getByRole('button', { name: 'Add block' }).click();
+    await drawer.getByRole('button', { name: 'Stats' }).click();
+    await expect(drawer.getByRole('radio', { name: 'Stats' })).toBeChecked();
     await page.keyboard.press('Escape');
-    await expect(drawer).toHaveCount(0);
-    await configure.click();
-    await expect(title).toHaveValue('One');
+    await page.getByRole('button', { name: 'Save' }).click();
     await expect
-      .poll(async () => {
-        const box = (await drawer.boundingBox())!;
-        return [box.x + box.width, box.y, box.height];
-      })
-      .toEqual([1280, 0, 420]);
-    // The buttons stay in reach although the fields don't fit.
-    await expect(drawer.getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 });
-    await title.fill('Renamed');
-    await drawer.getByRole('button', { name: 'Save' }).click();
-    await expect(drawer).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Move Renamed' })).toBeVisible();
+      .poll(() => api.savedWidgets())
+      .toMatchObject([{ title: 'Renamed' }, { view: 'stats' }]);
   });
 
   test('moves blocks with the keyboard, and undoes and redoes', async ({ page, api }) => {
@@ -286,7 +333,7 @@ test.describe('editing', () => {
     await page.mouse.down();
     await page.mouse.move(handle.x + 5, page.viewportSize()!.height - 40, { steps: 5 });
     await expect
-      .poll(() => page.evaluate(() => document.querySelector('main')!.scrollTop))
+      .poll(() => page.evaluate(() => document.querySelector('[data-dashboard-scroll]')!.scrollTop))
       .toBeGreaterThan(600);
     await page.mouse.up();
     await page.getByRole('button', { name: 'Save' }).click();

@@ -5,7 +5,7 @@ import type {
   ShockerResponse,
 } from '#lib/api/index.js';
 import type { OwnHub } from '#lib/state/hubs-state.svelte.js';
-import type { WidgetSource } from './layout';
+import type { WidgetSource, WidgetView } from './layout';
 
 /** A shocker the user can control, whether it's their own or shared with them. */
 export interface CatalogShocker {
@@ -186,4 +186,15 @@ export function clampToLimits(
     intensity: Math.min(intensity, maxIntensity),
     duration: Math.min(durationSeconds, maxDuration),
   };
+}
+
+/** What a new block controls until something else is picked: everything that is there. */
+export function defaultSource(catalog: ShockerCatalog, view: WidgetView): WidgetSource {
+  const hasOwn = [...catalog.shockers.values()].some((s) => !s.owner);
+  const [owner] = catalog.owners.values();
+  // Logs and stats only exist for own shockers.
+  if (!hasOwn && owner && (view === 'control' || view === 'presets')) {
+    return { kind: 'owner', ownerId: owner.id };
+  }
+  return { kind: 'own' };
 }

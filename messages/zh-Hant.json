@@ -1207,6 +1207,7 @@
   "dashboards_block_dialog_add_title": "新增區塊",
   "dashboards_block_dialog_edit_title": "設定區塊",
   "dashboards_block_dialog_desc": "選擇此區塊顯示的內容以及使用哪些電擊器。",
+  "dashboards_panel_hint": "選擇一種類型來新增區塊，或選取儀表板上的區塊進行變更。",
   "dashboards_block_source": "電擊器",
   "dashboards_source_shocker": "電擊器",
   "dashboards_source_group": "群組",
