@@ -18,6 +18,7 @@ import {
 } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import mkcert from 'vite-plugin-mkcert';
+import corePackage from './packages/svelte-core/package.json' with { type: 'json' };
 // The same parser src/env.ts uses, so `yes` / `on` mean the same thing here as in the app.
 import { isTruthy as isTruthyEnv } from './packages/svelte-core/src/lib/utils/parse.ts';
 import { localDevChecksPlugin } from './vite-plugins/local-dev-checks.ts';
@@ -272,7 +273,7 @@ function resolveServerConfig(
   // Vite 8: pipe browser console errors/warnings into the dev terminal so client
   // errors land alongside server logs without context-switching to devtools.
   //
-  // `@openshock/svelte-core` is a workspace package consumed from source. pnpm
+  // `@openshock/svelte-core` is consumed directly from source. pnpm
   // symlinks it into node_modules, but Vite resolves symlinks to their real path
   // (packages/svelte-core/src/...), which falls outside SvelteKit's default
   // fs.allow list. Allow the package dir so its source modules can be served.
@@ -376,6 +377,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
     : resolveServerConfig(useLocalRedirect, dotenv);
 
   return {
+    // The linked core package must use the app's instances of its peers.
+    resolve: { dedupe: Object.keys(corePackage.peerDependencies) },
     build: {
       rolldownOptions: {
         output: {

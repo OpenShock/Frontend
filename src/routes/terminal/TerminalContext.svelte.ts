@@ -1,4 +1,4 @@
-import type { IEspLoaderTerminal } from 'esptool-js';
+import type { IEspLoaderTerminal } from '@espressif/esptool-js';
 import { parseAnsi, parseLogLine, reorderOpenShockScopes } from './ansi';
 import { MAX_LINES } from './constants';
 import type { TerminalLine } from './types';
