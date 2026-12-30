@@ -1,6 +1,11 @@
 import { m } from '#lib/paraglide/messages.js';
+import {
+  ESPLoader,
+  type IEspLoaderTerminal,
+  type LoaderOptions,
+  Transport,
+} from '@espressif/esptool-js';
 import { DecodeString, EncodeString, md5 } from '@openshock/svelte-core/utils';
-import { ESPLoader, type IEspLoaderTerminal, type LoaderOptions, Transport } from 'esptool-js';
 import { toast } from 'svelte-sonner';
 
 /**
