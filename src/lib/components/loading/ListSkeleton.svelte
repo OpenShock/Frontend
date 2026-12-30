@@ -15,7 +15,7 @@
 </script>
 
 <!-- Laid out like the real rows, so it wraps at the same widths and nothing moves once they load. -->
-<LoadingSkeleton {label} class="divide-y rounded-md border">
+<LoadingSkeleton {label} class="@container divide-y rounded-md border">
   {#each { length: rows }, row (row)}
     {#if avatar}
       <div class="flex items-center gap-4 p-2">
@@ -28,7 +28,9 @@
         <div class="flex h-6 min-w-0 flex-1 items-center">
           <Skeleton class="h-4 w-40 max-w-full" />
         </div>
-        <div class="flex h-5 w-96 max-w-full shrink-0 items-center">
+        <div
+          class="order-last flex h-5 w-full items-center @3xl:order-none @3xl:w-96 @3xl:shrink-0"
+        >
           <Skeleton class="h-3.5 w-full" />
         </div>
         <div class="flex gap-1">
