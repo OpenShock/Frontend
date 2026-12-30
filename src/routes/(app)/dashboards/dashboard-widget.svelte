@@ -32,6 +32,8 @@
     incomplete: boolean;
     /** Whether blocks can be dragged (false on narrow screens). */
     draggable: boolean;
+    /** Whether the panel shows this block's settings. */
+    selected?: boolean;
     onDragStart?: (event: PointerEvent) => void;
     onResizeStart?: (event: PointerEvent) => void;
     /** Moves or resizes the block by whole cells, for keyboard users. */
@@ -52,6 +54,7 @@
     editing,
     incomplete,
     draggable,
+    selected = false,
     onDragStart,
     onResizeStart,
     onNudge,
@@ -122,8 +125,8 @@
 
 <div
   class={cn(
-    'bg-card relative flex h-full w-full flex-col overflow-hidden rounded-md border',
-    editing && 'ring-primary/40 ring-2'
+    'bg-card relative flex h-full w-full flex-col overflow-hidden rounded-md border transition-shadow duration-200 motion-reduce:transition-none',
+    editing && (selected ? 'ring-primary ring-2' : 'ring-primary/30 ring-1')
   )}
 >
   {#if editing}

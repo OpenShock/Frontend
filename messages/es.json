@@ -1214,6 +1214,7 @@
   "dashboards_block_dialog_add_title": "Añadir bloque",
   "dashboards_block_dialog_edit_title": "Configurar bloque",
   "dashboards_block_dialog_desc": "Elige qué muestra este bloque y qué shockers usa.",
+  "dashboards_panel_hint": "Elige un tipo para añadir un bloque o selecciona un bloque de este panel para cambiarlo.",
   "dashboards_block_source": "Shockers",
   "dashboards_source_shocker": "Shocker",
   "dashboards_source_group": "Grupo",

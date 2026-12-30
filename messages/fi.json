@@ -1214,6 +1214,7 @@
   "dashboards_block_dialog_add_title": "Lisää lohko",
   "dashboards_block_dialog_edit_title": "Määritä lohko",
   "dashboards_block_dialog_desc": "Valitse, mitä lohko näyttää ja mitä shockereita se käyttää.",
+  "dashboards_panel_hint": "Lisää lohko valitsemalla tyyppi tai muokkaa lohkoa valitsemalla se koontinäytöltä.",
   "dashboards_block_source": "Shockerit",
   "dashboards_source_shocker": "Shocker",
   "dashboards_source_group": "Ryhmä",

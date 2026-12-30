@@ -1228,6 +1228,7 @@
   "dashboards_block_dialog_add_title": "Додати блок",
   "dashboards_block_dialog_edit_title": "Налаштувати блок",
   "dashboards_block_dialog_desc": "Вибери, що показує цей блок і які шокери він використовує.",
+  "dashboards_panel_hint": "Вибери тип, щоб додати блок, або вибери блок на панелі, щоб змінити його.",
   "dashboards_block_source": "Шокери",
   "dashboards_source_shocker": "Шокер",
   "dashboards_source_group": "Група",

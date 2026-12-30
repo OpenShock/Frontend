@@ -1207,6 +1207,7 @@
   "dashboards_block_dialog_add_title": "添加控制块",
   "dashboards_block_dialog_edit_title": "配置控制块",
   "dashboards_block_dialog_desc": "选择此控制块显示的内容以及使用哪些电击器。",
+  "dashboards_panel_hint": "选择一种类型来添加控制块，或选择仪表板上的控制块进行更改。",
   "dashboards_block_source": "电击器",
   "dashboards_source_shocker": "电击器",
   "dashboards_source_group": "分组",

@@ -1214,6 +1214,7 @@
   "dashboards_block_dialog_add_title": "Add block",
   "dashboards_block_dialog_edit_title": "Set up block",
   "dashboards_block_dialog_desc": "Pick what this block shows and which zappy fwiends it uses~",
+  "dashboards_panel_hint": "Pick a type to add a block, or boop a block on the dashy board to change it~",
   "dashboards_block_source": "Zappy fwiends",
   "dashboards_source_shocker": "Zappy fwiend",
   "dashboards_source_group": "Cuddle pile",

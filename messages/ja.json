@@ -1207,6 +1207,7 @@
   "dashboards_block_dialog_add_title": "ブロックを追加",
   "dashboards_block_dialog_edit_title": "ブロックを設定",
   "dashboards_block_dialog_desc": "このブロックに表示する内容と、使用するショッカーを選択してください。",
+  "dashboards_panel_hint": "種類を選んでブロックを追加するか、ダッシュボードのブロックを選択して変更します。",
   "dashboards_block_source": "ショッカー",
   "dashboards_source_shocker": "ショッカー",
   "dashboards_source_group": "グループ",
