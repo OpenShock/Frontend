@@ -19,6 +19,9 @@
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import DisconnectDialog from './dialog-oauth-disconnect.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
+  import LoadingSkeleton from '#lib/components/loading/LoadingSkeleton.svelte';
+  import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { backendMetadata } from '#lib/state/backend-metadata-state.svelte.js';
 
@@ -135,48 +138,50 @@
       <Separator.Root />
 
       <!-- Connected list -->
-      {#if connections.length === 0}
-        <EmptyState
-          icon={Link2}
-          title={m.connections_empty_title()}
-          description={m.connections_empty_desc()}
-        />
-      {:else}
-        <div class="grid gap-3 md:grid-cols-2">
-          {#each backendMetadata.state!.oAuthProviders as p (p)}
-            {#if isConnected(p)}
-              <div class="flex items-center justify-between rounded-xl border p-4">
-                <div class="min-w-0">
-                  <div class="truncate text-base font-medium">{p}</div>
-                  <div class="text-muted-foreground truncate text-sm">
-                    {displayFor(p) ?? p}
+      <LoadedContent>
+        {#if connections.length === 0}
+          <EmptyState
+            icon={Link2}
+            title={m.connections_empty_title()}
+            description={m.connections_empty_desc()}
+          />
+        {:else}
+          <div class="grid gap-3 md:grid-cols-2">
+            {#each backendMetadata.state!.oAuthProviders as p (p)}
+              {#if isConnected(p)}
+                <div class="flex items-center justify-between rounded-xl border p-4">
+                  <div class="min-w-0">
+                    <div class="truncate text-base font-medium">{p}</div>
+                    <div class="text-muted-foreground truncate text-sm">
+                      {displayFor(p) ?? p}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      onclick={() => confirmDisconnect(p)}
+                      class="text-destructive hover:text-destructive"
+                    >
+                      <Unlink class="mr-2 size-4" />
+                      {m.connections_unlink()}
+                    </Button>
                   </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    onclick={() => confirmDisconnect(p)}
-                    class="text-destructive hover:text-destructive"
-                  >
-                    <Unlink class="mr-2 size-4" />
-                    {m.connections_unlink()}
-                  </Button>
-                </div>
-              </div>
-            {/if}
-          {/each}
-        </div>
-      {/if}
+              {/if}
+            {/each}
+          </div>
+        {/if}
+      </LoadedContent>
 
       {#snippet pending()}
-        <div class="grid gap-3 md:grid-cols-2">
-          {#each Array(4)}
-            <div class="animate-pulse rounded-xl border p-4">
-              <div class="bg-muted-foreground/15 mb-2 h-5 w-40 rounded"></div>
-              <div class="bg-muted-foreground/10 h-4 w-64 rounded"></div>
+        <LoadingSkeleton class="grid gap-3 md:grid-cols-2">
+          {#each { length: 4 }, i (i)}
+            <div class="rounded-xl border p-4">
+              <Skeleton class="mb-2 h-5 w-40" />
+              <Skeleton class="h-4 w-64 max-w-full" />
             </div>
           {/each}
-        </div>
+        </LoadingSkeleton>
       {/snippet}
 
       {#snippet failed(_error: unknown, reset: () => void)}

@@ -229,6 +229,7 @@
       mobileColumns={['recipient', 'status']}
       bind:sorting
       manualSorting
+      loading={isFetching}
     />
     <PaginationFooter
       count={total}

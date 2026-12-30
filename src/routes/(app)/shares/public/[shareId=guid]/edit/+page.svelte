@@ -18,6 +18,8 @@
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import SharedDevice from './SharedDevice.svelte';
+  import ListSkeleton from '#lib/components/loading/ListSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import DialogAddShocker from './dialog-add-shocker.svelte';
   import ShareSettingsCard from './share-settings-card.svelte';
@@ -147,31 +149,31 @@
       </Card.Header>
       <Card.Content>
         {#await publicShareRequest}
-          <div class="flex w-full items-center justify-center py-8">
-            <Spinner class="text-muted-foreground size-8" />
-          </div>
+          <ListSkeleton />
         {:then}
-          {#if publicShareData?.devices?.length && shareId}
-            <div class="flex flex-col gap-8">
-              {#each publicShareData.devices as device, i (device.id)}
-                <SharedDevice
-                  {shareId}
-                  bind:device={publicShareData.devices[i]}
-                  {onShockerRemoved}
-                />
-              {/each}
-            </div>
-          {:else}
-            <EmptyState
-              icon={Zap}
-              title={m.public_share_empty_shockers_title()}
-              description={m.public_share_empty_shockers_desc()}
-            >
-              <Button onclick={() => (showAddShockerModal = true)} disabled={isAddingShockers}>
-                <Plus />{m.public_share_add_shocker()}
-              </Button>
-            </EmptyState>
-          {/if}
+          <LoadedContent>
+            {#if publicShareData?.devices?.length && shareId}
+              <div class="flex flex-col gap-8">
+                {#each publicShareData.devices as device, i (device.id)}
+                  <SharedDevice
+                    {shareId}
+                    bind:device={publicShareData.devices[i]}
+                    {onShockerRemoved}
+                  />
+                {/each}
+              </div>
+            {:else}
+              <EmptyState
+                icon={Zap}
+                title={m.public_share_empty_shockers_title()}
+                description={m.public_share_empty_shockers_desc()}
+              >
+                <Button onclick={() => (showAddShockerModal = true)} disabled={isAddingShockers}>
+                  <Plus />{m.public_share_add_shocker()}
+                </Button>
+              </EmptyState>
+            {/if}
+          </LoadedContent>
         {:catch error}
           <div class="flex w-full flex-col items-center justify-center py-8">
             <p>{m.public_share_load_failed()}</p>

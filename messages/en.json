@@ -265,6 +265,7 @@
   "shockers_count_other": "{{count}} shockers",
   "shared_shockers_title": "Shared Shockers",
   "shared_shockers_subtitle": "Shockers other users have shared with you.",
+  "shared_shockers_load_failed": "Failed to load shared shockers.",
   "shared_shockers_empty_title": "No shockers have been shared with you yet.",
   "shared_shockers_empty_desc": "When someone shares their shockers with you, they'll appear here.",
   "shocker_logs_title": "Shocker Logs",

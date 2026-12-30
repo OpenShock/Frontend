@@ -1,11 +1,12 @@
 <script lang="ts">
   import { RotateCcw } from '@lucide/svelte';
   import { adminGetOnlineGateways } from '#lib/api/index.js';
-  import { Container, PageHeader, PageLoading } from '@openshock/svelte-core/components';
+  import { Container, PageHeader } from '@openshock/svelte-core/components';
   import DataTable from '#lib/components/Table/DataTableTemplate.svelte';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import { Input } from '@openshock/svelte-core/components/ui/input';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+  import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { countryName } from '#lib/utils/index.js';
   import { onMount } from 'svelte';
@@ -91,7 +92,7 @@
         <div class="bg-card flex min-w-0 flex-col rounded-lg border p-4">
           <span class="text-muted-foreground text-sm">{stat.label}</span>
           <span class="truncate text-2xl font-bold {stat.color ?? ''}" title={stat.value}>
-            {hasLoaded ? stat.value : '—'}
+            {#if hasLoaded}{stat.value}{:else}<Skeleton class="my-1 h-6 w-16" />{/if}
           </span>
           {#if hasLoaded && stat.detail}
             <span class="text-muted-foreground truncate text-xs" title={stat.detail}>
@@ -102,16 +103,13 @@
       {/each}
     </div>
 
-    {#if hasLoaded}
-      <DataTable
-        data={filtered}
-        {columns}
-        {features}
-        mobileColumns={['id', 'load']}
-        class="w-full"
-      />
-    {:else}
-      <PageLoading />
-    {/if}
+    <DataTable
+      data={filtered}
+      {columns}
+      {features}
+      mobileColumns={['id', 'load']}
+      class="w-full"
+      loading={!hasLoaded}
+    />
   </div>
 </Container>

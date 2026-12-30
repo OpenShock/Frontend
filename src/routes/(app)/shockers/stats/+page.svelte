@@ -10,12 +10,14 @@
   import * as Select from '@openshock/svelte-core/components/ui/select';
   import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import * as Tabs from '@openshock/svelte-core/components/ui/tabs';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { m } from '#lib/paraglide/messages.js';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { createUrlFilters } from '#lib/utils/urlFilters.svelte.js';
   import BreakdownTable, { type BreakdownRow } from './breakdown-table.svelte';
   import DailyChart from './daily-chart.svelte';
+  import StatsSkeleton from './stats-skeleton.svelte';
   import TotalsCards from './totals-cards.svelte';
 
   registerBreadcrumbs(() => [
@@ -131,6 +133,8 @@
       .then((res) => {
         if (token !== fetchToken) return;
         stats = res;
+        // Not left to `finally`, which runs after the content has already rendered dimmed.
+        isFetching = false;
       })
       .catch((err) => {
         if (token !== fetchToken) return;
@@ -190,7 +194,7 @@
 
 <Container>
   <PageHeader title={m.shocker_stats_title()} subtitle={m.shocker_stats_subtitle()}>
-    {#if isFetching}
+    {#if isFetching && stats}
       <Spinner />
     {/if}
   </PageHeader>
@@ -234,47 +238,45 @@
     {/if}
 
     {#if stats}
-      <Tabs.Root
-        bind:value={tab}
-        aria-busy={isFetching}
-        class={['transition-opacity', isFetching && 'opacity-60']}
-      >
-        <Tabs.List>
-          <Tabs.Trigger value="received">{m.shocker_stats_tab_received()}</Tabs.Trigger>
-          <Tabs.Trigger value="given">{m.shocker_stats_tab_given()}</Tabs.Trigger>
-        </Tabs.List>
+      <LoadedContent refreshing={isFetching}>
+        <Tabs.Root bind:value={tab}>
+          <Tabs.List>
+            <Tabs.Trigger value="received">{m.shocker_stats_tab_received()}</Tabs.Trigger>
+            <Tabs.Trigger value="given">{m.shocker_stats_tab_given()}</Tabs.Trigger>
+          </Tabs.List>
 
-        <Tabs.Content value="received" class="flex flex-col gap-6 pt-4">
-          <TotalsCards totals={stats.received.totals} />
-          <DailyChart days={stats.received.days} from={chartFrom} {to} />
-          <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-            <BreakdownTable
-              title={m.shocker_stats_by_shocker()}
-              nameHeader={m.shocker_label()}
-              rows={shockerRows(stats.received.shockers)}
-              emptyText={m.shocker_stats_empty_shockers()}
-            />
-            <BreakdownTable
-              title={m.shocker_stats_by_controller()}
-              nameHeader={m.common_user()}
-              rows={userRows(stats.received.controllers)}
-              emptyText={m.shocker_stats_empty_controllers()}
-            />
-          </div>
-        </Tabs.Content>
+          <Tabs.Content value="received" class="flex flex-col gap-6 pt-4">
+            <TotalsCards totals={stats.received.totals} />
+            <DailyChart days={stats.received.days} from={chartFrom} {to} />
+            <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <BreakdownTable
+                title={m.shocker_stats_by_shocker()}
+                nameHeader={m.shocker_label()}
+                rows={shockerRows(stats.received.shockers)}
+                emptyText={m.shocker_stats_empty_shockers()}
+              />
+              <BreakdownTable
+                title={m.shocker_stats_by_controller()}
+                nameHeader={m.common_user()}
+                rows={userRows(stats.received.controllers)}
+                emptyText={m.shocker_stats_empty_controllers()}
+              />
+            </div>
+          </Tabs.Content>
 
-        <Tabs.Content value="given" class="flex flex-col gap-6 pt-4">
-          <TotalsCards totals={stats.given.totals} />
-          <BreakdownTable
-            title={m.shocker_stats_by_owner()}
-            nameHeader={m.common_owner()}
-            rows={userRows(stats.given.owners)}
-            emptyText={m.shocker_stats_empty_owners()}
-          />
-        </Tabs.Content>
-      </Tabs.Root>
+          <Tabs.Content value="given" class="flex flex-col gap-6 pt-4">
+            <TotalsCards totals={stats.given.totals} />
+            <BreakdownTable
+              title={m.shocker_stats_by_owner()}
+              nameHeader={m.common_owner()}
+              rows={userRows(stats.given.owners)}
+              emptyText={m.shocker_stats_empty_owners()}
+            />
+          </Tabs.Content>
+        </Tabs.Root>
+      </LoadedContent>
     {:else if isFetching}
-      <div class="flex justify-center py-12"><Spinner /></div>
+      <StatsSkeleton />
     {:else if loadFailed}
       <p class="text-muted-foreground py-12 text-center text-sm">{m.shocker_stats_load_failed()}</p>
     {/if}

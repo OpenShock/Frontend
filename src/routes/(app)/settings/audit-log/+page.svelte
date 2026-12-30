@@ -117,7 +117,7 @@
     />
   </PageHeader>
   <div class="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6">
-    <DataTable {data} {columns} {features} bind:sorting manualSorting />
+    <DataTable {data} {columns} {features} bind:sorting manualSorting loading={isFetching} />
     <PaginationFooter
       count={total}
       perPage={pageSize}

@@ -1,3 +1,10 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@openshock/svelte-core/theme.css';
+
+/* Unlayered, so it wins over the `animate-pulse` that `Skeleton` sets on itself. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='skeleton'] {
+    animation: none;
+  }
+}

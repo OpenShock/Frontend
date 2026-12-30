@@ -18,9 +18,10 @@
   import * as Card from '@openshock/svelte-core/components/ui/card';
   import * as Dialog from '@openshock/svelte-core/components/ui/dialog';
   import { Label } from '@openshock/svelte-core/components/ui/label';
-  import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import { Textarea } from '@openshock/svelte-core/components/ui/textarea';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+  import CardsSkeleton from '#lib/components/loading/CardsSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { formatRelativeInstant } from '#lib/utils/datetime.js';
   import { intlLocale } from '#lib/i18n/intl.js';
@@ -218,142 +219,151 @@
 
 <Container>
   {#if !hasLoaded}
-    <div class="flex items-center gap-3 p-12">
-      <Spinner class="size-5" />
-      <span class="text-muted-foreground">Loading user...</span>
-    </div>
-  {:else if !user || notFound}
-    <EmptyState icon={UserX} title="User not found" description="No user found with this ID.">
-      <Button variant="outline" href={resolve('admin/users')}>Back to users</Button>
-    </EmptyState>
+    <CardsSkeleton header label="Loading user..." />
   {:else}
-    <PageHeader title={user.name} subtitle={user.email}>
-      <Button
-        variant="outline"
-        onclick={() => (setNameOpen = true)}
-        disabled={!canEditCredentials}
-        title={canEditCredentials ? undefined : 'Unavailable while the account is inactive'}
-      >
-        <UserPen />
-        Rename
-      </Button>
-      <Button variant="outline" onclick={() => (setEmailOpen = true)}>
-        <AtSign />
-        Change email
-      </Button>
-      <Button
-        variant="outline"
-        onclick={() => (setPasswordOpen = true)}
-        disabled={!canEditCredentials}
-        title={canEditCredentials ? undefined : 'Unavailable while the account is inactive'}
-      >
-        <KeyRound />
-        Set password
-      </Button>
-      <Button variant="outline" onclick={() => openRemoveAvatarDialog(user!)}>
-        <ImageOff />
-        Remove avatar
-      </Button>
-      <Button variant="outline" onclick={refresh} disabled={isFetching}>
-        <RotateCcw class={isFetching ? 'animate-spin' : ''} />
-        Refresh
-      </Button>
-    </PageHeader>
+    <LoadedContent>
+      {#if !user || notFound}
+        <EmptyState icon={UserX} title="User not found" description="No user found with this ID.">
+          <Button variant="outline" href={resolve('admin/users')}>Back to users</Button>
+        </EmptyState>
+      {:else}
+        <PageHeader title={user.name} subtitle={user.email}>
+          <Button
+            variant="outline"
+            onclick={() => (setNameOpen = true)}
+            disabled={!canEditCredentials}
+            title={canEditCredentials ? undefined : 'Unavailable while the account is inactive'}
+          >
+            <UserPen />
+            Rename
+          </Button>
+          <Button variant="outline" onclick={() => (setEmailOpen = true)}>
+            <AtSign />
+            Change email
+          </Button>
+          <Button
+            variant="outline"
+            onclick={() => (setPasswordOpen = true)}
+            disabled={!canEditCredentials}
+            title={canEditCredentials ? undefined : 'Unavailable while the account is inactive'}
+          >
+            <KeyRound />
+            Set password
+          </Button>
+          <Button variant="outline" onclick={() => openRemoveAvatarDialog(user!)}>
+            <ImageOff />
+            Remove avatar
+          </Button>
+          <Button variant="outline" onclick={refresh} disabled={isFetching}>
+            <RotateCcw class={isFetching ? 'animate-spin' : ''} />
+            Refresh
+          </Button>
+        </PageHeader>
 
-    <div class="flex w-full min-w-0 flex-col gap-6">
-      <div class="flex flex-wrap items-center gap-2">
-        {#each user.roles as role (role)}
-          <Badge variant={PRIVILEGED_ROLES.includes(role) ? 'default' : 'secondary'}>{role}</Badge>
-        {/each}
-        {#if user.roles.length === 0}
-          <Badge variant="outline">No roles</Badge>
-        {/if}
-        {#if user.createdByAutomationTokenId}
-          <Badge variant="outline" href={resolve('admin/automation-tokens')}>
-            <Bot />
-            Created by automation token
-          </Badge>
-        {/if}
-      </div>
-
-      {#if user.deactivation}
-        {@const deactivation = user.deactivation}
-        <div
-          class="border-destructive/40 bg-destructive/5 flex flex-wrap items-start gap-3 rounded-lg border p-4"
-        >
-          <TriangleAlert class="text-destructive size-5 shrink-0" />
-          <div class="flex min-w-0 flex-col gap-1 text-sm">
-            <span class="font-medium">
-              Deactivated {formatRelativeInstant(deactivation.deactivatedAt, clock.current)}
-              by
-              <a class="underline" href={resolve(`admin/users/${deactivation.deactivatedBy.id}`)}>
-                {deactivation.deactivatedBy.name}
-              </a>
-            </span>
-            <span class="text-muted-foreground">
-              {#if deactivation.scheduledDeletionTime}
-                Scheduled for deletion {formatRelativeInstant(
-                  deactivation.scheduledDeletionTime,
-                  clock.current
-                )}
-                ({deactivation.scheduledDeletionTime.toLocaleString(intlLocale())}).
-              {:else}
-                No deletion is scheduled.
-              {/if}
-            </span>
+        <div class="flex w-full min-w-0 flex-col gap-6">
+          <div class="flex flex-wrap items-center gap-2">
+            {#each user.roles as role (role)}
+              <Badge variant={PRIVILEGED_ROLES.includes(role) ? 'default' : 'secondary'}>
+                {role}
+              </Badge>
+            {/each}
+            {#if user.roles.length === 0}
+              <Badge variant="outline">No roles</Badge>
+            {/if}
+            {#if user.createdByAutomationTokenId}
+              <Badge variant="outline" href={resolve('admin/automation-tokens')}>
+                <Bot />
+                Created by automation token
+              </Badge>
+            {/if}
           </div>
-        </div>
-      {:else if user.activatedAt === null}
-        <div
-          class="border-warning/40 bg-warning/5 flex flex-wrap items-start gap-3 rounded-lg border p-4"
-        >
-          <TriangleAlert class="text-warning size-5 shrink-0" />
-          <div class="flex min-w-0 flex-col gap-1 text-sm">
-            <span class="font-medium">Not activated</span>
-            <span class="text-muted-foreground">
-              Left unactivated when signups moved to activation codes. This user cannot sign in
-              until an admin activates the account.
-            </span>
-          </div>
-        </div>
-      {/if}
 
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {#each stats as stat (stat.label)}
-          <div class="bg-card flex min-w-0 flex-col rounded-lg border p-4">
-            <span class="text-muted-foreground text-sm">{stat.label}</span>
-            <span class="truncate text-2xl font-bold" title={stat.value}>{stat.value}</span>
-          </div>
-        {/each}
-      </div>
+          {#if user.deactivation}
+            {@const deactivation = user.deactivation}
+            <div
+              class="border-destructive/40 bg-destructive/5 flex flex-wrap items-start gap-3 rounded-lg border p-4"
+            >
+              <TriangleAlert class="text-destructive size-5 shrink-0" />
+              <div class="flex min-w-0 flex-col gap-1 text-sm">
+                <span class="font-medium">
+                  Deactivated {formatRelativeInstant(deactivation.deactivatedAt, clock.current)}
+                  by
+                  <a
+                    class="underline"
+                    href={resolve(`admin/users/${deactivation.deactivatedBy.id}`)}
+                  >
+                    {deactivation.deactivatedBy.name}
+                  </a>
+                </span>
+                <span class="text-muted-foreground">
+                  {#if deactivation.scheduledDeletionTime}
+                    Scheduled for deletion {formatRelativeInstant(
+                      deactivation.scheduledDeletionTime,
+                      clock.current
+                    )}
+                    ({deactivation.scheduledDeletionTime.toLocaleString(intlLocale())}).
+                  {:else}
+                    No deletion is scheduled.
+                  {/if}
+                </span>
+              </div>
+            </div>
+          {:else if user.activatedAt === null}
+            <div
+              class="border-warning/40 bg-warning/5 flex flex-wrap items-start gap-3 rounded-lg border p-4"
+            >
+              <TriangleAlert class="text-warning size-5 shrink-0" />
+              <div class="flex min-w-0 flex-col gap-1 text-sm">
+                <span class="font-medium">Not activated</span>
+                <span class="text-muted-foreground">
+                  Left unactivated when signups moved to activation codes. This user cannot sign in
+                  until an admin activates the account.
+                </span>
+              </div>
+            </div>
+          {/if}
 
-      <Card.Root>
-        <Card.Header>
-          <Card.Title>Account</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-            {#each details as detail (detail.label)}
-              <div class="flex min-w-0 flex-col">
-                <dt class="text-muted-foreground text-xs">{detail.label}</dt>
-                <dd class="truncate text-sm {detail.mono ? 'font-mono' : ''}" title={detail.value}>
-                  {detail.value}
-                </dd>
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {#each stats as stat (stat.label)}
+              <div class="bg-card flex min-w-0 flex-col rounded-lg border p-4">
+                <span class="text-muted-foreground text-sm">{stat.label}</span>
+                <span class="truncate text-2xl font-bold" title={stat.value}>{stat.value}</span>
               </div>
             {/each}
-          </dl>
-        </Card.Content>
-      </Card.Root>
+          </div>
 
-      <UserHubs hubs={user.hubs} />
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>Account</Card.Title>
+            </Card.Header>
+            <Card.Content>
+              <dl class="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+                {#each details as detail (detail.label)}
+                  <div class="flex min-w-0 flex-col">
+                    <dt class="text-muted-foreground text-xs">{detail.label}</dt>
+                    <dd
+                      class="truncate text-sm {detail.mono ? 'font-mono' : ''}"
+                      title={detail.value}
+                    >
+                      {detail.value}
+                    </dd>
+                  </div>
+                {/each}
+              </dl>
+            </Card.Content>
+          </Card.Root>
 
-      <UserApiTokens tokens={user.apiTokens} onChanged={refresh} />
+          <UserHubs hubs={user.hubs} />
 
-      <UserHistory
-        nameChanges={user.usersNameChanges}
-        emailChanges={user.usersEmailChanges}
-        passwordResets={user.passwordResets}
-      />
-    </div>
+          <UserApiTokens tokens={user.apiTokens} onChanged={refresh} />
+
+          <UserHistory
+            nameChanges={user.usersNameChanges}
+            emailChanges={user.usersEmailChanges}
+            passwordResets={user.passwordResets}
+          />
+        </div>
+      {/if}
+    </LoadedContent>
   {/if}
 </Container>

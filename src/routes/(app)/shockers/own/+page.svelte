@@ -3,10 +3,9 @@
   import { PUBLIC_DISABLE_SHOCKER_MAP } from '$app/env/public';
   import { shockerPauseShocker, shockerRegisterShocker } from '#lib/api/index.js';
   import type { NewShocker } from '#lib/api/index.js';
-  import { ChartColumn, Layers, LogsIcon, Plus, RotateCcw, Settings, Zap } from '@lucide/svelte';
+  import { ChartColumn, ChevronDown, Layers, LogsIcon, Plus, RotateCcw, Zap } from '@lucide/svelte';
   import { resolve } from '$app/paths';
   import { Container, EmptyState, PageHeader } from '@openshock/svelte-core/components';
-  import { Spinner } from '@openshock/svelte-core/components/ui/spinner';
   import ClassicControlModule from '#lib/components/ControlModules/ClassicControlModule.svelte';
   import DialogShockerAdd, {
     defaultAddShockerData,
@@ -23,11 +22,14 @@
   import SimpleControlModule from '#lib/components/ControlModules/SimpleControlModule.svelte';
   import { dialog } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
-  import * as Popover from '@openshock/svelte-core/components/ui/popover';
+  import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
+  import * as Tooltip from '@openshock/svelte-core/components/ui/tooltip';
   import {
     ControlDurationDefault,
     ControlIntensityDefault,
   } from '#lib/constants/ControlConstants.js';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
+  import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { ControlType } from '#lib/signalr/models/ControlType.js';
   import { getConnection } from '#lib/signalr/user.svelte.js';
@@ -77,6 +79,15 @@
   });
 
   let moduleType = $state<ModuleType>(ModuleType.ClassicControlModule);
+  const viewModes = [
+    { type: ModuleType.ClassicControlModule, label: m.shockers_mode_classic },
+    { type: ModuleType.RichControlModule, label: m.shockers_mode_rich },
+    { type: ModuleType.SimpleControlModule, label: m.shockers_mode_simple },
+    ...(PUBLIC_DISABLE_SHOCKER_MAP
+      ? []
+      : [{ type: ModuleType.MapControlModule, label: m.shockers_mode_map }]),
+  ];
+  let viewModeLabel = $derived(viewModes.find((mode) => mode.type === moduleType)?.label() ?? '');
   const groupByHub = new PersistedState<boolean>('shockerGroupByHub', false);
   let loading = $state(true);
   let refreshing = $state(false);
@@ -205,165 +216,136 @@
 {/snippet}
 
 <Container>
-  {#if loading}
-    <div class="flex items-center gap-3 p-12">
-      <Spinner class="size-6" />
-      <span class="text-muted-foreground">{m.shockers_loading()}</span>
+  <PageHeader title={m.shockers_title()} subtitle={m.shockers_subtitle()}>
+    <div class="flex flex-wrap items-center gap-2">
+      <Tooltip.Root>
+        <Tooltip.Trigger>
+          {#snippet child({ props })}
+            <Button
+              {...props}
+              variant="ghost"
+              size="icon"
+              onclick={refresh}
+              disabled={loading || refreshing}
+              aria-label={m.common_refresh()}
+            >
+              <RotateCcw class={refreshing ? 'animate-spin' : ''} />
+            </Button>
+          {/snippet}
+        </Tooltip.Trigger>
+        <Tooltip.Content>{m.common_refresh()}</Tooltip.Content>
+      </Tooltip.Root>
+      <Button variant="outline" href={resolve('shockers/logs')}>
+        <LogsIcon />
+        {m.shockers_logs_label()}
+      </Button>
+      <Button variant="outline" href={resolve('shockers/stats')}>
+        <ChartColumn />
+        {m.shockers_stats_label()}
+      </Button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>
+          {#snippet child({ props })}
+            <Button
+              {...props}
+              variant="outline"
+              aria-label="{m.shockers_view_mode()}: {viewModeLabel}"
+            >
+              <Layers />
+              {viewModeLabel}
+              <ChevronDown class="opacity-60" />
+            </Button>
+          {/snippet}
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content align="end" class="w-48">
+          <DropdownMenu.RadioGroup
+            bind:value={() => String(moduleType), (value) => (moduleType = Number(value))}
+          >
+            <DropdownMenu.GroupHeading>{m.shockers_view_mode()}</DropdownMenu.GroupHeading>
+            {#each viewModes as mode (mode.type)}
+              <DropdownMenu.RadioItem value={String(mode.type)}>
+                {mode.label()}
+              </DropdownMenu.RadioItem>
+            {/each}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Separator />
+          <!-- The map places shockers on a body, so there is nothing to group. -->
+          <DropdownMenu.CheckboxItem
+            bind:checked={groupByHub.value}
+            disabled={moduleType === ModuleType.MapControlModule}
+          >
+            {m.shockers_group_by_hub()}
+          </DropdownMenu.CheckboxItem>
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+      <Button onclick={openAddShockerDialog} disabled={loading}>
+        <Plus />
+        {m.shockers_add()}
+      </Button>
     </div>
+  </PageHeader>
+
+  {#if loading}
+    <ShockerGridSkeleton label={m.shockers_loading()} />
   {:else}
-    <PageHeader title={m.shockers_title()} subtitle={m.shockers_subtitle()}>
-      <div class="flex flex-wrap items-center gap-1">
-        <Button variant="secondary" size="sm" onclick={openAddShockerDialog}>
-          <Plus class="size-4" />
-          {m.shockers_add()}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onclick={refresh}
-          disabled={refreshing}
-          aria-label={m.common_refresh()}
+    <LoadedContent class="items-start">
+      {#if shockers.length === 0}
+        <EmptyState
+          icon={Zap}
+          title={m.shockers_empty_title()}
+          description={ownHubs.size === 0
+            ? m.shockers_empty_no_hubs()
+            : m.shockers_empty_has_hubs()}
         >
-          <RotateCcw class={refreshing ? 'size-4 animate-spin' : 'size-4'} />
-        </Button>
-        <!-- Mode button -->
-        <Popover.Root>
-          <Popover.Trigger>
-            {#snippet child({ props })}
-              <Button {...props} variant="ghost" size="sm" aria-label={m.shockers_view_mode()}>
-                <Layers class="size-4" />
-              </Button>
-            {/snippet}
-          </Popover.Trigger>
-          <Popover.Content class="flex flex-col gap-1" align="end">
-            <Button
-              variant={moduleType === ModuleType.ClassicControlModule ? 'secondary' : 'ghost'}
-              size="sm"
-              onclick={() => (moduleType = ModuleType.ClassicControlModule)}
-            >
-              {m.shockers_mode_classic()}
+          {#if ownHubs.size === 0}
+            <Button size="lg" href={resolve('hubs')}>
+              <Plus class="size-4" />{m.shockers_create_hub()}
             </Button>
-
-            <Button
-              variant={moduleType === ModuleType.RichControlModule ? 'secondary' : 'ghost'}
-              size="sm"
-              onclick={() => (moduleType = ModuleType.RichControlModule)}
-            >
-              {m.shockers_mode_rich()}
+          {:else}
+            <Button size="lg" onclick={openAddShockerDialog}>
+              <Plus class="size-4" />
+              {m.shockers_add()}
             </Button>
-
-            <Button
-              variant={moduleType === ModuleType.SimpleControlModule ? 'secondary' : 'ghost'}
-              size="sm"
-              onclick={() => (moduleType = ModuleType.SimpleControlModule)}
-            >
-              {m.shockers_mode_simple()}
-            </Button>
-
-            {#if !PUBLIC_DISABLE_SHOCKER_MAP}
-              <Button
-                variant={moduleType === ModuleType.MapControlModule ? 'secondary' : 'ghost'}
-                size="sm"
-                onclick={() => (moduleType = ModuleType.MapControlModule)}
-              >
-                {m.shockers_mode_map()}
-              </Button>
-            {/if}
-          </Popover.Content>
-        </Popover.Root>
-        <!-- Settings button -->
-        <Popover.Root>
-          <Popover.Trigger>
-            {#snippet child({ props })}
-              <Button {...props} variant="ghost" size="sm" aria-label={m.common_settings()}>
-                <Settings class="size-4" />
-              </Button>
-            {/snippet}
-          </Popover.Trigger>
-          <Popover.Content class="flex flex-col gap-2" align="end">
-            <Button
-              variant={groupByHub.value ? 'secondary' : 'ghost'}
-              size="sm"
-              onclick={() => (groupByHub.value = !groupByHub.value)}
-            >
-              {m.shockers_group_by_hub()}
-            </Button>
-          </Popover.Content>
-        </Popover.Root>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={m.shockers_logs_label()}
-          href={resolve('shockers/logs')}
-        >
-          <LogsIcon class="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={m.shockers_stats_label()}
-          href={resolve('shockers/stats')}
-        >
-          <ChartColumn class="size-4" />
-        </Button>
-      </div>
-    </PageHeader>
-
-    {#if shockers.length === 0}
-      <EmptyState
-        icon={Zap}
-        title={m.shockers_empty_title()}
-        description={ownHubs.size === 0 ? m.shockers_empty_no_hubs() : m.shockers_empty_has_hubs()}
-      >
-        {#if ownHubs.size === 0}
-          <Button size="lg" href={resolve('hubs')}>
-            <Plus class="size-4" />{m.shockers_create_hub()}
-          </Button>
-        {:else}
-          <Button size="lg" onclick={openAddShockerDialog}>
-            <Plus class="size-4" />
-            {m.shockers_add()}
-          </Button>
-        {/if}
-      </EmptyState>
-    {:else}
-      {#if moduleType === ModuleType.SimpleControlModule}
-        <SimpleControlHeader bind:shockIntensity bind:vibrationIntensity bind:duration />
-      {/if}
-      {#if !PUBLIC_DISABLE_SHOCKER_MAP && moduleType === ModuleType.MapControlModule}
-        <MapControlModule {shockers} />
-      {:else if groupByHub.value}
-        <div class="flex w-full flex-col gap-6">
-          {#each Array.from(ownHubs) as [hubId, hub] (hubId)}
-            {@const online = onlineHubs.get(hubId)?.isOnline ?? false}
-            {@const shockerCount = hub.shockers.length}
-            <div class="flex w-full flex-col gap-3">
-              <div class="flex items-center gap-2">
-                <span
-                  class="size-2.5 rounded-full {online ? 'bg-success' : 'bg-destructive'}"
-                  title={online ? m.common_online() : m.common_offline()}
-                ></span>
-                <span class="text-lg font-semibold">{hub.name}</span>
-                <span class="text-muted-foreground text-xs">
-                  {m.shockers_count({ count: shockerCount })}
-                </span>
-              </div>
-              <div class="grid w-full grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
-                {#each hub.shockers as shocker (shocker.id)}
-                  {@render shockerCard(shocker, hubId, false)}
-                {/each}
-              </div>
-            </div>
-          {/each}
-        </div>
+          {/if}
+        </EmptyState>
       {:else}
-        <div class="grid w-full grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
-          {#each flatShockers as { shocker, hubId } (shocker.id)}
-            {@render shockerCard(shocker, hubId, true)}
-          {/each}
-        </div>
+        {#if moduleType === ModuleType.SimpleControlModule}
+          <SimpleControlHeader bind:shockIntensity bind:vibrationIntensity bind:duration />
+        {/if}
+        {#if !PUBLIC_DISABLE_SHOCKER_MAP && moduleType === ModuleType.MapControlModule}
+          <MapControlModule {shockers} />
+        {:else if groupByHub.value}
+          <div class="flex w-full flex-col gap-6">
+            {#each Array.from(ownHubs) as [hubId, hub] (hubId)}
+              {@const online = onlineHubs.get(hubId)?.isOnline ?? false}
+              {@const shockerCount = hub.shockers.length}
+              <div class="flex w-full flex-col gap-3">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="size-2.5 rounded-full {online ? 'bg-success' : 'bg-destructive'}"
+                    title={online ? m.common_online() : m.common_offline()}
+                  ></span>
+                  <span class="text-lg font-semibold">{hub.name}</span>
+                  <span class="text-muted-foreground text-xs">
+                    {m.shockers_count({ count: shockerCount })}
+                  </span>
+                </div>
+                <div class="grid w-full grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
+                  {#each hub.shockers as shocker (shocker.id)}
+                    {@render shockerCard(shocker, hubId, false)}
+                  {/each}
+                </div>
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <div class="grid w-full grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4">
+            {#each flatShockers as { shocker, hubId } (shocker.id)}
+              {@render shockerCard(shocker, hubId, true)}
+            {/each}
+          </div>
+        {/if}
       {/if}
-    {/if}
+    </LoadedContent>
   {/if}
 </Container>

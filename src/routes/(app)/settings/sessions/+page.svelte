@@ -4,18 +4,14 @@
   import type { LoginSessionResponse } from '#lib/api/index.js';
   import MonitorSmartphone from '@lucide/svelte/icons/monitor-smartphone';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import {
-    Container,
-    EmptyState,
-    PageError,
-    PageHeader,
-    PageLoading,
-  } from '@openshock/svelte-core/components';
+  import { Container, EmptyState, PageError, PageHeader } from '@openshock/svelte-core/components';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as Card from '@openshock/svelte-core/components/ui/card';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
+  import ListSkeleton from '#lib/components/loading/ListSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { getReadableUserAgentName } from '#lib/utils/index.js';
   import { formatRelativeInstant, formatRelativeInstantOrNull } from '#lib/utils/datetime.js';
@@ -80,45 +76,51 @@
   </PageHeader>
   <Card.Content class="w-full">
     {#if loading && data.length === 0}
-      <PageLoading />
-    {:else if failed && data.length === 0}
-      <PageError message={m.sessions_load_failed()} onRetry={fetchSessions} />
-    {:else if data.length === 0}
-      <EmptyState
-        icon={MonitorSmartphone}
-        title={m.sessions_empty_title()}
-        description={m.sessions_empty_desc()}
-      />
+      <ListSkeleton />
     {:else}
-      <div class="divide-y rounded-md border">
-        {#each data as session (session.id)}
-          {@const lastSeen = formatRelativeInstantOrNull(session.lastUsed, clock.current)}
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-            <div class="flex min-w-0 flex-1 items-center gap-2">
-              <span class="truncate font-medium" title={session.userAgent ?? undefined}>
-                {deviceName(session.userAgent)}
-              </span>
-              <span class="text-muted-foreground shrink-0 text-sm">{session.ip}</span>
-            </div>
-            <div class="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-4 text-sm">
-              <span>
-                {lastSeen ? m.sessions_last_seen({ time: lastSeen }) : m.common_never_used()}
-              </span>
-              <span>
-                {m.sessions_signed_in({
-                  time: formatRelativeInstant(session.created, clock.current),
-                })}
-              </span>
-              <span>
-                {m.common_expires({
-                  time: formatRelativeInstant(session.expires, clock.current),
-                })}
-              </span>
-            </div>
-            <SessionActions {session} {onRevoked} />
+      <LoadedContent>
+        {#if failed && data.length === 0}
+          <PageError message={m.sessions_load_failed()} onRetry={fetchSessions} />
+        {:else if data.length === 0}
+          <EmptyState
+            icon={MonitorSmartphone}
+            title={m.sessions_empty_title()}
+            description={m.sessions_empty_desc()}
+          />
+        {:else}
+          <div class="divide-y rounded-md border">
+            {#each data as session (session.id)}
+              {@const lastSeen = formatRelativeInstantOrNull(session.lastUsed, clock.current)}
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                <div class="flex min-w-0 flex-1 items-center gap-2">
+                  <span class="truncate font-medium" title={session.userAgent ?? undefined}>
+                    {deviceName(session.userAgent)}
+                  </span>
+                  <span class="text-muted-foreground shrink-0 text-sm">{session.ip}</span>
+                </div>
+                <div
+                  class="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-4 text-sm"
+                >
+                  <span>
+                    {lastSeen ? m.sessions_last_seen({ time: lastSeen }) : m.common_never_used()}
+                  </span>
+                  <span>
+                    {m.sessions_signed_in({
+                      time: formatRelativeInstant(session.created, clock.current),
+                    })}
+                  </span>
+                  <span>
+                    {m.common_expires({
+                      time: formatRelativeInstant(session.expires, clock.current),
+                    })}
+                  </span>
+                </div>
+                <SessionActions {session} {onRevoked} />
+              </div>
+            {/each}
           </div>
-        {/each}
-      </div>
+        {/if}
+      </LoadedContent>
     {/if}
   </Card.Content>
 </Container>

@@ -4,9 +4,10 @@
   import type { PublicShareResponse } from '#lib/api/index.js';
   import { page } from '$app/state';
   import { browser } from '$app/env';
-  import { Container, PageLoading } from '@openshock/svelte-core/components';
+  import { Container } from '@openshock/svelte-core/components';
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+  import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
 
@@ -42,7 +43,7 @@
 
 <Container>
   {#await details}
-    <PageLoading />
+    <ShockerGridSkeleton />
   {:then share}
     {#key share.id}
       <PublicShareView {share} />

@@ -278,6 +278,7 @@
         mobileColumns={['shockerName', 'createdOn']}
         bind:sorting
         manualSorting
+        loading={isFetching}
       />
       <PaginationFooter
         count={total}

@@ -5,7 +5,7 @@
   import { RotateCw, UserX } from '@lucide/svelte';
   import { page } from '$app/state';
   import { browser } from '$app/env';
-  import { Container, EmptyState, PageLoading } from '@openshock/svelte-core/components';
+  import { Container, EmptyState } from '@openshock/svelte-core/components';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import AuthorProfileCard from '#lib/components/public-share/AuthorProfileCard.svelte';
   import PublicShareView from '#lib/components/public-share/PublicShareView.svelte';
@@ -14,6 +14,8 @@
   import { userState } from '#lib/state/user-state.svelte.js';
   import { profilePath } from '#lib/utils/public-share.js';
   import { profileTitle } from '#lib/metadata.js';
+  import CardsSkeleton from '#lib/components/loading/CardsSkeleton.svelte';
+  import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { registerPageTitle } from '#lib/state/page-title-state.svelte.js';
 
@@ -75,37 +77,39 @@
 
 <Container>
   {#await request}
-    <PageLoading />
+    <CardsSkeleton />
   {:then result}
-    {#if result}
-      <AuthorProfileCard user={result.response.user} profile={result.response.profile}>
-        {#if userState.self?.id === result.response.user.id}
-          <ShareLinkInput class="max-w-md" path={profilePath(result.response.user.name)} />
+    <LoadedContent>
+      {#if result}
+        <AuthorProfileCard user={result.response.user} profile={result.response.profile}>
+          {#if userState.self?.id === result.response.user.id}
+            <ShareLinkInput class="max-w-md" path={profilePath(result.response.user.name)} />
+          {/if}
+        </AuthorProfileCard>
+        {#if result.share.status === 'loaded'}
+          {#key result.share.share.id}
+            <PublicShareView share={result.share.share} showAuthorProfile={false} />
+          {/key}
+        {:else if result.share.status === 'failed'}
+          <div class="flex w-full flex-col items-center gap-2 p-6">
+            <p class="text-destructive text-sm">{m.public_profile_share_failed()}</p>
+            <Button variant="outline" onclick={() => attempt++}>
+              <RotateCw />{m.common_retry()}
+            </Button>
+          </div>
+        {:else}
+          <p class="text-muted-foreground w-full p-6 text-center text-sm">
+            {m.public_profile_no_default_share({ name: result.response.user.name })}
+          </p>
         {/if}
-      </AuthorProfileCard>
-      {#if result.share.status === 'loaded'}
-        {#key result.share.share.id}
-          <PublicShareView share={result.share.share} showAuthorProfile={false} />
-        {/key}
-      {:else if result.share.status === 'failed'}
-        <div class="flex w-full flex-col items-center gap-2 p-6">
-          <p class="text-destructive text-sm">{m.public_profile_share_failed()}</p>
-          <Button variant="outline" onclick={() => attempt++}>
-            <RotateCw />{m.common_retry()}
-          </Button>
-        </div>
       {:else}
-        <p class="text-muted-foreground w-full p-6 text-center text-sm">
-          {m.public_profile_no_default_share({ name: result.response.user.name })}
-        </p>
+        <EmptyState
+          icon={UserX}
+          title={m.public_profile_not_found_title()}
+          description={m.public_profile_not_found_desc()}
+        />
       {/if}
-    {:else}
-      <EmptyState
-        icon={UserX}
-        title={m.public_profile_not_found_title()}
-        description={m.public_profile_not_found_desc()}
-      />
-    {/if}
+    </LoadedContent>
   {:catch error}
     <p class="text-destructive">{error.message}</p>
   {/await}
