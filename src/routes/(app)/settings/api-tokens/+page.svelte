@@ -68,7 +68,8 @@
             description={m.tokens_empty_desc()}
           />
         {:else}
-          <div class="divide-y rounded-md border">
+          <!-- Narrow lists put the details on their own line below the name and its actions. -->
+          <div class="@container divide-y rounded-md border">
             {#each tokens as token (token.id)}
               {@const lastUsed = formatRelativeInstantOrNull(token.lastUsed, clock.current)}
               {@const expires = formatRelativeInstantOrNull(token.validUntil, clock.current)}
@@ -77,7 +78,7 @@
                   <span class="truncate font-medium">{token.name}</span>
                 </div>
                 <div
-                  class="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-4 text-sm"
+                  class="text-muted-foreground order-last flex w-full flex-wrap items-center gap-x-4 text-sm @3xl:order-none @3xl:w-auto @3xl:shrink-0"
                 >
                   <span>
                     {m.tokens_created_on({

@@ -88,7 +88,8 @@
             description={m.sessions_empty_desc()}
           />
         {:else}
-          <div class="divide-y rounded-md border">
+          <!-- Narrow lists put the details on their own line below the name and its actions. -->
+          <div class="@container divide-y rounded-md border">
             {#each data as session (session.id)}
               {@const lastSeen = formatRelativeInstantOrNull(session.lastUsed, clock.current)}
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
@@ -99,7 +100,7 @@
                   <span class="text-muted-foreground shrink-0 text-sm">{session.ip}</span>
                 </div>
                 <div
-                  class="text-muted-foreground flex shrink-0 flex-wrap items-center gap-x-4 text-sm"
+                  class="text-muted-foreground order-last flex w-full flex-wrap items-center gap-x-4 text-sm @3xl:order-none @3xl:w-auto @3xl:shrink-0"
                 >
                   <span>
                     {lastSeen ? m.sessions_last_seen({ time: lastSeen }) : m.common_never_used()}
