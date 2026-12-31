@@ -34,9 +34,12 @@ export type WidgetMode = 'individual' | 'combined' | 'both';
  * What a block shows:
  * - `control`: sliders and buttons, arranged according to the mode
  * - `presets`: buttons that send fixed commands
- * - `logs` / `stats`: recent activity and totals, only available for the user's own shockers
+ * - `activity`: who is controlling the shockers right now, or the last shock
+ * - `logs` / `stats`: past commands and totals
+ *
+ * All but `control` and `presets` are only available for the user's own shockers.
  */
-export type WidgetView = 'control' | 'presets' | 'logs' | 'stats';
+export type WidgetView = 'control' | 'presets' | 'activity' | 'logs' | 'stats';
 
 export interface GridRect {
   x: number;
@@ -85,6 +88,7 @@ export function defaultWidgetSize(
   view: WidgetView = 'control'
 ): { w: number; h: number } {
   if (view === 'presets') return { w: 4, h: 4 };
+  if (view === 'activity') return { w: 4, h: 3 };
   if (view === 'logs') return { w: 6, h: 8 };
   if (view === 'stats') return { w: 4, h: 6 };
   if (!isMultiSource(source)) return { w: 3, h: 6 };
@@ -140,7 +144,9 @@ function parseMode(raw: unknown): WidgetMode {
 }
 
 function parseView(raw: unknown): WidgetView {
-  return raw === 'presets' || raw === 'logs' || raw === 'stats' ? raw : 'control';
+  return raw === 'presets' || raw === 'activity' || raw === 'logs' || raw === 'stats'
+    ? raw
+    : 'control';
 }
 
 /** Keeps a rect inside the grid and above the minimum size. */

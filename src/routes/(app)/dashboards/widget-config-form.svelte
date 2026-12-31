@@ -56,7 +56,7 @@
   let root = $state<HTMLElement>();
 
   // The API only has activity of the user's own shockers.
-  const ownOnly = $derived(view === 'logs' || view === 'stats');
+  const ownOnly = $derived(view === 'activity' || view === 'logs' || view === 'stats');
 
   function selectView(next: WidgetView) {
     view = next;

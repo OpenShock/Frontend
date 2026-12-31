@@ -20,6 +20,7 @@
   import LiveToggle from '#lib/components/ControlModules/impl/LiveToggle.svelte';
   import { GroupControl } from '#lib/dashboards/group-control.svelte.js';
   import { GroupLive } from '#lib/dashboards/group-live.svelte.js';
+  import DashboardActivity from './dashboard-activity.svelte';
   import DashboardLogs from './dashboard-logs.svelte';
   import DashboardStats from './dashboard-stats.svelte';
   import DashboardShockerCard from './dashboard-shocker-card.svelte';
@@ -280,6 +281,8 @@
           </div>
         {:else if widget.view !== 'control' && ownIds.length === 0}
           <p class="text-muted-foreground p-4 text-center text-sm">{m.dashboards_own_only()}</p>
+        {:else if widget.view === 'activity'}
+          <DashboardActivity shockerIds={ownIds} all={widget.source.kind === 'own'} />
         {:else if widget.view === 'logs'}
           <DashboardLogs
             shockerIds={ownIds}
