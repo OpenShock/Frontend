@@ -267,7 +267,7 @@
     ),
     CreateSortableColumnDef('intensity', m.control_intensity(), NumberRenderer),
     CreateSortableColumnDef('duration', m.control_duration(), (d) =>
-      d === null ? RenderBlueCell(m.common_live()) : DurationRenderer(d)
+      d === null ? { ...RenderBlueCell(m.common_live()), active: true } : DurationRenderer(d)
     ),
   ];
 </script>

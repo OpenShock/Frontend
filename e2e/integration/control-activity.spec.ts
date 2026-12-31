@@ -206,10 +206,13 @@ test('the logs show live control while it runs, then its log', async ({ page, ap
   await expect(rows.first()).toContainText('Sam');
   await expect(rows.first().getByText('30', { exact: true })).toBeVisible();
 
+  // An update must not restart the animation of the dot.
+  const dot = await rows.first().locator('.dot').elementHandle();
   await api.push('LiveControlActive', sender('Sam'), [{ ...live, intensity: 55 }]);
   await expect(rows.first().getByText('55', { exact: true })).toBeVisible();
   await expect(rows.first().getByText('Live', { exact: true })).toBeVisible();
   await expect(rows).toHaveCount(2);
+  expect(await dot?.evaluate((element) => element.isConnected)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('logs-live.png') });
 
   const log = { shocker, type: 1, intensity: 42, duration: 60_000, liveControl: true };

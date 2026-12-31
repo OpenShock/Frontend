@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { shockerGetAllShockerLogs } from '#lib/api/index.js';
+  import BreathingDot from '#lib/components/BreathingDot.svelte';
   import { controlTypeLabel } from '#lib/i18n/control-type.js';
   import { intlLocale } from '#lib/i18n/intl.js';
   import { m } from '#lib/paraglide/messages.js';
@@ -109,7 +110,7 @@
   <Card.Header class="flex flex-row items-center justify-between pb-2">
     <Card.Title class="flex items-center gap-2 text-sm font-medium">
       {#if running}
-        <span class="bg-success size-2 rounded-full motion-safe:animate-pulse"></span>
+        <BreathingDot />
       {/if}
       {running ? m.home_control_active() : m.home_control_last()}
     </Card.Title>
