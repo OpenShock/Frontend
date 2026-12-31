@@ -128,7 +128,7 @@ const test = base.extend<{ api: Api }>({
   },
 });
 
-test.describe('control activity', () => {
+test.describe('home page', () => {
   test.beforeEach(async ({ page, api }) => {
     void api;
     await page.goto('/home');
@@ -189,4 +189,32 @@ test('a failed load of the control activity can be retried', async ({ page, api 
   api.failing = null;
   await page.getByRole('button', { name: /try again/i }).click();
   await expect(page.getByText('42%')).toBeVisible();
+});
+
+test('the logs show live control while it runs, then its log', async ({ page, api }, testInfo) => {
+  await page.goto('/shockers/logs');
+  const rows = page.locator('tbody tr');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Alex');
+
+  const startedAt = now();
+  const shocker = { id: uid(1), name: 'Left' };
+  const live = { shocker, type: 1, intensity: 30, startedAt };
+  await api.push('LiveControlActive', sender('Sam'), [live]);
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Bedroom');
+  await expect(rows.first()).toContainText('Sam');
+  await expect(rows.first().getByText('30', { exact: true })).toBeVisible();
+
+  await api.push('LiveControlActive', sender('Sam'), [{ ...live, intensity: 55 }]);
+  await expect(rows.first().getByText('55', { exact: true })).toBeVisible();
+  await expect(rows.first().getByText('Live', { exact: true })).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath('logs-live.png') });
+
+  const log = { shocker, type: 1, intensity: 42, duration: 60_000, liveControl: true };
+  await api.push('Log', sender('Sam'), [{ ...log, executedAt: startedAt }]);
+  await expect(rows.first().getByText('42', { exact: true })).toBeVisible();
+  await expect(rows.first().getByText('Live', { exact: true })).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
 });
