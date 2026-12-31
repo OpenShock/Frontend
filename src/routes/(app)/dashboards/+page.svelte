@@ -25,12 +25,12 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { Badge } from '@openshock/svelte-core/components/ui/badge';
+  import * as Tabs from '@openshock/svelte-core/components/ui/tabs';
   import { Container, EmptyState, PageError, PageHeader } from '@openshock/svelte-core/components';
   import { dialog } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
   import * as DropdownMenu from '@openshock/svelte-core/components/ui/dropdown-menu';
   import * as Sheet from '@openshock/svelte-core/components/ui/sheet';
-  import { cn } from '@openshock/svelte-core/utils';
   import {
     type CatalogShocker,
     buildCatalog,
@@ -731,21 +731,23 @@
                 : 'contents'}
             >
               <!-- Dashboard tabs -->
-              <div class="flex w-full items-center gap-1 overflow-x-auto pb-1" role="tablist">
-                {#each dashboards as dashboard (dashboard.id)}
-                  {@const active = dashboard.id === current.id}
-                  <Button
-                    role="tab"
-                    aria-selected={active}
-                    variant={active ? 'secondary' : 'ghost'}
-                    size="sm"
-                    class={cn('shrink-0', !active && 'text-muted-foreground')}
-                    disabled={editing && !active}
-                    onclick={() => select(dashboard.id)}
-                  >
-                    {dashboard.name}
-                  </Button>
-                {/each}
+              <div class="flex w-full items-center gap-1">
+                <Tabs.Root bind:value={() => current.id, select} class="min-w-0">
+                  <!-- The line is drawn just below the list, so it needs room inside the scroll area. -->
+                  <div class="no-scrollbar overflow-x-auto pb-1">
+                    <Tabs.List variant="line">
+                      {#each dashboards as dashboard (dashboard.id)}
+                        <Tabs.Trigger
+                          value={dashboard.id}
+                          class="px-2.5"
+                          disabled={editing && dashboard.id !== current.id}
+                        >
+                          {dashboard.name}
+                        </Tabs.Trigger>
+                      {/each}
+                    </Tabs.List>
+                  </div>
+                </Tabs.Root>
                 <Button
                   variant="ghost"
                   size="sm"
