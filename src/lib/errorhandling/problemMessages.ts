@@ -150,6 +150,9 @@ export const ProblemMessages: {
   'ControlStats.MissingCapability': {
     title: m.problem_control_stats_missing_capability_title,
   },
+  'Dashboard.LayoutInvalid': { title: m.problem_dashboard_layout_invalid_title },
+  'Dashboard.LimitReached': { title: m.problem_dashboard_limit_reached_title },
+  'Dashboard.NotFound': { title: m.problem_dashboard_not_found_title },
   'Device.NotFound': { title: m.problem_device_not_found_title },
   'Device.NotOnline': { title: m.problem_device_not_online_title },
   'Device.TooManyHubs': { title: m.problem_device_too_many_hubs_title },

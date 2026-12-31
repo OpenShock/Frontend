@@ -24,7 +24,8 @@ export function listCsFiles(dir) {
 
 // Matches the first string literal of `new X("...")`, `new("...")` and `: base("...")`.
 // No dot is required in the literal: one backend type is the bare string "ExpressionError".
-const TYPE_LITERAL = /(?:\bnew\s*[A-Za-z_]*\s*|\bbase\s*)\(\s*"([^"]+)"/g;
+// HTTP header values, which the OAuth code creates the same way, are left out.
+const TYPE_LITERAL = /(?:\bnew\s*(?![A-Za-z]*HeaderValue)[A-Za-z_]*\s*|\bbase\s*)\(\s*"([^"]+)"/g;
 
 /** @param {string} root */
 export function extractBackendProblemTypes(root) {

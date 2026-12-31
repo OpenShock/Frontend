@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { Badge } from '@openshock/svelte-core/components/ui/badge';
   import {
     ChartColumn,
     ChevronDown,
     House,
     IdCard,
     KeyRound,
+    LayoutDashboard,
     Link,
     Logs,
     MonitorSmartphone,
@@ -66,6 +68,8 @@
     Icon: AnyComponent;
     /** Fully-qualified URL to an external site. Rendered verbatim (no base prefix, opened as a plain link). */
     externalHref?: string;
+    /** Marks a feature that isn't final yet. */
+    beta?: boolean;
     collapsible?: { open: boolean };
     subItems?: Item[];
   }
@@ -88,6 +92,7 @@
 
     if (isAuthenticated) {
       menus.push(
+        { title: m.dashboards_title(), Icon: LayoutDashboard, href: 'dashboards', beta: true },
         { title: m.sidebar_shockers(), Icon: Zap, href: 'shockers/own' },
         { title: m.shocker_logs_title(), Icon: Logs, href: 'shockers/logs' },
         { title: m.sidebar_shocker_stats(), Icon: ChartColumn, href: 'shockers/stats' },
@@ -269,11 +274,14 @@
         >
           <menu.Icon />
           <span>{menu.title}</span>
+          {#if menu.beta}
+            <Badge variant="outline" class="ml-auto">{m.common_beta()}</Badge>
+          {/if}
         </a>
         <!-- eslint-enable svelte/no-navigation-without-resolve -->
       {/snippet}
       {#snippet tooltipContent()}
-        {menu.title}
+        {menu.title}{menu.beta ? ` (${m.common_beta()})` : ''}
       {/snippet}
     </MenuButton>
     <!--

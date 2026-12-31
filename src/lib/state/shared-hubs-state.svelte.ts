@@ -1,6 +1,7 @@
 import type { OwnerShockerResponse } from '#lib/api/index.js';
 import { shockerListSharedShockers } from '#lib/api/index.js';
 import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
+import { latestRequest } from '#lib/utils/latest-request.js';
 
 let sharedHubs = $state<OwnerShockerResponse[]>([]);
 let loaded = $state(false);
@@ -20,16 +21,18 @@ export const sharedHubsState = {
   },
 };
 
-export async function refreshSharedHubs() {
+export const refreshSharedHubs = latestRequest(async (signal) => {
   failed = false;
   try {
-    const { data } = await shockerListSharedShockers();
+    const { data } = await shockerListSharedShockers({ signal });
+    if (signal.aborted) return;
     if (!data) throw new Error('Failed to fetch shared devices');
     sharedHubs = data;
     loaded = true;
   } catch (error) {
+    if (signal.aborted) return;
     failed = true;
     handleApiError(error);
     throw error;
   }
-}
+});

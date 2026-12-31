@@ -54,6 +54,7 @@ export class LiveDeviceConnection {
    */
   registerHubShockers(shockers: { id: string; isPaused: boolean }[]): void {
     const ids = new SvelteSet(shockers.map((s) => s.id));
+    let endedLive = false;
     for (const s of shockers) {
       let state = this.shockers.get(s.id);
       if (!state) {
@@ -61,17 +62,23 @@ export class LiveDeviceConnection {
         this.shockers.set(s.id, state);
       }
       state.isPaused = s.isPaused;
+      // A paused shocker refuses everything, and must not carry on by itself once it's resumed.
+      if (s.isPaused && state.isLive) {
+        endedLive = true;
+        state.isLive = false;
+        state.isDragging = false;
+        state.intensity = 0;
+      }
     }
-    let removedLive = false;
     for (const [id, state] of this.shockers) {
       if (ids.has(id)) continue;
-      if (state.isLive) removedLive = true;
+      if (state.isLive) endedLive = true;
       state.isLive = false;
       state.isDragging = false;
       state.intensity = 0;
       this.shockers.delete(id);
     }
-    if (removedLive) {
+    if (endedLive) {
       const anyLive = [...this.shockers.values()].some((s) => s.isLive);
       if (!anyLive && this.state !== LiveConnectionState.Disconnected) {
         this.disconnect();
@@ -287,6 +294,26 @@ export async function setHubLiveControl(deviceId: string, isLive: boolean) {
       conn.disconnect();
     }
   }
+}
+
+/** Starts live control of one shocker, connecting its hub if needed. Does nothing when already live. */
+export async function startShockerLiveControl(deviceId: string, shockerId: string) {
+  if (liveConnections.get(deviceId)?.shockers.get(shockerId)?.isLive) return;
+  await toggleShockerLiveControl(deviceId, shockerId);
+}
+
+/** Ends live control of one shocker, sending a final zero so it stops right away. */
+export function stopShockerLiveControl(deviceId: string, shockerId: string) {
+  const conn = liveConnections.get(deviceId);
+  const state = conn?.shockers.get(shockerId);
+  if (!conn || !state?.isLive) return;
+
+  state.isDragging = false;
+  state.intensity = 0;
+  conn.sendFrame(shockerId, 0, state.type);
+  state.isLive = false;
+  const anyLive = [...conn.shockers.values()].some((s) => s.isLive);
+  if (!anyLive && conn.state !== LiveConnectionState.Disconnected) conn.disconnect();
 }
 
 export async function toggleShockerLiveControl(deviceId: string, shockerId: string) {

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import {
-    type ControlStatsResponse,
-    type ShockerControlStats,
-    type UserControlStats,
-    usersGetSelfControlStats,
+  import type {
+    ControlStatsResponse,
+    ShockerControlStats,
+    UserControlStats,
   } from '#lib/api/index.js';
+  import { fetchControlStats } from '#lib/api/control-stats.js';
   import { Container, PageHeader } from '@openshock/svelte-core/components';
   import { Input } from '@openshock/svelte-core/components/ui/input';
   import * as Select from '@openshock/svelte-core/components/ui/select';
@@ -118,18 +118,7 @@
     const token = ++fetchToken;
     isFetching = true;
     loadFailed = false;
-    usersGetSelfControlStats({
-      query,
-      // The generated serializer drops Temporal values, so the dates are sent as ISO strings.
-      querySerializer: (params) => {
-        // eslint-disable-next-line svelte/prefer-svelte-reactivity
-        const search = new URLSearchParams();
-        for (const [key, value] of Object.entries(params)) {
-          if (value !== undefined) search.set(key, String(value));
-        }
-        return search.toString();
-      },
-    })
+    fetchControlStats(query)
       .then((res) => {
         if (token !== fetchToken) return;
         stats = res;

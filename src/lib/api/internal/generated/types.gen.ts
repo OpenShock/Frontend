@@ -195,6 +195,28 @@ export type AdminUserRefDto = {
   email: string;
 };
 
+export type AdminUsersView = {
+  id: string;
+  name: string;
+  email: string;
+  passwordHashType: null | PasswordHashingAlgorithm;
+  roles: Array<RoleType>;
+  createdAt: Temporal.Instant;
+  activatedAt: null | Temporal.Instant;
+  createdByAutomationTokenId: null | string;
+  deactivatedAt: null | Temporal.Instant;
+  deactivatedByUserId: null | string;
+  apiTokenCount: number;
+  passwordResetCount: number;
+  shockerUserShareCount: number;
+  shockerPublicShareCount: number;
+  emailChangeRequestCount: number;
+  nameChangeRequestCount: number;
+  deviceCount: number;
+  shockerCount: number;
+  shockerControlLogCount: number;
+};
+
 export type AdminUserView = {
   id: string;
   name: string;
@@ -269,28 +291,6 @@ export type AdminUserViewUserDeactivation = {
 export type AdminUserViewUserRef = {
   id: string;
   name: string;
-};
-
-export type AdminUsersView = {
-  id: string;
-  name: string;
-  email: string;
-  passwordHashType: null | PasswordHashingAlgorithm;
-  roles: Array<RoleType>;
-  createdAt: Temporal.Instant;
-  activatedAt: null | Temporal.Instant;
-  createdByAutomationTokenId: null | string;
-  deactivatedAt: null | Temporal.Instant;
-  deactivatedByUserId: null | string;
-  apiTokenCount: number;
-  passwordResetCount: number;
-  shockerUserShareCount: number;
-  shockerPublicShareCount: number;
-  emailChangeRequestCount: number;
-  nameChangeRequestCount: number;
-  deviceCount: number;
-  shockerCount: number;
-  shockerControlLogCount: number;
 };
 
 export const AuditAction = {
@@ -444,15 +444,15 @@ export type AuditMetadataAutomationTokenUsedMetadata = {
   flow: string;
 };
 
-export type AuditMetadataEmailChangeRequestedMetadata = {
-  t?: 'emailChangeRequested';
-  newEmail: string;
-};
-
 export type AuditMetadataEmailChangedMetadata = {
   t?: 'emailChanged';
   old: string;
   new: string;
+};
+
+export type AuditMetadataEmailChangeRequestedMetadata = {
+  t?: 'emailChangeRequested';
+  newEmail: string;
 };
 
 export type AuditMetadataLoginMetadata = {
@@ -700,6 +700,17 @@ export type ControlStatChangesResponse = {
   users: Array<UserControlStatTotals>;
 };
 
+export type ControlStatsResponse = {
+  /**
+   * Activity on shockers you own.
+   */
+  received: ReceivedControlStats;
+  /**
+   * Activity you sent to shockers, your own included.
+   */
+  given: GivenControlStats;
+};
+
 /**
  * Aggregated activity of one control type, split by whether it was live control.
  */
@@ -716,17 +727,6 @@ export type ControlStatTotals = {
    */
   averageIntensity: number;
   maxIntensity: number;
-};
-
-export type ControlStatsResponse = {
-  /**
-   * Activity on shockers you own.
-   */
-  received: ReceivedControlStats;
-  /**
-   * Activity you sent to shockers, your own included.
-   */
-  given: GivenControlStats;
 };
 
 export const ControlType = {
@@ -749,6 +749,17 @@ export type CreateAutomationTokenDto = {
   autoCleanupAfter?: null | string;
 };
 
+export type CreatedAutomationTokenDto = {
+  id: string;
+  name: string;
+  secret: string;
+  types: Array<AutomationTokenType>;
+  createdAt: Temporal.Instant;
+  lastRotatedAt?: null | Temporal.Instant;
+  autoCleanupUsers?: boolean;
+  autoCleanupAfter?: null | string;
+};
+
 export type CreateShareRequest = {
   shockers: Array<ShockerPermLimitPairWithId>;
   user?: null | string;
@@ -764,23 +775,37 @@ export type CreateTokenRequestV2 = {
   shockerControl: ShockerControlSettings;
 };
 
-export type CreatedAutomationTokenDto = {
-  id: string;
-  name: string;
-  secret: string;
-  types: Array<AutomationTokenType>;
-  createdAt: Temporal.Instant;
-  lastRotatedAt?: null | Temporal.Instant;
-  autoCleanupUsers?: boolean;
-  autoCleanupAfter?: null | string;
-};
-
 export type DailyControlStats = {
   /**
    * Day in the requested time zone.
    */
   date: Temporal.PlainDate;
   stats: Array<ControlStatTotals>;
+};
+
+/**
+ * Creates a dashboard, or replaces all of its fields.
+ */
+export type DashboardRequest = {
+  /**
+   * Display name, surrounding whitespace is trimmed.
+   */
+  name: string;
+  /**
+   * Layout as a serialized JSON object. Opaque to the server, which does not preserve its formatting or key order.
+   */
+  layout: string;
+};
+
+export type DashboardResponse = {
+  id: string;
+  name: string;
+  /**
+   * Layout as a serialized JSON object.
+   */
+  layout: string;
+  createdAt: Temporal.Instant;
+  updatedAt: Temporal.Instant;
 };
 
 export type DeviceResponse = {
@@ -1001,14 +1026,14 @@ export type LegacyDataResponseOfArrayOfLogEntry = {
   data: Array<LogEntry>;
 };
 
-export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
-  message: string;
-  data: Array<OwnPublicShareResponse>;
-};
-
 export type LegacyDataResponseOfArrayOfOwnerShockerResponse = {
   message: string;
   data: Array<OwnerShockerResponse>;
+};
+
+export type LegacyDataResponseOfArrayOfOwnPublicShareResponse = {
+  message: string;
+  data: Array<OwnPublicShareResponse>;
 };
 
 export type LegacyDataResponseOfArrayOfShareCodeInfo = {
@@ -1029,6 +1054,11 @@ export type LegacyDataResponseOfArrayOfShockerResponse = {
 export type LegacyDataResponseOfBackendInfoResponse = {
   message: string;
   data: BackendInfoResponse;
+};
+
+export type LegacyDataResponseOfboolean = {
+  message: string;
+  data: boolean;
 };
 
 export type LegacyDataResponseOfDeviceSelfResponse = {
@@ -1091,11 +1121,6 @@ export type LegacyDataResponseOfShockerWithDevice = {
 export type LegacyDataResponseOfStatsResponse = {
   message: string;
   data: StatsResponse;
-};
-
-export type LegacyDataResponseOfboolean = {
-  message: string;
-  data: boolean;
 };
 
 export type LegacyDataResponseOfstring = {
@@ -1240,6 +1265,13 @@ export const OtaUpdateStatus = {
 
 export type OtaUpdateStatus = (typeof OtaUpdateStatus)[keyof typeof OtaUpdateStatus];
 
+export type OwnerShockerResponse = {
+  id: string;
+  name: string;
+  image: string;
+  devices: Array<SharedDevice>;
+};
+
 export type OwnPublicShareResponse = {
   id: string;
   name: string;
@@ -1255,13 +1287,6 @@ export type OwnUserProfileResponse = {
   bio: null | string;
   socials: Array<UserProfileSocial>;
   defaultPublicShareId: null | string;
-};
-
-export type OwnerShockerResponse = {
-  id: string;
-  name: string;
-  image: string;
-  devices: Array<SharedDevice>;
 };
 
 /**
@@ -1606,6 +1631,20 @@ export type ShareCodeInfo = {
   createdOn: Temporal.Instant;
 };
 
+export type SharedDevice = {
+  id: string;
+  name: string;
+  shockers: Array<SharedShocker>;
+};
+
+export type SharedShocker = {
+  id: string;
+  name: string;
+  isPaused: boolean;
+  permissions: ShockerPermissions;
+  limits: ShockerLimits;
+};
+
 export type ShareInfo = {
   sharedWith: BasicUserInfo;
   createdOn: Temporal.Instant;
@@ -1620,20 +1659,6 @@ export type ShareInviteBaseDetails = {
   createdAt: Temporal.Instant;
   owner: BasicUserInfo;
   sharedWith: null | BasicUserInfo;
-};
-
-export type SharedDevice = {
-  id: string;
-  name: string;
-  shockers: Array<SharedShocker>;
-};
-
-export type SharedShocker = {
-  id: string;
-  name: string;
-  isPaused: boolean;
-  permissions: ShockerPermissions;
-  limits: ShockerLimits;
 };
 
 /**
@@ -1674,6 +1699,13 @@ export const ShockerModelType = {
 
 export type ShockerModelType = (typeof ShockerModelType)[keyof typeof ShockerModelType];
 
+export type ShockerPermissions = {
+  vibrate: boolean;
+  sound: boolean;
+  shock: boolean;
+  live?: boolean;
+};
+
 export type ShockerPermLimitPair = {
   permissions: ShockerPermissions;
   limits: ShockerLimits;
@@ -1690,13 +1722,6 @@ export type ShockerPermLimitPairWithIdAndName = {
   id?: string;
   permissions: ShockerPermissions;
   limits: ShockerLimits;
-};
-
-export type ShockerPermissions = {
-  vibrate: boolean;
-  sound: boolean;
-  shock: boolean;
-  live?: boolean;
 };
 
 export type ShockerResponse = {
@@ -1790,6 +1815,15 @@ export type TokenResponseV2 = {
   shockerControl: ShockerControlSettings;
 };
 
+export type UserControlStats = {
+  /**
+   * Null for guests (public shares).
+   */
+  userId: null | string;
+  user: null | BasicUserInfo;
+  stats: Array<ControlStatTotals>;
+};
+
 /**
  * Lifetime totals of one user, the same views as ControlStatsResponse without breakdowns.
  */
@@ -1805,14 +1839,13 @@ export type UserControlStatTotals = {
   given: Array<ControlStatTotals>;
 };
 
-export type UserControlStats = {
-  /**
-   * Null for guests (public shares).
-   */
-  userId: null | string;
-  user: null | BasicUserInfo;
-  stats: Array<ControlStatTotals>;
-};
+export const UsernameAvailability = {
+  Available: 'Available',
+  Taken: 'Taken',
+  Invalid: 'Invalid',
+} as const;
+
+export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
 
 export type UserNameBlacklistDto = {
   id: string;
@@ -1820,6 +1853,27 @@ export type UserNameBlacklistDto = {
   matchType: MatchTypeEnum;
   createdAt: Temporal.Instant;
 };
+
+export type UsernameCheckResponse = {
+  availability: UsernameAvailability;
+  error?: null | UsernameError;
+};
+
+export type UsernameError = {
+  message: string;
+  type: UsernameErrorType;
+};
+
+export const UsernameErrorType = {
+  TooShort: 'TooShort',
+  TooLong: 'TooLong',
+  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
+  ResembleEmail: 'ResembleEmail',
+  ObnoxiousCharacters: 'ObnoxiousCharacters',
+  Blacklisted: 'Blacklisted',
+} as const;
+
+export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type UserPatchDto = {
   name?: null | string;
@@ -1884,35 +1938,6 @@ export type UserShareInfo = {
    */
   paused: number;
 };
-
-export const UsernameAvailability = {
-  Available: 'Available',
-  Taken: 'Taken',
-  Invalid: 'Invalid',
-} as const;
-
-export type UsernameAvailability = (typeof UsernameAvailability)[keyof typeof UsernameAvailability];
-
-export type UsernameCheckResponse = {
-  availability: UsernameAvailability;
-  error?: null | UsernameError;
-};
-
-export type UsernameError = {
-  message: string;
-  type: UsernameErrorType;
-};
-
-export const UsernameErrorType = {
-  TooShort: 'TooShort',
-  TooLong: 'TooLong',
-  StartOrEndWithWhitespace: 'StartOrEndWithWhitespace',
-  ResembleEmail: 'ResembleEmail',
-  ObnoxiousCharacters: 'ObnoxiousCharacters',
-  Blacklisted: 'Blacklisted',
-} as const;
-
-export type UsernameErrorType = (typeof UsernameErrorType)[keyof typeof UsernameErrorType];
 
 export type V2UserShares = {
   outgoing: Array<V2UserSharesListItem>;
@@ -3527,6 +3552,85 @@ export type IntegrationsGetControlStatChangesResponses = {
 export type IntegrationsGetControlStatChangesResponse =
   IntegrationsGetControlStatChangesResponses[keyof IntegrationsGetControlStatChangesResponses];
 
+export type DeviceGetLiveControlGatewayV2Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    version?: number;
+  };
+  url: '/2/device/assignLCG';
+};
+
+export type DeviceGetLiveControlGatewayV2Errors = {
+  /**
+   * Bad Request
+   */
+  400: OpenShockProblem;
+  /**
+   * Unable to find suitable LCG node
+   */
+  503: OpenShockProblem;
+};
+
+export type DeviceGetLiveControlGatewayV2Error =
+  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
+
+export type DeviceGetLiveControlGatewayV2Responses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LcgNodeResponseV2;
+};
+
+export type DeviceGetLiveControlGatewayV2Response =
+  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
+
+export type DeviceGetSelfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/1/device/self';
+};
+
+export type DeviceGetSelfResponses = {
+  /**
+   * The device information was successfully retrieved.
+   */
+  200: LegacyDataResponseOfDeviceSelfResponse;
+};
+
+export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
+
+export type DevicePairData = {
+  body?: never;
+  path: {
+    /**
+     * The pair code to pair with.
+     */
+    pairCode: string;
+  };
+  query?: never;
+  url: '/1/device/pair/{pairCode}';
+};
+
+export type DevicePairErrors = {
+  /**
+   * No such pair code exists
+   */
+  404: OpenShockProblem;
+};
+
+export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
+
+export type DevicePairResponses = {
+  /**
+   * Successfully assigned LCG node
+   */
+  200: LegacyDataResponseOfstring;
+};
+
+export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
+
 export type DevicesOtaGetOtaUpdateHistoryData = {
   body?: never;
   path: {
@@ -3795,84 +3899,135 @@ export type DevicesGetShockersResponses = {
 export type DevicesGetShockersResponse =
   DevicesGetShockersResponses[keyof DevicesGetShockersResponses];
 
-export type DeviceGetLiveControlGatewayV2Data = {
+export type DashboardsListData = {
   body?: never;
   path?: never;
-  query?: {
-    version?: number;
-  };
-  url: '/2/device/assignLCG';
+  query?: never;
+  url: '/1/dashboards';
 };
 
-export type DeviceGetLiveControlGatewayV2Errors = {
+export type DashboardsListResponses = {
   /**
-   * Bad Request
+   * The current user's dashboards
+   */
+  200: Array<DashboardResponse>;
+};
+
+export type DashboardsListResponse = DashboardsListResponses[keyof DashboardsListResponses];
+
+export type DashboardsCreateData = {
+  body: DashboardRequest;
+  path?: never;
+  query?: never;
+  url: '/1/dashboards';
+};
+
+export type DashboardsCreateErrors = {
+  /**
+   * The layout is not a JSON object
    */
   400: OpenShockProblem;
   /**
-   * Unable to find suitable LCG node
+   * You have reached the maximum number of dashboards
    */
-  503: OpenShockProblem;
+  409: OpenShockProblem;
 };
 
-export type DeviceGetLiveControlGatewayV2Error =
-  DeviceGetLiveControlGatewayV2Errors[keyof DeviceGetLiveControlGatewayV2Errors];
+export type DashboardsCreateError = DashboardsCreateErrors[keyof DashboardsCreateErrors];
 
-export type DeviceGetLiveControlGatewayV2Responses = {
+export type DashboardsCreateResponses = {
   /**
-   * Successfully assigned LCG node
+   * The created dashboard
    */
-  200: LcgNodeResponseV2;
+  201: DashboardResponse;
 };
 
-export type DeviceGetLiveControlGatewayV2Response =
-  DeviceGetLiveControlGatewayV2Responses[keyof DeviceGetLiveControlGatewayV2Responses];
+export type DashboardsCreateResponse = DashboardsCreateResponses[keyof DashboardsCreateResponses];
 
-export type DeviceGetSelfData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/1/device/self';
-};
-
-export type DeviceGetSelfResponses = {
-  /**
-   * The device information was successfully retrieved.
-   */
-  200: LegacyDataResponseOfDeviceSelfResponse;
-};
-
-export type DeviceGetSelfResponse = DeviceGetSelfResponses[keyof DeviceGetSelfResponses];
-
-export type DevicePairData = {
+export type DashboardsDeleteData = {
   body?: never;
   path: {
-    /**
-     * The pair code to pair with.
-     */
-    pairCode: string;
+    dashboardId: string;
   };
   query?: never;
-  url: '/1/device/pair/{pairCode}';
+  url: '/1/dashboards/{dashboardId}';
 };
 
-export type DevicePairErrors = {
+export type DashboardsDeleteErrors = {
   /**
-   * No such pair code exists
+   * Dashboard not found or does not belong to you
    */
   404: OpenShockProblem;
 };
 
-export type DevicePairError = DevicePairErrors[keyof DevicePairErrors];
+export type DashboardsDeleteError = DashboardsDeleteErrors[keyof DashboardsDeleteErrors];
 
-export type DevicePairResponses = {
+export type DashboardsDeleteResponses = {
   /**
-   * Successfully assigned LCG node
+   * Dashboard deleted
    */
-  200: LegacyDataResponseOfstring;
+  204: void;
 };
 
-export type DevicePairResponse = DevicePairResponses[keyof DevicePairResponses];
+export type DashboardsDeleteResponse = DashboardsDeleteResponses[keyof DashboardsDeleteResponses];
+
+export type DashboardsGetData = {
+  body?: never;
+  path: {
+    dashboardId: string;
+  };
+  query?: never;
+  url: '/1/dashboards/{dashboardId}';
+};
+
+export type DashboardsGetErrors = {
+  /**
+   * Dashboard not found or does not belong to you
+   */
+  404: OpenShockProblem;
+};
+
+export type DashboardsGetError = DashboardsGetErrors[keyof DashboardsGetErrors];
+
+export type DashboardsGetResponses = {
+  /**
+   * The dashboard
+   */
+  200: DashboardResponse;
+};
+
+export type DashboardsGetResponse = DashboardsGetResponses[keyof DashboardsGetResponses];
+
+export type DashboardsUpdateData = {
+  body: DashboardRequest;
+  path: {
+    dashboardId: string;
+  };
+  query?: never;
+  url: '/1/dashboards/{dashboardId}';
+};
+
+export type DashboardsUpdateErrors = {
+  /**
+   * The layout is not a JSON object
+   */
+  400: OpenShockProblem;
+  /**
+   * Dashboard not found or does not belong to you
+   */
+  404: OpenShockProblem;
+};
+
+export type DashboardsUpdateError = DashboardsUpdateErrors[keyof DashboardsUpdateErrors];
+
+export type DashboardsUpdateResponses = {
+  /**
+   * The updated dashboard
+   */
+  200: DashboardResponse;
+};
+
+export type DashboardsUpdateResponse = DashboardsUpdateResponses[keyof DashboardsUpdateResponses];
 
 export type AdminListAutomationTokensData = {
   body?: never;

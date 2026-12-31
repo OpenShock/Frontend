@@ -103,10 +103,18 @@
     rafId = requestAnimationFrame(draw);
   });
 
-  onDestroy(() => cancelAnimationFrame(rafId));
+  /** What this slider is held for, so that it can be let go of when the slider goes away. */
+  let held: LiveShockerState | null = null;
+
+  onDestroy(() => {
+    cancelAnimationFrame(rafId);
+    // No pointer event follows once the element is gone, and the last intensity would keep going.
+    if (held?.isDragging) stopDrag();
+  });
 
   function startDrag(event: PointerEvent) {
     if (!container) return;
+    held = liveState;
     liveState.isDragging = true;
     container.setPointerCapture(event.pointerId);
     updatePosition(event);
@@ -118,9 +126,11 @@
   }
 
   function stopDrag() {
-    liveState.isDragging = false;
+    const state = held ?? liveState;
+    held = null;
+    state.isDragging = false;
     y = 1;
-    liveState.intensity = 0;
+    state.intensity = 0;
     onRelease?.();
   }
 
