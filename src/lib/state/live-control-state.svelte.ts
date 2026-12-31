@@ -54,6 +54,7 @@ export class LiveDeviceConnection {
    */
   registerHubShockers(shockers: { id: string; isPaused: boolean }[]): void {
     const ids = new SvelteSet(shockers.map((s) => s.id));
+    let endedLive = false;
     for (const s of shockers) {
       let state = this.shockers.get(s.id);
       if (!state) {
@@ -61,17 +62,23 @@ export class LiveDeviceConnection {
         this.shockers.set(s.id, state);
       }
       state.isPaused = s.isPaused;
+      // A paused shocker refuses everything, and must not carry on by itself once it's resumed.
+      if (s.isPaused && state.isLive) {
+        endedLive = true;
+        state.isLive = false;
+        state.isDragging = false;
+        state.intensity = 0;
+      }
     }
-    let removedLive = false;
     for (const [id, state] of this.shockers) {
       if (ids.has(id)) continue;
-      if (state.isLive) removedLive = true;
+      if (state.isLive) endedLive = true;
       state.isLive = false;
       state.isDragging = false;
       state.intensity = 0;
       this.shockers.delete(id);
     }
-    if (removedLive) {
+    if (endedLive) {
       const anyLive = [...this.shockers.values()].some((s) => s.isLive);
       if (!anyLive && this.state !== LiveConnectionState.Disconnected) {
         this.disconnect();

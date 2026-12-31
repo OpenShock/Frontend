@@ -19,7 +19,8 @@
 
   const icons = { Vibrate: Waves, Shock: Zap, Sound: Volume2 };
 
-  let running = $state<Preset | null>(null);
+  /** Position of the running preset; saving a dashboard replaces the preset objects. */
+  let running = $state<number | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function clear() {
@@ -28,14 +29,15 @@
   }
 
   /** Pressing the running preset again stops it, like the normal control buttons. */
-  function press(preset: Preset) {
-    const stopping = running === preset;
+  function press(preset: Preset, index: number) {
+    const stopping = running === index;
     const type = stopping ? ControlType.Stop : ControlType[preset.type];
-    if (!group.send(type, preset.intensity, preset.duration)) return;
+    const seconds = group.send(type, preset.intensity, preset.duration);
+    if (seconds === false) return;
     clear();
     if (stopping) return;
-    running = preset;
-    timer = setTimeout(clear, preset.duration * 1000);
+    running = index;
+    timer = setTimeout(clear, seconds * 1000);
   }
 
   $effect(() => {
@@ -57,11 +59,11 @@
   {#each presets as preset, i (i)}
     {@const Icon = icons[preset.type]}
     <Button
-      variant={running === preset ? 'default' : 'secondary'}
+      variant={running === i ? 'default' : 'secondary'}
       class="h-auto min-h-12 flex-col gap-0.5 py-2 whitespace-normal"
-      aria-pressed={running === preset}
-      disabled={running !== preset && (disabled || !group.canSend(ControlType[preset.type]))}
-      onclick={() => press(preset)}
+      aria-pressed={running === i}
+      disabled={running !== i && (disabled || !group.canSend(ControlType[preset.type]))}
+      onclick={() => press(preset, i)}
     >
       <span class="flex items-center gap-1.5">
         <Icon class="size-4" />

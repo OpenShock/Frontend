@@ -10,6 +10,7 @@
     layoutHeight,
     placeWidget,
   } from '#lib/dashboards/layout.js';
+  import { onDestroy } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import DashboardWidget from './dashboard-widget.svelte';
 
@@ -220,6 +221,9 @@
     drag = null;
   }
 
+  // Also ends the scrolling, which goes on for as long as something is dragged.
+  onDestroy(cancelDrag);
+
   // Leaving edit mode mid-drag (e.g. pressing Cancel with the keyboard) drops the drag.
   $effect(() => {
     if (!editing) drag = null;
@@ -255,18 +259,20 @@
   {#if narrow}
     <div class="flex flex-col gap-3">
       {#each narrowWidgets as widget, i (widget.id)}
-        <DashboardWidget
-          {widget}
-          {catalog}
-          {editing}
-          {incomplete}
-          draggable={false}
-          onMoveUp={i > 0 ? () => onMoveNarrow(widget.id, -1) : undefined}
-          onMoveDown={i < narrowWidgets.length - 1 ? () => onMoveNarrow(widget.id, 1) : undefined}
-          onDuplicate={() => onDuplicate(widget.id)}
-          onConfigure={() => onConfigure(widget.id)}
-          onRemove={() => onRemove(widget.id)}
-        />
+        <div data-widget-id={widget.id}>
+          <DashboardWidget
+            {widget}
+            {catalog}
+            {editing}
+            {incomplete}
+            draggable={false}
+            onMoveUp={i > 0 ? () => onMoveNarrow(widget.id, -1) : undefined}
+            onMoveDown={i < narrowWidgets.length - 1 ? () => onMoveNarrow(widget.id, 1) : undefined}
+            onDuplicate={() => onDuplicate(widget.id)}
+            onConfigure={() => onConfigure(widget.id)}
+            onRemove={() => onRemove(widget.id)}
+          />
+        </div>
       {/each}
     </div>
   {:else if width > 0}

@@ -21,8 +21,11 @@
   import { onDestroy, untrack } from 'svelte';
 
   interface Props {
-    /** Return `false` when the command couldn't be sent, so the button doesn't show it as running. */
-    ctrl: (type: ControlType) => boolean | void;
+    /**
+     * Return `false` when the command couldn't be sent, so the button doesn't show it as running, or
+     * how many seconds it runs when that differs from `duration`.
+     */
+    ctrl: (type: ControlType) => number | boolean | void;
     duration: number;
     active?: ControlType | null;
     disabled?: boolean;
@@ -35,14 +38,16 @@
   let timeoutHandle: TimeoutHandle | undefined;
   function trigger(type: ControlType) {
     const stopping = type === selfActive;
-    if (ctrl(stopping ? ControlType.Stop : type) === false) return;
+    const sent = ctrl(stopping ? ControlType.Stop : type);
+    if (sent === false) return;
 
     clearTimeout(timeoutHandle);
     if (stopping) {
       selfActive = null;
     } else {
       selfActive = type;
-      timeoutHandle = setTimeout(() => (selfActive = null), duration * 1000);
+      const seconds = typeof sent === 'number' ? sent : duration;
+      timeoutHandle = setTimeout(() => (selfActive = null), seconds * 1000);
     }
   }
 

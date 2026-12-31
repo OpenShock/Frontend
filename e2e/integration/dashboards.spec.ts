@@ -110,6 +110,8 @@ test.describe('control', () => {
     await page.getByRole('button', { name: 'Stop all' }).click();
     await expect.poll(() => api.messages.length).toBe(4);
     expect(api.messages.filter((x) => x.refused)).toHaveLength(1);
+    const stopped = api.messages.flatMap((x) => x.controls.map((c) => [c.type, c.id]));
+    expect(stopped.sort()).toEqual([1, 2, 3, 4].map((n) => [0, uid(n)]));
     await expect(page.locator('button[aria-pressed=true]')).toHaveCount(0);
     api.push('DeviceUpdate', uid(102), 2);
     await expect(page.getByText(/2 of 4 ready/)).toBeVisible();
@@ -125,6 +127,69 @@ test.describe('control', () => {
     await page.waitForTimeout(200);
     await page.getByRole('button', { name: 'Pause shocker' }).click();
     await expect.poll(() => api.events).toEqual(['control', 'stop', 'pause']);
+  });
+
+  test('pausing ends live control, and one pause at a time is allowed', async ({ page, api }) => {
+    api.addDashboard('Main', [block('One', single(1), 0), block('Two', single(1), 4)]);
+    await page.goto('/dashboards');
+    const live = page.locator('[data-widget-id="One"] button[aria-pressed]').first();
+    await page.locator('[data-widget-id="One"]').getByRole('button', { name: /live/i }).click();
+    const sliders = page.getByRole('slider', { name: /live/i });
+    await expect(sliders).toHaveCount(2);
+    await expect(live).toBeVisible();
+    const pauses = page.getByRole('button', { name: 'Pause shocker' });
+    await expect(pauses).toHaveCount(2);
+    api.pauseDelay = 500;
+    await pauses.first().click();
+    await expect(page.locator('button[aria-busy=true]')).toHaveCount(2);
+    await expect(page.locator('button[aria-busy=true]').nth(1)).toBeDisabled();
+    await expect(sliders).toHaveCount(0);
+    await expect.poll(() => api.events).toEqual(['pause']);
+  });
+
+  test('a held live slider that goes away is let go of', async ({ page, api }) => {
+    api.addDashboard('Main', [block('One', single(1), 0)]);
+    await page.goto('/dashboards');
+    await page.getByRole('button', { name: /live/i }).click();
+    const slider = page.getByRole('slider', { name: /live/i });
+    const box = (await slider.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect.poll(() => api.frames.at(-1)?.Intensity).toBeGreaterThan(20);
+    // Below the breakpoint, the blocks are built anew for the single column.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect.poll(() => api.frames.at(-1)?.Intensity).toBe(0);
+    const sent = api.frames.length;
+    await page.waitForTimeout(400);
+    expect(api.frames).toHaveLength(sent);
+  });
+
+  test('a running shocker that leaves its block is stopped', async ({ page, api }) => {
+    api.addDashboard('Main', [block('G', group(1, 2), 0)]);
+    await page.goto('/dashboards');
+    await page.locator('input[type=number]').nth(1).fill('20');
+    await page.getByRole('button', { name: 'Vibrate' }).click();
+    await expect.poll(() => api.messages.length).toBe(1);
+    await page.getByRole('button', { name: 'Edit layout' }).click();
+    await page.locator('[data-widget-id="G"]').click();
+    const panel = page.getByRole('complementary', { name: /block/ });
+    await panel.getByRole('radio', { name: 'Shocker', exact: true }).click();
+    await panel.getByRole('combobox').click();
+    await page.getByRole('option', { name: /Right/ }).click();
+    await expect
+      .poll(() => api.messages.slice(1).map((x) => x.controls.map((c) => [c.type, c.id])))
+      .toEqual([[[0, uid(1)]]]);
+  });
+
+  test('a command shows as running only as long as the limits allow', async ({ page, api }) => {
+    for (const s of api.own[0].shockers) s.limits.duration = 1000;
+    api.addDashboard('Main', [block('G', group(1, 2), 0)]);
+    await page.goto('/dashboards');
+    await page.locator('input[type=number]').nth(1).fill('20');
+    const vibrate = page.getByRole('button', { name: 'Vibrate' });
+    await vibrate.click();
+    await expect(vibrate).toHaveAttribute('aria-pressed', 'true');
+    await expect(vibrate).toHaveAttribute('aria-pressed', 'false', { timeout: 3000 });
   });
 
   test('controls are disabled without a connection', async ({ page, api }) => {
@@ -198,7 +263,38 @@ test.describe('activity blocks', () => {
   });
 });
 
+test.describe('activity block', () => {
+  test('shows the last shock, and who is in control of its shockers', async ({ page, api }) => {
+    api.addDashboard('Main', [block('A', single(1), 0, { view: 'activity', h: 3 })]);
+    await page.goto('/dashboards');
+    const activity = page.locator('[data-widget-id="A"]');
+    await expect(activity.getByText('Last shock')).toBeVisible();
+    await expect(activity.getByText('42%')).toBeVisible();
+    api.pushLiveActivity(2, 77);
+    api.pushLiveActivity(1, 33);
+    await expect(activity.getByText('Controlling you now')).toBeVisible();
+    await expect(activity.getByText('33%')).toBeVisible();
+    await expect(activity.getByText('77%')).toHaveCount(0);
+    // Without further reports it has ended.
+    await expect(activity.getByText('Last shock')).toBeVisible();
+  });
+});
+
 test.describe('editing', () => {
+  test('nothing can be changed while saving', async ({ page, api }) => {
+    api.addDashboard('Main', [block('One', single(1), 0)]);
+    await page.goto('/dashboards');
+    await page.getByRole('button', { name: 'Edit layout' }).click();
+    await page.getByRole('button', { name: 'Duplicate block' }).click();
+    api.saveDelay = 800;
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('div[inert]:has([data-dashboard-scroll])')).toHaveCount(1);
+    await page.keyboard.press('Control+z');
+    await expect(page.locator('[data-widget-id]')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Edit layout' })).toBeVisible();
+    expect(api.savedWidgets()).toHaveLength(2);
+  });
+
   test('creates a starter dashboard with a block per hub', async ({ page, api }) => {
     await page.goto('/dashboards');
     await page.getByRole('button', { name: 'Create a dashboard' }).click();

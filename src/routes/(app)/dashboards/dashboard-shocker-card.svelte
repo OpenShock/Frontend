@@ -18,7 +18,11 @@
     stopBeforePause,
   } from '#lib/signalr/send-control.js';
   import { onlineHubs, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
-  import { getLiveConnection, LiveConnectionState } from '#lib/state/live-control-state.svelte.js';
+  import {
+    getLiveConnection,
+    LiveConnectionState,
+    stopShockerLiveControl,
+  } from '#lib/state/live-control-state.svelte.js';
 
   interface Props {
     shocker: CatalogShocker;
@@ -59,8 +63,9 @@
     return sendControls([{ id, type, intensity, duration }]);
   }
 
-  /** A paused shocker refuses even Stop, so end a running command while that's still possible. */
+  /** A paused shocker refuses even Stop, so end what is running while that's still possible. */
   async function beforePause() {
+    stopShockerLiveControl(shocker.hubId, shocker.id);
     if (events.active) await stopBeforePause(shocker.id);
   }
 

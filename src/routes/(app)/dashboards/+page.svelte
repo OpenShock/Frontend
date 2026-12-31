@@ -474,7 +474,7 @@
       void setFullscreen(false);
       return;
     }
-    if (!history || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (!history || saving || !(event.ctrlKey || event.metaKey) || event.altKey) return;
     // Text fields and dialogs have their own undo.
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('input, textarea, [contenteditable], [role="dialog"]')) return;
@@ -569,7 +569,8 @@
 </Sheet.Root>
 
 <!-- The dashboard scrolls on its own, so the panel next to it always fills the height. -->
-<div class="flex h-full" bind:clientWidth={pageWidth}>
+<!-- While saving nothing can be changed, as it would be missing from what was sent. -->
+<div class="flex h-full" bind:clientWidth={pageWidth} inert={saving}>
   <div class="min-w-0 flex-1 overflow-x-hidden overflow-y-auto" data-dashboard-scroll>
     <Container class={docked ? 'sm:px-6' : undefined}>
       <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>

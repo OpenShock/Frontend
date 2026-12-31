@@ -438,3 +438,23 @@ describe('toggleShockerLiveControl', () => {
     expect(conn.shockers.get('sh-1')?.isLive).toBe(false);
   });
 });
+
+describe('registerHubShockers', () => {
+  it('ends live control of a shocker that was paused, and leaves the others', async () => {
+    const { liveConnections, registerHubShockers } = await import('./live-control-state.svelte');
+    const shockers = (isPaused: boolean) => [
+      { id: 'a', isPaused },
+      { id: 'b', isPaused: false },
+    ];
+    registerHubShockers('hub', shockers(false));
+    const { shockers: states } = liveConnections.get('hub')!;
+    for (const state of states.values()) {
+      state.isLive = true;
+      state.isDragging = true;
+      state.intensity = 50;
+    }
+    registerHubShockers('hub', shockers(true));
+    expect(states.get('a')).toMatchObject({ isLive: false, isDragging: false, intensity: 0 });
+    expect(states.get('b')).toMatchObject({ isLive: true, isDragging: true, intensity: 50 });
+  });
+});

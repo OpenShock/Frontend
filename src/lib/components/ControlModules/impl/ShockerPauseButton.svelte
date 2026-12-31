@@ -1,3 +1,10 @@
+<script lang="ts" module>
+  import { SvelteSet } from 'svelte/reactivity';
+
+  /** Shockers being paused or resumed. Shared, as several cards on a page can be for the same one. */
+  const pending = new SvelteSet<string>();
+</script>
+
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
   import { shockerPauseShocker } from '#lib/api/index.js';
@@ -16,22 +23,25 @@
 
   let { shocker, beforePause }: Props = $props();
 
-  let pauseLoading = $state(false);
+  const pauseLoading = $derived(pending.has(shocker.id));
 
   async function togglePause() {
-    pauseLoading = true;
+    const { id } = shocker;
+    const pause = !shocker.isPaused;
+    if (pending.has(id)) return;
+    pending.add(id);
     try {
-      if (!shocker.isPaused) await beforePause?.();
+      if (pause) await beforePause?.();
       const result = await shockerPauseShocker({
-        path: { shockerId: shocker.id },
-        body: { pause: !shocker.isPaused },
+        path: { shockerId: id },
+        body: { pause },
       });
       shocker.isPaused = result.data ?? shocker.isPaused;
       toast.success(shocker.isPaused ? m.shocker_toast_paused() : m.shocker_toast_resumed());
     } catch (error) {
       handleApiError(error);
     } finally {
-      pauseLoading = false;
+      pending.delete(id);
     }
   }
 </script>

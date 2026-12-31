@@ -26,7 +26,7 @@
   let { shockerIds }: Props = $props();
 
   const ranges = [7, 30, 90];
-  /** New activity is picked up this long after it happened, so a burst causes one request. */
+  /** New activity is picked up this long after its first command, so a burst causes few requests. */
   const REFRESH_DELAY_MS = 5000;
 
   let days = $state(30);
@@ -72,8 +72,10 @@
     let timer: ReturnType<typeof setTimeout> | undefined;
     addShockEventListener(id, null, (_sender, log) => {
       if (!shockerIds.includes(log.shocker.id)) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => load(days, true), REFRESH_DELAY_MS);
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        void load(days, true);
+      }, REFRESH_DELAY_MS);
     });
     return () => {
       removeShockEventListener(id);

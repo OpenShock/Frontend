@@ -61,6 +61,9 @@ export class MockApi {
   dashboards: MockDashboard[] = [];
   /** Requests whose path contains one of these fail with a 500. */
   failing: string[] = [];
+  /** How long pausing and saving a dashboard take, in milliseconds. */
+  pauseDelay = 0;
+  saveDelay = 0;
   connects = true;
 
   /** Every command message, in order. */
@@ -77,8 +80,13 @@ export class MockApi {
     return [...this.own, ...this.shared[0].devices].flatMap((hub) => hub.shockers);
   }
 
+  #dashboardCount = 0;
+  #nextDashboardId() {
+    return uid(500 + this.#dashboardCount++);
+  }
+
   addDashboard(name: string, widgets: object[]) {
-    const id = uid(500 + this.dashboards.length);
+    const id = this.#nextDashboardId();
     const layout = JSON.stringify({ version: 1, widgets });
     this.dashboards.push({ id, name, layout, createdAt: now(), updatedAt: now() });
     return id;
@@ -116,6 +124,12 @@ export class MockApi {
         if (this.failing.some((part) => path.includes(part))) {
           return route.fulfill({ status: 500, headers, json: { title: 'Mocked', status: 500 } });
         }
+        const delay = path.endsWith('/pause')
+          ? this.pauseDelay
+          : request.method() === 'GET'
+            ? 0
+            : this.saveDelay;
+        if (delay) await new Promise((done) => setTimeout(done, delay));
         const json = this.#respond(path, request.method(), () => request.postDataJSON());
         return route.fulfill({ headers, json });
       }
@@ -175,6 +189,21 @@ export class MockApi {
       executedAt: now(),
     }));
     this.push('Log', sender, logs);
+  }
+
+  /** Reports live control by someone else, as the server does every second while it lasts. */
+  pushLiveActivity(n: number, intensity: number) {
+    const sender = {
+      connectionId: 'x',
+      additionalItems: {},
+      id: uid(200),
+      name: 'Alex',
+      image: '',
+    };
+    const name = this.shockers.find((s) => s.id === uid(n))!.name;
+    this.push('LiveControlActive', { ...sender, customName: null }, [
+      { shocker: { id: uid(n), name }, type: 2, intensity, startedAt: now() },
+    ]);
   }
 
   #respond(path: string, method: string, body: () => Record<string, unknown>): unknown {
@@ -261,7 +290,7 @@ export class MockApi {
       }
       const { name, layout } = body() as { name: string; layout: string };
       if (method === 'POST') {
-        const created = uid(500 + this.dashboards.length);
+        const created = this.#nextDashboardId();
         this.dashboards.push({
           id: created,
           name,
