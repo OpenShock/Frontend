@@ -18,6 +18,12 @@ env:
   # Push on tag pushes (semver releases) and on master/develop branch pushes. Never on PRs.
   PUSH_IMAGE: ${{ github.event_name != 'pull_request' && (github.ref_type == 'tag' || github.ref_name == 'master' || github.ref_name == 'develop') }}
 
+# A new push cancels the branch's older run. On develop and master the running one is finished first,
+# and only the newest of those waiting runs after it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' && github.ref_name != 'develop' && github.ref_name != 'master' }}
+
 jobs:
   test:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
@@ -60,11 +66,12 @@ jobs:
         run: pnpm test:unit
 
   # Each platform builds natively on its own runner (no QEMU) and pushes an untagged image by
-  # digest; `merge-container` then stitches the digests into one multi-arch tag.
+  # digest; `merge-container` then stitches the digests into one multi-arch tag, once the tests
+  # that run alongside have passed too.
   build-container:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
-    needs: test
     permissions:
       contents: read
       packages: write
@@ -96,7 +103,7 @@ jobs:
   merge-container:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: build-container
+    needs: [test, build-container]
     if: needs.build-container.outputs.push-image == 'true'
     permissions:
       contents: read
