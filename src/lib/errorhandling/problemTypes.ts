@@ -154,6 +154,11 @@ export const ProblemTypes = {
     title: 'Control statistics are not available on this server',
   },
 
+  // Dashboards
+  'Dashboard.LayoutInvalid': { title: 'The dashboard layout is not valid' },
+  'Dashboard.LimitReached': { title: 'You have reached the maximum number of dashboards' },
+  'Dashboard.NotFound': { title: 'Dashboard not found' },
+
   // Hubs
   'Device.NotFound': { title: 'Hub not found' },
   'Device.NotOnline': { title: 'Hub is offline' },
