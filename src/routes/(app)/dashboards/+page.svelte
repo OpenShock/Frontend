@@ -25,7 +25,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { Badge } from '@openshock/svelte-core/components/ui/badge';
-  import * as Tabs from '@openshock/svelte-core/components/ui/tabs';
+  import * as UnderlineTabs from '@openshock/svelte-core/components/underline-tabs';
   import { Container, EmptyState, PageError, PageHeader } from '@openshock/svelte-core/components';
   import { dialog } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
@@ -732,22 +732,18 @@
             >
               <!-- Dashboard tabs -->
               <div class="flex w-full items-center gap-1">
-                <Tabs.Root bind:value={() => current.id, select} class="min-w-0">
-                  <!-- The line is drawn just below the list, so it needs room inside the scroll area. -->
-                  <div class="no-scrollbar overflow-x-auto pb-1">
-                    <Tabs.List variant="line">
-                      {#each dashboards as dashboard (dashboard.id)}
-                        <Tabs.Trigger
-                          value={dashboard.id}
-                          class="px-2.5"
-                          disabled={editing && dashboard.id !== current.id}
-                        >
-                          {dashboard.name}
-                        </Tabs.Trigger>
-                      {/each}
-                    </Tabs.List>
-                  </div>
-                </Tabs.Root>
+                <UnderlineTabs.Root bind:value={() => current.id, select} class="min-w-0">
+                  <UnderlineTabs.List>
+                    {#each dashboards as dashboard (dashboard.id)}
+                      <UnderlineTabs.Trigger
+                        value={dashboard.id}
+                        disabled={editing && dashboard.id !== current.id}
+                      >
+                        {dashboard.name}
+                      </UnderlineTabs.Trigger>
+                    {/each}
+                  </UnderlineTabs.List>
+                </UnderlineTabs.Root>
                 <Button
                   variant="ghost"
                   size="sm"
