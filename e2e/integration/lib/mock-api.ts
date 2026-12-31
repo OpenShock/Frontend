@@ -244,7 +244,8 @@ export class MockApi {
         hubName: 'Bedroom',
         shockerId: uid(1),
         shockerName: 'Left',
-        createdOn: now(),
+        // Long over, or it would count as still running.
+        createdOn: new Date(Date.now() - 60_000).toISOString(),
         type: 'Shock',
         controlledBy: { id: uid(200), name: 'Alex', image: '', customName: null },
         intensity: 42,
