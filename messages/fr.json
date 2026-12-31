@@ -182,6 +182,7 @@
   "auth_verify_go_to_settings": "Aller aux paramètres du compte",
   "auth_verify_go_home": "Retour à l'accueil",
 
+  "common_beta": "Bêta",
   "common_cancel": "Annuler",
   "common_delete": "Supprimer",
   "common_edit": "Modifier",

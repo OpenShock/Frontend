@@ -181,6 +181,7 @@
   "auth_verify_go_to_settings": "アカウント設定へ",
   "auth_verify_go_home": "ホームに戻る",
 
+  "common_beta": "ベータ版",
   "common_cancel": "キャンセル",
   "common_delete": "削除",
   "common_edit": "編集",

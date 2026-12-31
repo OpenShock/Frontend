@@ -24,6 +24,7 @@
   import { beforeNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { Badge } from '@openshock/svelte-core/components/ui/badge';
   import { Container, EmptyState, PageError, PageHeader } from '@openshock/svelte-core/components';
   import { dialog } from '@openshock/svelte-core/components/dialog-manager';
   import { Button } from '@openshock/svelte-core/components/ui/button';
@@ -573,7 +574,13 @@
 <div class="flex h-full" bind:clientWidth={pageWidth} inert={saving}>
   <div class="min-w-0 flex-1 overflow-x-hidden overflow-y-auto" data-dashboard-scroll>
     <Container class={docked ? 'sm:px-6' : undefined}>
-      <PageHeader title={m.dashboards_title()} subtitle={m.dashboards_subtitle()}>
+      <!-- The header only has room for content on the right, so it's stretched to start at the title. -->
+      <PageHeader
+        title={m.dashboards_title()}
+        subtitle={m.dashboards_subtitle()}
+        class="[&_h1+div]:ml-0 [&_h1+div]:grow"
+      >
+        <Badge variant="secondary" class="mr-auto">{m.common_beta()}</Badge>
         {#if !loading && current}
           <div class="flex flex-wrap items-center gap-1">
             {#if editing}
