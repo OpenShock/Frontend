@@ -67,6 +67,14 @@
 
   $effect(() => void load(days));
 
+  function selectRange(range: number) {
+    if (range === days) return;
+    days = range;
+    // What is shown belongs to the previous range.
+    stats = null;
+    failed = false;
+  }
+
   onMount(() => {
     const id = crypto.randomUUID();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -100,7 +108,7 @@
         variant={days === range ? 'secondary' : 'ghost'}
         size="xs"
         aria-pressed={days === range}
-        onclick={() => (days = range)}
+        onclick={() => selectRange(range)}
       >
         {m.dashboards_stats_days({ count: range })}
       </Button>

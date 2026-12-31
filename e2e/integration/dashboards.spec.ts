@@ -261,6 +261,23 @@ test.describe('activity blocks', () => {
     // Nothing here can be controlled.
     await expect(page.getByRole('button', { name: 'Stop all' })).toHaveCount(0);
   });
+
+  test("stats of another range aren't shown while the new ones load", async ({ page, api }) => {
+    api.addDashboard('Main', [block('S', group(1, 2), 0, { view: 'stats' })]);
+    await page.goto('/dashboards');
+    const total = page.getByText('300', { exact: true });
+    await expect(total).toBeVisible();
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route('**/control-stats*', async (route) => {
+      if (route.request().method() !== 'OPTIONS') await held;
+      await route.fallback();
+    });
+    await page.getByRole('button', { name: '7 days' }).click();
+    await expect(total).toHaveCount(0);
+    release();
+    await expect(total).toBeVisible();
+  });
 });
 
 test.describe('activity block', () => {
@@ -465,6 +482,25 @@ test.describe('editing', () => {
     await expect(page.getByRole('button', { name: 'Edit layout' })).toBeVisible();
     await expect(page.locator('main h2')).toHaveCount(1);
   });
+
+  test('a link to another dashboard ends editing', async ({ page, api }) => {
+    api.addDashboard('Main', [block('One', single(1), 0)]);
+    api.addDashboard('Other', [block('Two', single(2), 0)]);
+    await page.goto(`/dashboards?d=${api.dashboards[0].id}`);
+    await page.getByRole('button', { name: 'Edit layout' }).click();
+    await page.getByRole('button', { name: 'Duplicate block' }).click();
+    await expect(page.locator('[data-widget-id]')).toHaveCount(2);
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.evaluate((id) => {
+      const link = document.createElement('a');
+      link.href = `/dashboards?d=${id}`;
+      document.body.append(link);
+      link.click();
+    }, api.dashboards[1].id);
+    await expect(page.getByRole('tab', { name: 'Other' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('button', { name: 'Edit layout' })).toBeVisible();
+    await expect(page.locator('main h2')).toHaveText(['Two']);
+  });
 });
 
 test.describe('managing', () => {
@@ -518,5 +554,18 @@ test.describe('managing', () => {
     expect(corner).toBe(false);
     await exit.click();
     await expect(page.getByRole('button', { name: 'Edit layout' })).toBeVisible();
+  });
+
+  test('adding a block in fullscreen leaves it, so the editor can be used', async ({
+    page,
+    api,
+  }) => {
+    api.addDashboard('Main', []);
+    await page.goto('/dashboards');
+    await page.getByRole('button', { name: 'Fullscreen' }).click();
+    await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Add block' }).click();
+    await expect(page.getByRole('button', { name: 'Exit fullscreen' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
   });
 });

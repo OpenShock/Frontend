@@ -168,6 +168,8 @@
   const atLimit = $derived(dashboards.length >= MAX_DASHBOARDS);
 
   let editing = $state(false);
+  /** The dashboard the draft belongs to. */
+  let editingId: string | null = null;
   let history = $state.raw<DraftHistory | null>(null);
   const draft = $derived(history?.current ?? null);
   let saving = $state(false);
@@ -205,7 +207,10 @@
   function startEditing() {
     if (!current) return;
     history = new DraftHistory(cloneLayout(current.layout));
+    editingId = current.id;
     editing = true;
+    // The fullscreen view covers the editor's controls.
+    if (fullscreen) void setFullscreen(false);
   }
 
   function stopEditing() {
@@ -214,6 +219,12 @@
     selectedBlockId = null;
     drawerOpen = false;
   }
+
+  // Tabs are locked while editing, but a link can still change the query string. The draft must
+  // never end up in another dashboard.
+  $effect(() => {
+    if (editing && current?.id !== editingId) stopEditing();
+  });
 
   async function cancelEditing() {
     if (dirty) {
@@ -243,7 +254,6 @@
   }
 
   beforeNavigate(({ cancel, type }) => {
-    // Switching dashboards only rewrites the query string, which never happens while editing.
     if (dirty && type !== 'leave' && !confirm(m.dashboards_unsaved_changes())) cancel();
   });
 
