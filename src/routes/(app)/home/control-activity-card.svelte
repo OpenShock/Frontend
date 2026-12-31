@@ -31,19 +31,25 @@
 
   const running = $derived(activity.active.length > 0);
 
-  let loadToken = 0;
+  let loading: AbortController | undefined;
 
   async function load() {
-    const token = ++loadToken;
+    loading?.abort();
+    loading = new AbortController();
+    const { signal } = loading;
     status = 'loading';
     try {
-      const { items } = await shockerGetAllShockerLogs({ query: { page: 1, pageSize: LOOKBACK } });
-      if (token !== loadToken) return;
+      const { items } = await shockerGetAllShockerLogs({
+        query: { page: 1, pageSize: LOOKBACK },
+        signal,
+      });
+      // Aborting after the response was read no longer rejects the request.
+      if (signal.aborted) return;
       now = Temporal.Now.instant();
       activity.seed(items);
       status = 'ready';
     } catch (error) {
-      if (token !== loadToken) return;
+      if (signal.aborted) return;
       console.error('Failed to load the last shock', error);
       status = 'failed';
     }
@@ -72,7 +78,7 @@
       removeShockEventListener(id);
       removeLiveListener();
       clearInterval(timer);
-      loadToken++;
+      loading?.abort();
       activity.destroy();
     };
   });
