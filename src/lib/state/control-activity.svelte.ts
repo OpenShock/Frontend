@@ -20,6 +20,26 @@ export interface ControlActivityEntry {
 // The server repeats running live control every second, so a few missed updates mean it's over.
 const LIVE_TIMEOUT_MS = 3000;
 
+function fromHistory(log: LogEntryWithHub): ControlActivityEntry {
+  return {
+    shockerId: log.shockerId,
+    shockerName: log.shockerName,
+    by: {
+      name: log.controlledBy.customName ?? log.controlledBy.name,
+      image: log.controlledBy.image,
+    },
+    type: ControlType[log.type],
+    intensity: log.intensity,
+    duration: log.duration,
+    at: log.createdOn,
+  };
+}
+
+function keepLatest(map: Map<string, Temporal.Instant>, key: string, at: Temporal.Instant) {
+  const known = map.get(key);
+  if (!known || Temporal.Instant.compare(at, known) > 0) map.set(key, at);
+}
+
 /** Tracks who is controlling the user's shockers right now, and the last shock they received. */
 export class ControlActivity {
   #active = new SvelteMap<string, ControlActivityEntry>();
@@ -27,6 +47,8 @@ export class ControlActivity {
   #timers = new Map<string, TimeoutHandle>();
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- never read by the UI
   #endedLive = new Map<string, Temporal.Instant>();
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- never read by the UI
+  #lastCommand = new Map<string, Temporal.Instant>();
   #lastShock = $state.raw<ControlActivityEntry | null>(null);
 
   /** Commands and live control still running, at most one per shocker. */
@@ -38,22 +60,28 @@ export class ControlActivity {
     return this.#lastShock;
   }
 
-  /** Takes the last shock from the log history, unless a newer one already arrived live. */
+  /**
+   * Catches up from the log history, newest first: the last shock and commands that are still
+   * running. Anything newer that already arrived live is kept.
+   */
   seed(logs: LogEntryWithHub[]) {
     const shock = logs.find((log) => log.type === 'Shock');
-    if (!shock) return;
-    this.#offerShock({
-      shockerId: shock.shockerId,
-      shockerName: shock.shockerName,
-      by: {
-        name: shock.controlledBy.customName ?? shock.controlledBy.name,
-        image: shock.controlledBy.image,
-      },
-      type: ControlType.Shock,
-      intensity: shock.intensity,
-      duration: shock.duration,
-      at: shock.createdOn,
-    });
+    if (shock) this.#offerShock(fromHistory(shock));
+
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this call
+    const seen = new Set<string>();
+    for (const log of logs) {
+      // Only the newest command of a shocker can still be running.
+      if (log.liveControl || seen.has(log.shockerId)) continue;
+      seen.add(log.shockerId);
+
+      const known = this.#lastCommand.get(log.shockerId);
+      if (known && Temporal.Instant.compare(log.createdOn, known) <= 0) continue;
+
+      const elapsed = Date.now() - log.createdOn.epochMilliseconds;
+      // A server clock ahead of ours must not make it run longer than it was sent for.
+      this.#command(fromHistory(log), Math.min(log.duration, log.duration - elapsed));
+    }
   }
 
   handle(sender: ControlLogSender, log: ControlLog) {
@@ -68,11 +96,10 @@ export class ControlActivity {
     };
     if (log.type === ControlType.Shock) this.#offerShock(entry);
 
-    const current = this.#active.get(entry.shockerId);
-
     // Live bursts are logged once they have ended.
     if (log.liveControl) {
-      this.#endedLive.set(entry.shockerId, entry.at);
+      keepLatest(this.#endedLive, entry.shockerId, entry.at);
+      const current = this.#active.get(entry.shockerId);
       // A newer burst may already be running.
       if (current?.duration === null && Temporal.Instant.compare(current.at, entry.at) <= 0) {
         this.#end(entry.shockerId);
@@ -80,13 +107,8 @@ export class ControlActivity {
       return;
     }
 
-    if (log.type === ControlType.Stop || log.duration <= 0) {
-      // Stopping a command doesn't end live control.
-      if (current?.duration !== null) this.#end(entry.shockerId);
-      return;
-    }
     // Counted from arrival, since the server's clock may differ from ours.
-    this.#start(entry, log.duration);
+    this.#command(entry, log.duration);
   }
 
   handleLive(sender: ControlLogSender, shockers: LiveControlActivity[]) {
@@ -95,6 +117,8 @@ export class ControlActivity {
       // Messages can arrive out of order, so this one may be older than the end of its burst.
       const ended = this.#endedLive.get(shocker.id);
       if (ended && Temporal.Instant.compare(at, ended) <= 0) continue;
+      const current = this.#active.get(shocker.id);
+      if (current?.duration === null && Temporal.Instant.compare(at, current.at) < 0) continue;
 
       this.#start(
         {
@@ -120,6 +144,16 @@ export class ControlActivity {
   #offerShock(entry: ControlActivityEntry) {
     if (this.#lastShock && Temporal.Instant.compare(entry.at, this.#lastShock.at) < 0) return;
     this.#lastShock = entry;
+  }
+
+  #command(entry: ControlActivityEntry, remainingMs: number) {
+    keepLatest(this.#lastCommand, entry.shockerId, entry.at);
+    if (entry.type === ControlType.Stop || remainingMs <= 0) {
+      // Stopping a command doesn't end live control.
+      if (this.#active.get(entry.shockerId)?.duration !== null) this.#end(entry.shockerId);
+      return;
+    }
+    this.#start(entry, remainingMs);
   }
 
   /** Replaces whatever the shocker was doing. */

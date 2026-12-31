@@ -106,6 +106,19 @@ describe('ControlActivity', () => {
       expect(activity.active).toMatchObject([{ by: { name: 'Sam' } }]);
     });
 
+    it('stays ended when the log of an older burst arrives late', () => {
+      activity.handle(sender('Sam'), command({ liveControl: true, executedAt: SECOND }));
+      activity.handle(sender('Alex'), command({ liveControl: true, executedAt: FIRST }));
+      activity.handleLive(sender('Sam'), live(SECOND));
+      expect(activity.active).toEqual([]);
+    });
+
+    it('ignores a late update of an older burst', () => {
+      activity.handleLive(sender('Sam'), live(SECOND));
+      activity.handleLive(sender('Alex'), live(FIRST));
+      expect(activity.active).toMatchObject([{ by: { name: 'Sam' } }]);
+    });
+
     it('survives a stop command', () => {
       activity.handleLive(sender('Alex'), live(FIRST));
       activity.handle(sender('Sam'), command({ type: ControlType.Stop }));
@@ -120,6 +133,36 @@ describe('ControlActivity', () => {
       logged('Shock', 'Kim', '2026-01-01T12:00:00Z'),
     ]);
     expect(activity.lastShock?.by.name).toBe('Alex');
+  });
+
+  describe('commands from the history', () => {
+    beforeEach(() => vi.setSystemTime('2026-01-01T12:00:00.300Z'));
+
+    it('picks up a running command for its remaining time', () => {
+      activity.seed([logged('Vibrate', 'Sam', '2026-01-01T12:00:00Z')]);
+      expect(activity.active).toMatchObject([{ by: { name: 'Sam' } }]);
+      vi.advanceTimersByTime(200);
+      expect(activity.active).toEqual([]);
+    });
+
+    it('skips commands that are over, stopped or were live control', () => {
+      activity.seed([logged('Vibrate', 'Sam', '2026-01-01T11:59:59Z')]);
+      activity.seed([
+        logged('Stop', 'Sam', '2026-01-01T12:00:00.200Z'),
+        logged('Vibrate', 'Sam', '2026-01-01T12:00:00Z'),
+      ]);
+      activity.seed([{ ...logged('Shock', 'Sam', '2026-01-01T12:00:00.250Z'), liveControl: true }]);
+      expect(activity.active).toEqual([]);
+    });
+
+    it("doesn't bring back a command that was stopped while the history loaded", () => {
+      activity.handle(
+        sender('Alex'),
+        command({ type: ControlType.Stop, executedAt: '2026-01-01T12:00:00.200Z' })
+      );
+      activity.seed([logged('Vibrate', 'Sam', '2026-01-01T12:00:00Z')]);
+      expect(activity.active).toEqual([]);
+    });
   });
 
   it('keeps a live shock that is newer than the history', () => {

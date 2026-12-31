@@ -6,6 +6,7 @@
   import { m } from '#lib/paraglide/messages.js';
   import { addLiveControlListener } from '#lib/signalr/handlers/LiveControlActive.js';
   import { addShockEventListener, removeShockEventListener } from '#lib/signalr/handlers/Log.js';
+  import { getConnectionState } from '#lib/signalr/user.svelte.js';
   import {
     ControlActivity,
     type ControlActivityEntry,
@@ -16,7 +17,8 @@
   import * as Avatar from '@openshock/svelte-core/components/ui/avatar';
   import * as Card from '@openshock/svelte-core/components/ui/card';
   import { Skeleton } from '@openshock/svelte-core/components/ui/skeleton';
-  import { onMount } from 'svelte';
+  import { HubConnectionState } from '@microsoft/signalr';
+  import { onMount, untrack } from 'svelte';
 
   // The logs can't be filtered by type, so look back far enough to find a shock among the rest.
   const LOOKBACK = 100;
@@ -28,18 +30,31 @@
 
   const running = $derived(activity.active.length > 0);
 
+  let loadToken = 0;
+
   async function load() {
+    const token = ++loadToken;
     status = 'loading';
     try {
       const { items } = await shockerGetAllShockerLogs({ query: { page: 1, pageSize: LOOKBACK } });
+      if (token !== loadToken) return;
       now = Temporal.Now.instant();
       activity.seed(items);
       status = 'ready';
     } catch (error) {
+      if (token !== loadToken) return;
       console.error('Failed to load the last shock', error);
       status = 'failed';
     }
   }
+
+  // Nothing is delivered while disconnected, so catch up once the connection is back.
+  let wasConnected = getConnectionState() === HubConnectionState.Connected;
+  $effect(() => {
+    const connected = getConnectionState() === HubConnectionState.Connected;
+    if (connected && !wasConnected) untrack(() => void load());
+    wasConnected = connected;
+  });
 
   onMount(() => {
     const id = crypto.randomUUID();
@@ -56,6 +71,7 @@
       removeShockEventListener(id);
       removeLiveListener();
       clearInterval(timer);
+      loadToken++;
       activity.destroy();
     };
   });

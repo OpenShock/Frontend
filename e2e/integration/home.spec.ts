@@ -15,7 +15,16 @@ const sender = (name: string) => ({
   customName: null,
 });
 
-const RESPONSES: Record<string, () => unknown> = {
+interface Api {
+  failing: string | null;
+  /** Name of whoever sent the last shock in the history. */
+  lastShockBy: string;
+  /** Calls a method on the client, once it's connected. */
+  push(target: string, ...args: unknown[]): Promise<void>;
+  disconnect(): Promise<void>;
+}
+
+const RESPONSES: Record<string, (api: Api) => unknown> = {
   '/1': () =>
     legacy({
       version: '4.0.0',
@@ -59,7 +68,7 @@ const RESPONSES: Record<string, () => unknown> = {
         ],
       },
     ]),
-  '/1/shockers/logs': () => ({
+  '/1/shockers/logs': (api) => ({
     items: [
       {
         id: uid(700),
@@ -69,7 +78,7 @@ const RESPONSES: Record<string, () => unknown> = {
         shockerName: 'Left',
         createdOn: new Date(Date.now() - 60_000).toISOString(),
         type: 'Shock',
-        controlledBy: { id: uid(200), name: 'Alex', image: '', customName: null },
+        controlledBy: { id: uid(200), name: api.lastShockBy, image: '', customName: null },
         intensity: 42,
         duration: 1500,
         liveControl: false,
@@ -81,25 +90,28 @@ const RESPONSES: Record<string, () => unknown> = {
   }),
 };
 
-interface Api {
-  failing: string | null;
-  push(target: string, ...args: unknown[]): void;
-}
-
 const test = base.extend<{ api: Api }>({
   api: async ({ page }, use) => {
-    let socket: WebSocketRoute | undefined;
+    let connected = Promise.withResolvers<WebSocketRoute>();
     const api: Api = {
       failing: null,
-      push: (target, ...args) =>
-        socket?.send(JSON.stringify({ type: 1, target, arguments: args }) + RECORD_SEPARATOR),
+      lastShockBy: 'Alex',
+      push: async (target, ...args) =>
+        (await connected.promise).send(
+          JSON.stringify({ type: 1, target, arguments: args }) + RECORD_SEPARATOR
+        ),
+      disconnect: async () => {
+        const socket = await connected.promise;
+        connected = Promise.withResolvers();
+        await socket.close();
+      },
     };
     await page.routeWebSocket(/\/1\/hubs\/user/, (route) => {
-      socket = route;
       route.onMessage((raw) => {
         if (!String(raw).includes('"protocol"')) return;
         route.send('{}' + RECORD_SEPARATOR);
-        api.push('Welcome', 'connection');
+        connected.resolve(route);
+        void api.push('Welcome', 'connection');
       });
     });
     await page.route(
@@ -109,7 +121,7 @@ const test = base.extend<{ api: Api }>({
         if (path === api.failing) {
           return route.fulfill({ status: 500, json: { title: 'Mocked', status: 500 } });
         }
-        return route.fulfill({ json: RESPONSES[path]?.() ?? legacy([]) });
+        return route.fulfill({ json: RESPONSES[path]?.(api) ?? legacy([]) });
       }
     );
     await use(api);
@@ -131,7 +143,7 @@ test.describe('control activity', () => {
     await expect(page.getByText('42%')).toBeVisible();
 
     const log = { shocker: { id: uid(1), name: 'Left' }, type: 2, intensity: 65, duration: 3000 };
-    api.push('Log', sender('Sam'), [{ ...log, executedAt: now() }]);
+    await api.push('Log', sender('Sam'), [{ ...log, executedAt: now() }]);
     await expect(page.getByText('Controlling you now')).toBeVisible();
     await expect(page.getByText('Sam', { exact: true })).toBeVisible();
     await expect(page.getByText('65%')).toBeVisible();
@@ -146,17 +158,28 @@ test.describe('control activity', () => {
 
     const startedAt = now();
     const shocker = { id: uid(1), name: 'Left' };
-    api.push('LiveControlActive', sender('Sam'), [{ shocker, type: 1, intensity: 30, startedAt }]);
+    await api.push('LiveControlActive', sender('Sam'), [
+      { shocker, type: 1, intensity: 30, startedAt },
+    ]);
     await expect(page.getByText('Controlling you now')).toBeVisible();
     await expect(page.getByText('30%')).toBeVisible();
     await expect(page.getByText('Shock · Live')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('live.png') });
 
-    const log = { shocker, type: 1, intensity: 25, duration: 900, liveControl: true };
-    api.push('Log', sender('Sam'), [{ ...log, executedAt: startedAt }]);
+    // Longer than any timeout here, so only the log itself can end the row.
+    const log = { shocker, type: 1, intensity: 25, duration: 60_000, liveControl: true };
+    await api.push('Log', sender('Sam'), [{ ...log, executedAt: startedAt }]);
     await expect(page.getByText('Last shock')).toBeVisible();
     await expect(page.getByText('25%')).toBeVisible();
   });
+});
+
+test('shocks missed while disconnected show up after reconnecting', async ({ page, api }) => {
+  await page.goto('/home');
+  await expect(page.getByText('Alex', { exact: true })).toBeVisible();
+  api.lastShockBy = 'Kim';
+  await api.disconnect();
+  await expect(page.getByText('Kim', { exact: true })).toBeVisible();
 });
 
 test('a failed load of the control activity can be retried', async ({ page, api }) => {
