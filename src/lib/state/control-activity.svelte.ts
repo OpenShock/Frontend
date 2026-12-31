@@ -71,12 +71,11 @@ export class ControlActivity {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this call
     const seen = new Set<string>();
     for (const log of logs) {
-      // Only the newest command of a shocker can still be running.
-      if (log.liveControl || seen.has(log.shockerId)) continue;
+      // Only the newest entry of a shocker can still be running, it replaced any earlier one.
+      if (seen.has(log.shockerId)) continue;
       seen.add(log.shockerId);
-
-      const known = this.#lastCommand.get(log.shockerId);
-      if (known && Temporal.Instant.compare(log.createdOn, known) <= 0) continue;
+      // Live control is logged once it has ended.
+      if (log.liveControl || this.#isSuperseded(log.shockerId, log.createdOn)) continue;
 
       const elapsed = Date.now() - log.createdOn.epochMilliseconds;
       // A server clock ahead of ours must not make it run longer than it was sent for.
@@ -100,8 +99,8 @@ export class ControlActivity {
     if (log.liveControl) {
       keepLatest(this.#endedLive, entry.shockerId, entry.at);
       const current = this.#active.get(entry.shockerId);
-      // A newer burst may already be running.
-      if (current?.duration === null && Temporal.Instant.compare(current.at, entry.at) <= 0) {
+      // Also ends a command the burst replaced, but something newer may already be running.
+      if (current && Temporal.Instant.compare(current.at, entry.at) <= 0) {
         this.#end(entry.shockerId);
       }
       return;
@@ -139,6 +138,14 @@ export class ControlActivity {
     for (const timer of this.#timers.values()) clearTimeout(timer);
     this.#timers.clear();
     this.#active.clear();
+  }
+
+  /** Whether something that started at the same time or later is already known. */
+  #isSuperseded(shockerId: string, at: Temporal.Instant): boolean {
+    const current = this.#active.get(shockerId);
+    return [this.#lastCommand.get(shockerId), this.#endedLive.get(shockerId), current?.at].some(
+      (known) => known && Temporal.Instant.compare(at, known) <= 0
+    );
   }
 
   #offerShock(entry: ControlActivityEntry) {

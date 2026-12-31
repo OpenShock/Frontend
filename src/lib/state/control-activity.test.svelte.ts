@@ -119,6 +119,12 @@ describe('ControlActivity', () => {
       expect(activity.active).toMatchObject([{ by: { name: 'Sam' } }]);
     });
 
+    it('ends an older command it replaced, even if it was too short to be announced', () => {
+      activity.handle(sender('Sam'), command({ duration: 5000, executedAt: FIRST }));
+      activity.handle(sender('Alex'), command({ liveControl: true, executedAt: SECOND }));
+      expect(activity.active).toEqual([]);
+    });
+
     it('survives a stop command', () => {
       activity.handleLive(sender('Alex'), live(FIRST));
       activity.handle(sender('Sam'), command({ type: ControlType.Stop }));
@@ -153,6 +159,42 @@ describe('ControlActivity', () => {
       ]);
       activity.seed([{ ...logged('Shock', 'Sam', '2026-01-01T12:00:00.250Z'), liveControl: true }]);
       expect(activity.active).toEqual([]);
+    });
+
+    it("doesn't bring back a command that live control replaced", () => {
+      activity.seed([
+        { ...logged('Shock', 'Alex', '2026-01-01T12:00:00.100Z'), liveControl: true },
+        logged('Vibrate', 'Sam', '2026-01-01T12:00:00Z'),
+      ]);
+      expect(activity.active).toEqual([]);
+    });
+
+    it('keeps live control that started while the history loaded', () => {
+      const shocker = { id: 's1', name: 'Left' };
+      const startedAt = '2026-01-01T12:00:00.200Z';
+      activity.handleLive(sender('Alex'), [
+        { shocker, type: ControlType.Shock, intensity: 20, startedAt },
+      ]);
+      activity.seed([logged('Vibrate', 'Sam', '2026-01-01T12:00:00Z')]);
+      expect(activity.active).toMatchObject([{ by: { name: 'Alex' }, duration: null }]);
+    });
+
+    it("doesn't bring back a command when live control ended while the history loaded", () => {
+      activity.handle(
+        sender('Alex'),
+        command({ liveControl: true, executedAt: '2026-01-01T12:00:00.200Z' })
+      );
+      activity.seed([logged('Vibrate', 'Sam', '2026-01-01T12:00:00Z')]);
+      expect(activity.active).toEqual([]);
+    });
+
+    it('still picks up a command newer than the last live control', () => {
+      activity.handle(
+        sender('Alex'),
+        command({ liveControl: true, executedAt: '2026-01-01T12:00:00Z' })
+      );
+      activity.seed([logged('Vibrate', 'Sam', '2026-01-01T12:00:00.100Z')]);
+      expect(activity.active).toMatchObject([{ by: { name: 'Sam' } }]);
     });
 
     it("doesn't bring back a command that was stopped while the history loaded", () => {
