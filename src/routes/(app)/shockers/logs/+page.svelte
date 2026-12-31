@@ -11,6 +11,7 @@
     DurationRenderer,
     LocaleDateTimeRenderer,
     NumberRenderer,
+    RenderBlueCell,
     RenderCell,
   } from '#lib/components/Table/ColumnUtils.js';
   import DataTable from '#lib/components/Table/DataTableTemplate.svelte';
@@ -20,7 +21,9 @@
   import MultiSelectCombobox from '@openshock/svelte-core/components/multi-select-combobox/multi-select-combobox.svelte';
   import { registerBreadcrumbs } from '#lib/state/breadcrumbs-state.svelte.js';
   import { addShockEventListener, removeShockEventListener } from '#lib/signalr/handlers/Log.js';
+  import { addLiveControlListener } from '#lib/signalr/handlers/LiveControlActive.js';
   import { ControlType } from '#lib/signalr/models/ControlType.js';
+  import { ControlActivity } from '#lib/state/control-activity.svelte.js';
   import { ownHubs, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
   import { createUrlFilters } from '#lib/utils/urlFilters.svelte.js';
   import { controlTypeLabel } from '#lib/i18n/control-type.js';
@@ -30,6 +33,12 @@
     { label: m.shockers_title(), href: 'shockers/own' },
     { label: m.shocker_logs_title() },
   ]);
+
+  type LogRow = Omit<LogEntryWithHub, 'duration' | 'controlledBy'> & {
+    /** Null while live control is still going. */
+    duration: number | null;
+    controlledBy: Pick<LogEntryWithHub['controlledBy'], 'name' | 'customName'>;
+  };
 
   const DEFAULT_SORT_ID = 'createdOn';
 
@@ -122,6 +131,39 @@
     page === 1 && (!sortQuery || (sortQuery.id === DEFAULT_SORT_ID && sortQuery.desc))
   );
 
+  function hubOf(shockerId: string) {
+    for (const [hubId, hub] of ownHubs) {
+      if (hub.shockers.some((s) => s.id === shockerId)) return { hubId, hubName: hub.name };
+    }
+    return { hubId: '', hubName: '' };
+  }
+
+  const matchesFilter = (shockerId: string) =>
+    selectedShockerIds.length === 0 || selectedShockerIds.includes(shockerId);
+
+  // Live control is only logged once it ends, so until then it's shown above the real logs.
+  // These rows aren't part of the page or its total.
+  const activity = new ControlActivity();
+  const rows = $derived.by((): LogRow[] => {
+    if (!liveUpdatesActive) return logs;
+    const running = activity.active
+      .filter((entry) => entry.duration === null && matchesFilter(entry.shockerId))
+      .sort((a, b) => Temporal.Instant.compare(b.at, a.at))
+      .map((entry) => ({
+        id: `live-${entry.shockerId}`,
+        ...hubOf(entry.shockerId),
+        shockerId: entry.shockerId,
+        shockerName: entry.shockerName,
+        createdOn: entry.at,
+        type: ControlType[entry.type] as LogRow['type'],
+        controlledBy: { name: entry.by.name, customName: null },
+        intensity: entry.intensity,
+        duration: null,
+        liveControl: true,
+      }));
+    return [...running, ...logs];
+  });
+
   $effect(() => {
     const requested = requestedPage;
     const sort = sortQuery;
@@ -161,24 +203,16 @@
     refreshOwnHubs().catch(handleApiError);
 
     addShockEventListener(listenerId, null, (sender, log) => {
+      // Ends the running row. Other commands are logged right away and don't concern it.
+      if (log.liveControl) activity.handle(sender, log);
+
       if (!liveUpdatesActive) return;
       // Honour the active shocker filter for live entries too.
-      if (selectedShockerIds.length > 0 && !selectedShockerIds.includes(log.shocker.id)) return;
-
-      let hubId = '';
-      let hubName = '';
-      for (const [id, hub] of ownHubs) {
-        if (hub.shockers.some((s) => s.id === log.shocker.id)) {
-          hubId = id;
-          hubName = hub.name;
-          break;
-        }
-      }
+      if (!matchesFilter(log.shocker.id)) return;
 
       const entry: LogEntryWithHub = {
         id: crypto.randomUUID(),
-        hubId,
-        hubName,
+        ...hubOf(log.shocker.id),
         shockerId: log.shocker.id,
         shockerName: log.shocker.name,
         createdOn: Temporal.Instant.from(log.executedAt),
@@ -197,12 +231,18 @@
       total += 1;
     });
 
+    const removeLiveListener = addLiveControlListener((sender, shockers) =>
+      activity.handleLive(sender, shockers)
+    );
+
     return () => {
       removeShockEventListener(listenerId);
+      removeLiveListener();
+      activity.destroy();
     };
   });
 
-  const { CreateSortableColumnDef } = CreateColumnDefs<Features, LogEntryWithHub>();
+  const { CreateSortableColumnDef } = CreateColumnDefs<Features, LogRow>();
 
   const columns = [
     CreateSortableColumnDef('hubName', m.shocker_hub(), (h) => RenderCell(h)),
@@ -226,7 +266,9 @@
       RenderCell(c.customName ?? c.name)
     ),
     CreateSortableColumnDef('intensity', m.control_intensity(), NumberRenderer),
-    CreateSortableColumnDef('duration', m.control_duration(), DurationRenderer),
+    CreateSortableColumnDef('duration', m.control_duration(), (d) =>
+      d === null ? { ...RenderBlueCell(m.common_live()), active: true } : DurationRenderer(d)
+    ),
   ];
 </script>
 
@@ -272,7 +314,7 @@
     </div>
     <div class="flex min-h-0 flex-1 flex-col gap-6" bind:clientHeight={tableViewportHeight}>
       <DataTable
-        data={logs}
+        data={rows}
         {columns}
         {features}
         mobileColumns={['shockerName', 'createdOn']}

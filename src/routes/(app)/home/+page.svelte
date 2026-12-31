@@ -9,6 +9,7 @@
   import { userState } from '#lib/state/user-state.svelte.js';
   import { onlineHubs, ownHubs, refreshOwnHubs } from '#lib/state/hubs-state.svelte.js';
   import { onMount } from 'svelte';
+  import ControlActivityCard from './control-activity-card.svelte';
 
   registerBreadcrumbs(() => [{ label: m.home_breadcrumb(), href: 'home' }]);
 
@@ -79,6 +80,10 @@
         </Card.Content>
       </Card.Root>
     </div>
+
+    {#if shockerCount > 0}
+      <ControlActivityCard />
+    {/if}
 
     <!-- Quick links -->
     <div>
