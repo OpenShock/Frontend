@@ -6,6 +6,7 @@ import {
   dashboardsUpdate,
 } from '#lib/api/index.js';
 import { type DashboardLayout, parseLayout, serializeLayout } from '#lib/dashboards/layout.js';
+import { latestRequest } from '#lib/utils/latest-request.js';
 
 /** Mirrors the backend limit (ApiHardLimits.MaxDashboardsPerUser). */
 export const MAX_DASHBOARDS = 25;
@@ -33,11 +34,12 @@ export const dashboardsState = {
   },
 };
 
-export async function refreshDashboards(): Promise<void> {
-  const data = await dashboardsList();
+export const refreshDashboards = latestRequest(async (signal) => {
+  const data = await dashboardsList({ signal });
+  if (signal.aborted) return;
   dashboards = data.map(fromResponse);
   loaded = true;
-}
+});
 
 export async function createDashboard(name: string, layout: DashboardLayout): Promise<Dashboard> {
   const data = await dashboardsCreate({ body: { name, layout: serializeLayout(layout) } });
