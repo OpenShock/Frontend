@@ -216,7 +216,7 @@
   <Card.Root
     class={isExternal && !tokenSecret && !parseError
       ? 'w-md max-w-full shrink-0'
-      : 'w-lg max-w-2xl shrink-0'}
+      : 'w-lg max-w-full shrink-0'}
   >
     {#if parseError}
       <Card.Header>

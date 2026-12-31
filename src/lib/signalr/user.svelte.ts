@@ -5,6 +5,7 @@ import { toast } from 'svelte-sonner';
 import {
   handleSignalrDeviceStatus,
   handleSignalrDeviceUpdate,
+  handleSignalrLiveControlActive,
   handleSignalrLog,
   handleSignalrOtaInstallFailed,
   handleSignalrOtaInstallProgress,
@@ -53,6 +54,7 @@ export async function initializeSignalR() {
   });
 
   connection.on('Log', handleSignalrLog);
+  connection.on('LiveControlActive', handleSignalrLiveControlActive);
 
   connection.on('DeviceStatus', handleSignalrDeviceStatus);
   connection.on('DeviceUpdate', handleSignalrDeviceUpdate);

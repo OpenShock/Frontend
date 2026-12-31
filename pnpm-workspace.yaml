@@ -1,7 +1,11 @@
 packages:
   - 'packages/*'
+  # Svelte Core is linked from source and maintains its own pnpm workspace.
+  - '!packages/svelte-core'
 
 allowBuilds:
+  # The published package includes compiled files and no patches for patch-package.
+  '@espressif/esptool-js': false
   '@tailwindcss/oxide': true
   # testcontainers subdeps — build scripts not needed (ssh2/cpu-features have JS fallbacks)
   cpu-features: false
@@ -16,20 +20,20 @@ minimumReleaseAge: 4320 # 3 days
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - '@openshock/*'
+  - '@espressif/esptool-js@0.8.3'
 
 overrides:
-  cookie@<0.7.0: ^0.7.0
   js-yaml@>=4.0.0 <4.3.1: ^4.3.1
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
   zod@<4.6.6: ^4.6.6
+  # bits-ui does not use runed's optional SvelteKit integration.
+  'runed>@sveltejs/kit:peer': '^2.21.0 || 3'
 
-peerDependencyRules:
-  allowedVersions:
-    # Optional peer, used only by runed's useSearchParams, which bits-ui does not call.
-    runed>@sveltejs/kit: '3'
-    # Optional peer; we install TypeScript 7 for svelte-check --tsgo, not for typescript-eslint.
-    '@typescript-eslint/typescript-estree>@typescript/native': '7'
+# typescript-eslint still requires the JS compiler API from TypeScript 6.
+update:
+  ignoreDeps:
+    - typescript
 
-patchedDependencies:
-
-#trustPolicy: no-downgrade
+permissions:
+  '@tanstack/svelte-table':
+    skills: false

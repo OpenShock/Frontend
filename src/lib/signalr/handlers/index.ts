@@ -1,5 +1,6 @@
 export * from './DeviceStatus';
 export * from './DeviceUpdate';
+export * from './LiveControlActive';
 export * from './Log';
 export * from './OtaInstallFailed';
 export * from './OtaInstallProgress';
