@@ -1,45 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogHub, ShockerCatalog } from './catalog';
-import { GRID_COLUMNS, compact, rectsOverlap } from './layout';
-import { hasStarterContent, starterLayout } from './starter';
+import { GRID_COLUMNS, type GridRect, compact, rectsOverlap } from './layout';
+import { starterHub, starterLayout } from './starter';
 
-function catalogOf(...hubs: [name: string, shockers: number, owner?: string][]): ShockerCatalog {
-  const entries = hubs.map(([name, count, owner]): [string, CatalogHub] => [
+function hubOf(name: string, count: number, owner?: string): CatalogHub {
+  return {
+    id: name,
     name,
-    {
-      id: name,
-      name,
-      owner: owner ? { id: owner, name: owner } : null,
-      shockerIds: Array.from({ length: count }, (_, i) => `${name}-${i}`),
-    },
-  ]);
-  return { shockers: new Map(), hubs: new Map(entries), owners: new Map() };
+    owner: owner ? { id: owner, name: owner } : null,
+    shockerIds: Array.from({ length: count }, (_, i) => `${name}-${i}`),
+  };
 }
 
-describe('starterLayout', () => {
-  it('adds one block per hub with shockers, own hubs first', () => {
-    const layout = starterLayout(catalogOf(['A shared', 1, 'alex'], ['Empty', 0], ['Mine', 2]));
-    expect(layout.widgets.map((w) => w.source)).toEqual([
-      { kind: 'hub', hubId: 'Mine' },
-      { kind: 'hub', hubId: 'A shared' },
-    ]);
-    expect(layout.widgets.map((w) => w.mode)).toEqual(['both', 'individual']);
+function catalogOf(...hubs: CatalogHub[]): ShockerCatalog {
+  return { shockers: new Map(), hubs: new Map(hubs.map((h) => [h.id, h])), owners: new Map() };
+}
+
+describe('starterHub', () => {
+  it("is the user's first hub with shockers", () => {
+    const catalog = catalogOf(
+      hubOf('A', 1, 'alex'),
+      hubOf('Empty', 0),
+      hubOf('Z', 2),
+      hubOf('B', 1)
+    );
+    expect(starterHub(catalog)?.id).toBe('Z');
   });
 
-  it('packs blocks inside the grid without overlaps', () => {
-    const { widgets } = starterLayout(
-      catalogOf(['a', 1], ['b', 3], ['c', 1], ['d', 1], ['e', 2], ['f', 5])
-    );
-    expect(widgets).toHaveLength(6);
+  it('falls back to a shared hub, and to nothing without shockers', () => {
+    expect(starterHub(catalogOf(hubOf('Empty', 0), hubOf('A', 1, 'alex')))?.id).toBe('A');
+    expect(starterHub(catalogOf(hubOf('Empty', 0)))).toBeUndefined();
+  });
+});
+
+describe('starterLayout', () => {
+  it.each([1, 2, 5])('fills both columns evenly with %i shockers', (count) => {
+    const { widgets } = starterLayout(hubOf('Mine', count));
+    expect(widgets.map((w) => w.view)).toEqual(['control', 'activity', 'presets', 'stats', 'logs']);
     for (const [i, a] of widgets.entries()) {
-      expect(a.x + a.w).toBeLessThanOrEqual(GRID_COLUMNS);
+      expect(a.source).toEqual({ kind: 'hub', hubId: 'Mine' });
       for (const b of widgets.slice(i + 1)) expect(rectsOverlap(a, b)).toBe(false);
     }
     expect(compact(widgets)).toEqual(widgets);
+    const bottom = (w: GridRect) => w.y + w.h;
+    const [, , , stats, logs] = widgets;
+    expect(bottom(logs)).toBe(bottom(stats));
+    expect(logs.x + logs.w).toBe(GRID_COLUMNS);
   });
 
-  it('is only offered when a hub has shockers', () => {
-    expect(hasStarterContent(catalogOf(['Empty', 0]))).toBe(false);
-    expect(hasStarterContent(catalogOf(['Empty', 0], ['a', 1]))).toBe(true);
+  it('only has a combined control for several shockers', () => {
+    expect(starterLayout(hubOf('Mine', 1)).widgets[0].mode).toBe('individual');
+    expect(starterLayout(hubOf('Mine', 2)).widgets[0].mode).toBe('both');
+  });
+
+  it('never presets a shock', () => {
+    const presets = starterLayout(hubOf('Mine', 2)).widgets.flatMap((w) => w.presets);
+    expect(presets.length).toBeGreaterThan(0);
+    expect(presets.some((p) => p.type === 'Shock')).toBe(false);
+  });
+
+  it("leaves out what isn't available for shared hubs", () => {
+    const { widgets } = starterLayout(hubOf('A', 1, 'alex'));
+    expect(widgets.map((w) => w.view)).toEqual(['control', 'presets']);
   });
 });

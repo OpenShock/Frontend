@@ -1,7 +1,7 @@
 <script lang="ts" module>
   export interface DashboardNameResult {
     name: string;
-    /** Whether to start from a block per hub instead of an empty dashboard. */
+    /** Whether to start from blocks for the offered hub instead of an empty dashboard. */
     starter: boolean;
   }
 </script>
@@ -20,17 +20,17 @@
     title: string;
     confirmText: string;
     initialName: string;
-    /** Offer to fill the new dashboard with a block per hub. */
-    offerStarter?: boolean;
+    /** Offer to fill the new dashboard with blocks for the hub of this name. */
+    starterHubName?: string;
   }
 
-  let { title, confirmText, initialName, offerStarter = false, resolve, close }: Props = $props();
+  let { title, confirmText, initialName, starterHubName, resolve, close }: Props = $props();
 
   const id = $props.id();
   // svelte-ignore state_referenced_locally
   let name = $state(initialName);
   // svelte-ignore state_referenced_locally
-  let starter = $state(offerStarter);
+  let starter = $state(starterHubName !== undefined);
   const trimmed = $derived(name.trim());
   const canSubmit = $derived(trimmed.length > 0 && trimmed.length <= DASHBOARD_NAME_MAX_LENGTH);
 
@@ -54,11 +54,11 @@
       autocomplete="off"
     />
   </Field>
-  {#if offerStarter}
+  {#if starterHubName !== undefined}
     <label class="mb-4 flex cursor-pointer items-start gap-3 rounded-md border p-3">
       <Checkbox bind:checked={starter} class="mt-0.5" />
       <span class="flex flex-col gap-0.5">
-        <span class="text-sm font-medium">{m.dashboards_starter()}</span>
+        <span class="text-sm font-medium">{m.dashboards_starter({ hub: starterHubName })}</span>
         <span class="text-muted-foreground text-xs">{m.dashboards_starter_desc()}</span>
       </span>
     </label>

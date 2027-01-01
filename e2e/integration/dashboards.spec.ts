@@ -312,12 +312,16 @@ test.describe('editing', () => {
     expect(api.savedWidgets()).toHaveLength(2);
   });
 
-  test('creates a starter dashboard with a block per hub', async ({ page, api }) => {
+  test('creates a starter dashboard for the first hub', async ({ page, api }) => {
     await page.goto('/dashboards');
     await page.getByRole('button', { name: 'Create a dashboard' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('checkbox', { name: /Bedroom/ })).toBeChecked();
+    await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByRole('button', { name: 'Stop all' })).toBeVisible();
-    expect(api.savedWidgets()).toHaveLength(3);
+    const widgets: { view: string; source: object }[] = api.savedWidgets();
+    expect(widgets.map((w) => w.view)).toEqual(['control', 'activity', 'presets', 'stats', 'logs']);
+    for (const w of widgets) expect(w.source).toEqual({ kind: 'hub', hubId: uid(100) });
   });
 
   test('adds a presets block from the side panel', async ({ page, api }) => {

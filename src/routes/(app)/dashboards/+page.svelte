@@ -57,7 +57,7 @@
   import { DraftHistory } from '#lib/dashboards/draft-history.svelte.js';
   import { defaultPreset } from '#lib/dashboards/presets.js';
   import { exportDashboard, exportFileName, importDashboard } from '#lib/dashboards/transfer.js';
-  import { hasStarterContent, starterLayout } from '#lib/dashboards/starter.js';
+  import { starterHub, starterLayout } from '#lib/dashboards/starter.js';
   import { handleApiError } from '#lib/errorhandling/apiErrorHandling.js';
   import LoadedContent from '#lib/components/loading/LoadedContent.svelte';
   import ShockerGridSkeleton from '#lib/components/loading/ShockerGridSkeleton.svelte';
@@ -263,14 +263,19 @@
 
   // ---- Dashboards --------------------------------------------------------------------------
 
-  function askName(title: string, confirmText: string, initialName: string, offerStarter = false) {
+  function askName(
+    title: string,
+    confirmText: string,
+    initialName: string,
+    starterHubName?: string
+  ) {
     return dialog.createDialog<DashboardNameResult | undefined>((resolve) => ({
       content: DialogDashboardName,
       props: {
         title,
         confirmText,
         initialName,
-        offerStarter,
+        starterHubName,
         resolve,
         close: () => resolve(undefined),
       },
@@ -283,22 +288,22 @@
       toast.error(m.dashboards_limit_reached({ max: MAX_DASHBOARDS }));
       return;
     }
+    // Without the own hubs, this could wrongly pick one that is shared with the user.
+    const hub = ownHubsStatus.loaded ? starterHub(catalog) : undefined;
     const result = await askName(
       m.dashboards_name_dialog_create_title(),
       m.common_create(),
       dashboards.length === 0 ? m.dashboards_default_name() : '',
-      hasStarterContent(catalog)
+      hub?.name
     );
     if (!result) return;
+    const starter = result.starter && hub ? starterLayout(hub) : null;
     try {
-      const created = await createDashboard(
-        result.name,
-        result.starter ? starterLayout(catalog) : emptyLayout()
-      );
+      const created = await createDashboard(result.name, starter ?? emptyLayout());
       toast.success(m.dashboards_toast_created());
       await goto(resolve(`dashboards?d=${created.id}`), { replace: true, reset: false });
       // A starter dashboard is ready to use; an empty one needs blocks first.
-      if (!result.starter && !incomplete) startEditing();
+      if (!starter && !incomplete) startEditing();
     } catch (error) {
       await handleApiError(error);
     }
